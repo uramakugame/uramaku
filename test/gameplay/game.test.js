@@ -23,7 +23,7 @@ assert.equal(g.ROLES.magistrate.action,'Summon');
  assert.equal(r.pending,null); assert.equal(a.coins,3); assert.equal(b.coins,4);
  assert(r.log.some(x=>x.includes('Intimidate')));
 }
-// Swordsman Hire Guard must open a counterclaim challenge window before Assassin loses influence.
+// Swordsman Retaliate must open a counterclaim challenge window before Assassin loses influence.
 {
  const a=p('a',['assassin','lord']), b=p('b',['swordsman','magistrate'],5), c=p('c',['courtesan','kingpin']);
  const r=roomWith([a,b,c]);
@@ -50,7 +50,7 @@ assert.equal(g.ROLES.magistrate.action,'Summon');
  assert.equal(r.turn,1);
  assert.equal(b.coins,1);
 }
-// Gossip keeps discoveries private until explicitly published from a role card.
+// Intrigue keeps discoveries private, including against legacy clients.
 {
  const a=p('a',['courtesan','lord']), b=p('b',['swordsman','magistrate'],0);
  const r=roomWith([a,b]);
@@ -62,8 +62,8 @@ assert.equal(g.ROLES.magistrate.action,'Summon');
  assert.equal(r.pending,null);
  assert.deepEqual(a.privateInvestigations.b,{'0':'swordsman','1':'magistrate'});
  assert.equal(r.sharedInvestigations.length,0);
- assert(g.sharePrivateIntel(r,'a','b',1).ok);
- assert.deepEqual(r.sharedInvestigations[0].roles,['magistrate']);
+ assert(!g.sharePrivateIntel(r,'a','b',1).ok);
+ assert.deepEqual(r.sharedInvestigations,[]);
 }
 // A player who passed cannot pass twice.
 {
@@ -73,14 +73,14 @@ assert.equal(g.ROLES.magistrate.action,'Summon');
  assert.equal(g.passChallenge(r,'b').ok,false);
 }
 console.log('All targeted game-flow tests passed.');
-// Counter claim can be challenged by the original attacker before Hire Guard resolves.
+// Counter claim can be challenged by the original attacker before Retaliate resolves.
 {
  const a=p('a',['assassin','lord']), b=p('b',['swordsman','magistrate'],5), c=p('c',['courtesan','kingpin']);
  const r=roomWith([a,b,c]);
  g.performAction(r,'a','assassinate','b'); g.passChallenge(r,'b'); g.passChallenge(r,'c');
  g.chooseCounter(r,'b','swordsman');
- assert.equal(g.challenge(r,'a').ok,true); // Assassin challenges Hire Guard claim
- assert.equal(a.alive,false); // Failed challenge and Hire Guard resolve together.
+ assert.equal(g.challenge(r,'a').ok,true); // Assassin challenges Retaliate claim
+ assert.equal(a.alive,false); // Failed challenge and Retaliate resolve together.
  assert.equal(a.influences.length,0);
  assert.notEqual(r.pending?.kind,'lose');
 
@@ -97,7 +97,7 @@ console.log('All targeted game-flow tests passed.');
  assert.equal(a.alive,false);
  assert.equal(a.influences.length,0);
  assert.notEqual(r.pending?.kind,'lose');
- assert.equal(r.revealedCards.filter(x=>x.playerId==='a'&&x.reason==='Failed challenge and Hire Guard').length,2);
+ assert.equal(r.revealedCards.filter(x=>x.playerId==='a'&&x.reason==='Failed challenge and Retaliate').length,2);
 }
 // Authority and Gossip are offered after the Intrigue claim.
 {
@@ -123,7 +123,7 @@ console.log('All targeted game-flow tests passed.');
 }
 console.log('Privacy and Magistrate counter regression tests passed.');
 // End-to-end counter offers are sent to the targeted player after every other
-// living player passes the original action claim, for both Enforce and Hire Guard.
+// living player passes the original action claim, for both Enforce and Retaliate.
 {
  const a=p('a',['kingpin','lord']), b=p('b',['magistrate','swordsman']), c=p('c',['courtesan','assassin']);
  const r=roomWith([a,b,c]);
@@ -145,6 +145,7 @@ console.log('Privacy and Magistrate counter regression tests passed.');
  assert(g.passChallenge(r,'a').ok);
  assert.equal(r.pending.kind,'counterClaim');
  assert(g.passChallenge(r,'c').ok);
+ assert.equal(r.pending.kind,'payment');assert(g.choosePayment(r,'a',true).ok);
  assert.equal(r.pending,null);
  assert.equal(a.coins,1); // Starts at 3 and pays Enforce 2.
  assert.equal(b.coins,6); // Enforce payment and next-turn Income.
@@ -167,7 +168,7 @@ console.log('Privacy and Magistrate counter regression tests passed.');
  assert.equal(r.pending.kind,'lose');
  assert.equal(r.pending.loserId,'a');
 }
-console.log('Targeted-player Enforce and Hire Guard prompt tests passed.');
+console.log('Targeted-player Enforce and Retaliate prompt tests passed.');
 // Counter claims can be bluffed: the target is always offered legal counters,
 // even when they do not actually hold Magistrate or Swordsman.
 {
@@ -251,6 +252,7 @@ console.log('Final-influence challenge regressions passed.');
  assert.equal(r.pending.kind,'counterOffer');
  assert(g.chooseCounter(r,'defender','magistrate').ok);
  assert(g.passChallenge(r,'attacker').ok);
+ assert(g.choosePayment(r,'attacker',true).ok);
  assert.equal(attacker.coins,3);
  assert.equal(defender.coins,4); // Enforce payment and next-turn Income.
  assert(r.log.some(line=>line.includes('pays 2 coins to defender')));
@@ -283,9 +285,9 @@ console.log('Magistrate Enforce payment tests passed.');
  assert.deepEqual(g.privateState(r,'b').intrigueVisibility,[1,1]);
  assert.deepEqual(a.privateInvestigations.b,{'0':'swordsman','1':'swordsman'});
  assert.equal(r.sharedInvestigations.length,0);
- assert(g.sharePrivateIntel(r,'a','b',0).ok);
- assert.deepEqual(g.privateState(r,'b').intrigueVisibility,[3,1]);
- assert.deepEqual(r.sharedInvestigations[0].indices,[0]);
+ assert(!g.sharePrivateIntel(r,'a','b',0).ok);
+ assert.deepEqual(g.privateState(r,'b').intrigueVisibility,[1,1]);
+ assert.deepEqual(r.sharedInvestigations,[]);
  r.pending={kind:'lose',loserId:'b',claimantId:'c',targetId:'b',reason:'test',after:'finish'};
  assert(g.loseInfluence(r,'b',0).ok);
  assert.deepEqual(g.privateState(r,'b').intrigueVisibility,[1]);
@@ -343,14 +345,14 @@ for(const [choice,targetRoles,targetCoins,expectedPayment] of [
 }
 assert.equal(g.ROLES.lord.counterEffect,'Block Intrigue.');
 assert.equal(g.ROLES.kingpin.counterEffect,'Block Extort.');
-assert(g.ROLES.magistrate.counterEffect.includes('Target must pay you 2 coins')); 
+assert(g.ROLES.magistrate.counterEffect.includes('attacker chooses to pay you 2 coins'));
 console.log('Intrigue payment transfers and rule-reference regressions passed.');
 
 // Rules reference: localized action/counter labels and updated counter descriptions.
 {
  const roles=g.ROLES;
- assert.equal(roles.swordsman.counterEffect,'Pay 5 coins; Counter Assassinate; Target loses an influence.');
- assert.equal(roles.magistrate.counterEffect,'Counter Extort; Target must pay you 2 coins or lose an influence.');
+ assert.equal(roles.swordsman.counterEffect,'Pay 5 coins; Block Assassinate. The attacker loses an influence.');
+ assert.equal(roles.magistrate.counterEffect,'Block Extort. The attacker chooses to pay you 2 coins or lose an influence.');
  for(const role of Object.values(roles)){
    if(role.action && role.action!=='—') assert(role.actionJp);
    if(role.counter && role.counter!=='—') assert(role.counterJp);
@@ -362,6 +364,7 @@ console.log('Bilingual rule-reference tests passed.');
 
 for (const [key, role] of Object.entries(g.ROLES)) {
   const room = roomWith([p("a",["lord","magistrate"]),p("b",["swordsman","kingpin"])]);
+  room.shiki=true;
   const published = g.publicState(room).roles[key];
   assert.equal(published.effectJp, role.effectJp);
   assert.equal(published.counterEffectJp, role.counterEffectJp);
@@ -445,98 +448,26 @@ console.log('Assassinate double-loss and challenge regressions passed.');
  assert(r.log.some(x=>x.includes('Failed Swordsman claim and Assassinate')));
 }
 
-// Repeated Intrigue: publicly exposed cards cannot be paid to conceal again.
-{
- const investigator=p('spy',['courtesan','lord'],3);
- const target=p('subject',['swordsman','magistrate'],3);
- target.intrigueVisibility=[2,0];
- const room=roomWith([investigator,target]);
- assert(g.performAction(room,'spy','intrigue','subject').ok);
- assert(g.passChallenge(room,'subject').ok);
- // Authority is offered whenever the target can pay one coin.
- assert.equal(room.pending.kind,'counterOffer');
- const pending=room.pending; room.pending=null; assert(g.performDeferredAction(room,pending).ok);
- assert.equal(room.pending.kind,'information');
- assert.equal(g.chooseCounter(room,'subject','concealAll').ok,false);
- assert.equal(target.coins,3);
- assert.equal(investigator.coins,3);
- assert.equal(g.chooseCounter(room,'subject','keepOne').ok,true);
- assert.equal(room.pending,null); // Only one unknown card: the payment hides it directly.
- assert.equal(g.revealIntrigue(room,'subject',0).ok,false);
- assert.equal(g.revealIntrigue(room,'subject',1).ok,false);
- assert.equal(target.coins,3); // 3 - 1 paid + 1 income on the next turn.
- assert.equal(investigator.coins,4);
-}
-{
- const investigator=p('spy',['courtesan','lord'],3);
- const target=p('subject',['swordsman','magistrate'],3);
- target.intrigueVisibility=[2,2];
- const room=roomWith([investigator,target]);
- assert.equal(g.performAction(room,'spy','intrigue','subject').ok,false);
- assert.equal(room.pending,null);
- assert.equal(target.coins,3);
-}
-console.log('Repeat Intrigue public-influence payment regressions passed.');
-
-// Intrigue eligibility: public knowledge applies to everybody; private
-// investigations apply ONLY to the investigator that learned each card.
-{
- const a=p('a',['courtesan','lord'],4), b=p('b',['courtesan','magistrate'],4), c=p('c',['swordsman','kingpin'],0);
+// Prior observations cannot block repeat Intrigue or exempt cards from payment.
+for(const previouslySeen of [[0],[1],[0,1]]){
+ const a=p('a',['courtesan','lord']),b=p('b',['magistrate','assassin']),c=p('c',['lord']);
  const r=roomWith([a,b,c]);
- c.intrigueVisibility=[2,2];
- assert.equal(g.performAction(r,'a','intrigue','c').ok,false);
- assert.equal(r.pending,null);
- assert.equal(g.privateState(r,'a').intrigueEligibleTargets.includes('c'),false);
- c.intrigueVisibility=[0,0];
- // A privately knows c[0], but B has never seen either card.
- a.privateInvestigations={c:{0:'swordsman'}};
- c.intrigueVisibility=[1,0];
+ a.privateInvestigations={b:Object.fromEntries(previouslySeen.map(i=>[i,b.influences[i]]))};
  assert.deepEqual(g.privateState(r,'a').intrigueEligibleTargets,['b','c']);
- assert(g.performAction(r,'a','intrigue','c').ok);
- assert(g.passChallenge(r,'b').ok);
- assert(g.passChallenge(r,'c').ok);
- assert.equal(r.pending.kind,'counterOffer');
- {const pending=r.pending;r.pending=null;assert(g.performDeferredAction(r,pending).ok);} // Decline the optional Gossip counter.
- assert.equal(r.pending,null);
- assert.deepEqual(a.privateInvestigations.c,{'0':'swordsman','1':'kingpin'});
- assert.equal(g.privateState(r,'a').intrigueEligibleTargets.includes('c'),false);
- assert.equal(g.privateState(r,'b').intrigueEligibleTargets.includes('c'),true);
- // Server refuses replay even when explicitly addressed to a fully known target.
- r.turn=r.players.findIndex(x=>x.id==='a');
- assert.equal(g.performAction(r,'a','intrigue','c').ok,false);
- assert.equal(r.pending,null);
+ assert(g.performAction(r,'a','intrigue','b').ok);
+ for(const id of ['b','c'])assert(g.passChallenge(r,id).ok);
+ assert(g.declineCounter(r,'b').ok);
+ assert.deepEqual(g.privateState(r,'b').informationChoice.unknownIndices,[0,1]);
+ assert(g.chooseCounter(r,'b','keepOne').ok);assert(g.revealIntrigue(r,'b',0).ok);
+ assert.deepEqual(a.privateInvestigations.b,{1:'assassin'});
+ assert.equal(a.coins,4);
+ assert.deepEqual(g.privateState(r,'c').privateInvestigations,{});
+ assert(!g.sharePrivateIntel(r,'a','b',1).ok);
+ assert(g.closeLook(r,'a',a.lookId).ok);
+ assert.deepEqual(g.privateState(r,'a').privateInvestigations,{});
+ assert(!g.closeLook(r,'a',a.lookId).ok);
+ assert.deepEqual(g.publicState(r).sharedInvestigations,[]);
 }
-// No available target: error instead of starting an unresolvable claim.
-{
- const a=p('a',['courtesan','lord'],4), b=p('b',['swordsman','magistrate'],2);
- const r=roomWith([a,b]);
- b.intrigueVisibility=[2,2];
- const response=g.performAction(r,'a','intrigue','b');
- assert.equal(response.ok,false);
- assert.match(response.error,/Intrigue unavailable/);
- assert.equal(r.pending,null);
-}
-// Public knowledge is distinct from another player's private intel.
-{
- const a=p('a',['courtesan','lord'],4), b=p('b',['swordsman','magistrate'],2), c=p('c',['kingpin','magistrate'],2);
- const r=roomWith([a,b,c]);
- b.privateInvestigations={c:{0:'kingpin',1:'magistrate'}};
- assert(g.performAction(r,'a','intrigue','c').ok);
- assert.equal(g.privateState(r,'a').intrigueEligibleTargets.includes('c'),true);
-}
-// Private knowledge persists across investigations of different players,
-// while a lost card shifts remaining known slot indexes correctly.
-{
- const a=p('a',['courtesan','lord'],4), b=p('b',['swordsman','magistrate'],4), c=p('c',['kingpin','assassin'],4);
- const r=roomWith([a,b,c]);
- a.privateInvestigations={b:{0:'swordsman'},c:{0:'kingpin'}};
- r.pending={kind:'lose',loserId:'b',claimantId:'c',targetId:'b',reason:'Test loss',after:'finish'};
- assert(g.loseInfluence(r,'b',0).ok);
- assert.deepEqual(a.privateInvestigations.b,{});
- assert.deepEqual(a.privateInvestigations.c,{'0':'kingpin'});
-}
-console.log('Per-investigator Intrigue eligibility and repeat-target regressions passed.');
-
 // Extort targets must have at least one coin; failed attempts do not spend the turn.
 {
  const a=p('a',['kingpin','lord'],3), b=p('b',['swordsman','magistrate'],0), c=p('c',['assassin','courtesan'],1);
@@ -555,42 +486,19 @@ console.log('Per-investigator Intrigue eligibility and repeat-target regressions
 }
 console.log('Extort target balance regression passed.');
 
-// Private knowledge can be published later, out of turn, without interrupting
-// an existing action, and becomes public to *all* investigators.
+// No seat may use the retired public-reveal commands, even out of turn.
 {
- const a=p('a',['courtesan','lord'],3),b=p('b',['swordsman','magistrate'],2),c=p('c',['kingpin','assassin'],2);
- const r=roomWith([a,b,c]);
- a.privateInvestigations={b:{0:'swordsman',1:'magistrate'}};
- b.intrigueVisibility=[1,1];
- r.turn=1;
- r.pending={kind:'claim',claimantId:'b',targetId:'c',action:'extort',role:'kingpin',stage:'challenge'};
- const originalPending=r.pending;
- assert(g.sharePrivateIntel(r,'a','b',0).ok);
- assert.equal(r.pending,originalPending);
- assert.equal(r.turn,1);
- assert.deepEqual(g.publicState(r).sharedInvestigations[0].indices,[0]);
- assert.equal(b.intrigueVisibility[0]&2,2);
- assert.equal(b.intrigueVisibility[1]&2,0);
- assert.equal(g.privateState(r,'c').privateInvestigations?.b,undefined);
- assert.deepEqual(g.sharePrivateIntel(r,'a','b',0),{ok:false,error:'That influence is already public.'});
- assert(g.sharePrivateIntel(r,'a','b',1).ok);
- assert.deepEqual(g.publicState(r).sharedInvestigations[0].indices,[0,1]);
- assert.equal(g.sharePrivateIntel(r,'c','b',0).ok,false);
+ const r=roomWith([p('a',['lord']),p('b',['assassin'])]);
+ r.players[0].privateInvestigations={b:{0:'assassin'}};
+ assert(g.performAction(r,'a','tax').ok);
+ const before=JSON.stringify(r);
+ for(const id of ['a','b','spectator']){
+   assert(!g.sharePrivateIntel(r,id,'b',0).ok);
+   assert(!g.chooseIntrigueSharing(r,id,true,[0]).ok);
+ }
+ assert.equal(JSON.stringify(r),before);
 }
-// Do not allow fake discovery data, opponent data, or a removed/replaced card.
-{
- const a=p('a',['courtesan','lord']),b=p('b',['swordsman','magistrate']),c=p('c',['assassin','kingpin']);
- const r=roomWith([a,b,c]);
- a.privateInvestigations={b:{0:'swordsman'}};
- assert.equal(g.sharePrivateIntel(r,'c','b',0).ok,false);
- assert.equal(g.sharePrivateIntel(r,'a','b',99).ok,false);
- b.influences[0]='lord';
- assert.equal(g.sharePrivateIntel(r,'a','b',0).ok,false);
- assert.equal(r.sharedInvestigations.length,0);
-}
-console.log('Late private intel sharing, authorization, and public visibility regressions passed.');
-
-// New Swordsman Hire Blade: 5 coins on declaration, challengeable, no counter.
+// New Swordsman Contract: 5 coins on declaration, challengeable, no counter.
 {
  const a=p('a',['swordsman','lord'],6), b=p('b',['kingpin','magistrate'],2), c=p('c',['courtesan','assassin'],2);
  const r=roomWith([a,b,c]);
@@ -617,20 +525,20 @@ console.log('Late private intel sharing, authorization, and public visibility re
  assert.equal(r.pending.loserId,'a');
  assert.equal(b.influences.length,2);
  assert(g.loseInfluence(r,'a',0).ok);
- assert.equal(b.influences.length,2); // Hire Blade canceled on successful challenge.
+ assert.equal(b.influences.length,2); // Contract canceled on successful challenge.
 }
 {
  const a=p('a',['swordsman','magistrate'],4), b=p('b',['kingpin','lord'],2);
  const r=roomWith([a,b]); const before=JSON.stringify(r);
- assert.deepEqual(g.performAction(r,'a','hireBlade','b'),{ok:false,error:'Hire Blade costs 5 coins.'});
+ assert.deepEqual(g.performAction(r,'a','hireBlade','b'),{ok:false,error:'Contract costs 5 coins.'});
  assert.equal(JSON.stringify(r),before);
  assert.equal(g.ROLES.swordsman.name,'Swordsman');
  assert.equal(g.ROLES.courtesan.name,'Courtesan');
- assert.equal(g.ROLES.swordsman.action,'Hire Blade');
+ assert.equal(g.ROLES.swordsman.action,'Contract');
  assert.equal(g.ROLES.courtesan.action,'Intrigue');
  assert.equal(g.ROLES.lord.counter,'Authority');
 }
-console.log('Swordsman Hire Blade, challenge, payment, no-counter, and renamed-role regressions passed.');
+console.log('Swordsman Contract, challenge, payment, no-counter, and renamed-role regressions passed.');
 
 // Authority: a counterclaim is challengeable, but an unchallenged claim must
 // block Intrigue for free without a concealment menu.
@@ -711,9 +619,11 @@ console.log('Free Authority and challenge outcomes passed.');
  assert(g.chooseCounter(r,'b','courtesan').ok);
  assert.equal(r.pending.kind,'counterClaim');
  assert(g.passChallenge(r,'a').ok);assert(g.passChallenge(r,'c').ok);
+ assert(g.chooseCard(r,'a',1).ok);
+ assert(g.chooseCard(r,'b',0).ok);
  assert.equal(r.pending,null);
- assert.deepEqual(a.privateInvestigations.b,{'0':'courtesan','1':'swordsman'});
- assert.deepEqual(b.privateInvestigations.a,{'0':'courtesan','1':'assassin'});
+ assert.deepEqual(a.privateInvestigations.b,{'0':'courtesan'});
+ assert.deepEqual(b.privateInvestigations.a,{'1':'assassin'});
  assert.deepEqual(r.sharedInvestigations,[]);
  assert.deepEqual(g.publicState(r).sharedInvestigations,[]);
  assert.equal(a.coins,4);
@@ -721,7 +631,7 @@ console.log('Free Authority and challenge outcomes passed.');
  assert.equal(c.privateInvestigations,undefined);
  assert(r.log.some(x=>x.includes('uses Gossip with')));
 }
-// Proved Gossip exchanges first, then hides the proof replacement and settles loss.
+// Proved Gossip replaces first, then each chooses one card after the loss.
 {
  const a=p('a',['courtesan','assassin'],3), b=p('b',['courtesan','swordsman'],2), c=p('c',['magistrate','kingpin'],2);
  const r=roomWith([a,b,c]);
@@ -730,8 +640,8 @@ console.log('Free Authority and challenge outcomes passed.');
  assert(g.chooseCounter(r,'b','courtesan').ok);
  assert(g.challenge(r,'a').ok);
  assert.equal(g.lossDecision(r,'a').kind,'lose');assert.equal(g.lossDecision(r,'a').loserId,'a');
- assert.deepEqual(b.privateInvestigations.a,{'0':'courtesan','1':'assassin'});
- assert(g.loseInfluence(r,'a',1).ok);
+ assert.equal(b.privateInvestigations,undefined);
+ assert(g.loseInfluence(r,'a',1).ok);assert(g.chooseCard(r,'b',1).ok);
  assert.equal(r.pending,null);
  assert.deepEqual(a.privateInvestigations.b,{'1':'swordsman'});
  assert.equal(g.privateState(r,'b').intrigueVisibility[0]&1,0);

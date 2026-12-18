@@ -8,6 +8,8 @@
 
   // Canonical English IDs are shared by the engine, browser, tutorial and portraits.
   const metadata = {
+    shrineMaiden: { faction: 'order', action: 'divinate', counter: 'purify' },
+    abbot: { faction: 'underworld', action: 'curse', counter: 'renounce' },
     lord: { faction: 'order', action: 'tax', counter: 'authority' },
     courtesan: { faction: 'underworld', action: 'intrigue', counter: 'gossip' },
     assassin: { faction: 'underworld', action: 'assassinate', counter: 'falseTrail' },
@@ -33,7 +35,7 @@
       factionId: info.faction,
       name: role.en,
       jp: role.jp,
-      faction: info.faction === 'order' ? '秩序 / Order' : '裏社会 / Underworld',
+      faction: info.faction === 'order' ? '秩序 / Order' : '帳 / Veil',
       action: action.en,
       actionJp: action.jp,
       effect: localization.roleEffect(id, 'action', 'en'),

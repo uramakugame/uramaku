@@ -7,7 +7,7 @@ function roomMetadata(room){
 }
 function availableRooms(rooms){
   return [...rooms.values()].filter(room=>room.visibility==='public'&&room.status==='lobby'&&room.players.length<capacity(room)&&room.players.some(p=>p.id===room.hostId&&p.connected!==false))
-    .map(room=>({code:room.code,name:roomMetadata(room).name,mode:room.treasuryMode?(room.revealFactions?'treasuryFaction':'treasury'):(room.revealFactions?'faction':'classic'),playerCount:room.players.length,maxPlayers:capacity(room),status:'waiting'}))
+    .map(room=>({...(room.shiki?{shiki:true,seasons:!!room.seasons}:{}),code:room.code,name:roomMetadata(room).name,mode:room.treasuryMode?(room.revealFactions?'treasuryFaction':'treasury'):(room.revealFactions?'faction':'classic'),playerCount:room.players.length,maxPlayers:capacity(room),status:'waiting'}))
     .sort((a,b)=>a.name.localeCompare(b.name)||a.code.localeCompare(b.code));
 }
 function listRooms(rooms,{query='',offset=0}={}){

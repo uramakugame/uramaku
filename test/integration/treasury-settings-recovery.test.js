@@ -7,7 +7,7 @@ async function main(){
  try{
   server=await launch(filename);let host=await server.connect(),guest=await server.connect(),viewer=await server.connect();
   const created=await request(host,'createRoom',{nickname:'Owner'}),joined=await request(guest,'joinRoom',{code:created.code,nickname:'Guest'});assert(created.code);assert(joined.resumeToken);await request(viewer,'joinSpectator',{code:created.code,nickname:'Viewer'});
-  await until(()=>host.state?.room.players.length===2,'lobby state');assert.equal(host.state.room.treasuryCoinsPerPlayer,6);assert.equal(host.state.room.challengeDurationSeconds,15);assert.equal(host.state.room.maxPlayers,6);assert((await request(host,'setMaxPlayers',{maxPlayers:3})).ok);
+  await until(()=>host.state?.room.players.length===2,'lobby state');assert.equal(host.state.room.treasuryCoinsPerPlayer,5);assert.equal(host.state.room.challengeDurationSeconds,15);assert.equal(host.state.room.maxPlayers,6);assert((await request(host,'setMaxPlayers',{maxPlayers:3})).ok);
   assert((await request(host,'setTreasuryMode',{enabled:true,coinsPerPlayer:7})).ok);assert((await request(host,'setChallengeTimer',{seconds:10})).ok);
   await until(()=>guest.state?.room.treasuryCoinsPerPlayer===7&&host.state?.room.challengeDurationSeconds===10,'shared setting');const revision=host.state.room.revision;
   for(const actor of [guest,viewer]){assert((await request(actor,'setTreasuryMode',{enabled:false,coinsPerPlayer:5})).error);assert((await request(actor,'setMaxPlayers',{maxPlayers:6})).error);}

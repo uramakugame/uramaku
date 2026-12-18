@@ -34,16 +34,19 @@ const roomWith=(players)=>{
 // A third-party discovery of the other slot is not erased when this player proves a role.
 {
  const a=make('a',['swordsman','swordsman'],6),b=make('b',['courtesan','magistrate']);
- const r=roomWith([a,b]);r.turn=0;
+ const c=make('c'),r=roomWith([a,b,c]);r.turn=0;
  a.intrigueVisibility=[2,2];
  r.sharedInvestigations=[{playerId:'a',playerName:'a',indices:[0,1],roles:['swordsman','swordsman'],investigatorName:'b'}];
  b.privateInvestigations={a:{0:'swordsman',1:'swordsman'}};
+ c.privateInvestigations={a:{0:'swordsman',1:'swordsman'}};
  assert(game.performAction(r,'a','hireBlade','b').ok);
  assert(game.challenge(r,'b').ok);
  assert.equal(a.intrigueVisibility[0],0);
  assert.equal(a.intrigueVisibility[1],2);
  assert.deepEqual(r.sharedInvestigations[0].indices,[1]);
- assert.deepEqual(b.privateInvestigations.a,{1:'swordsman'});
+ assert.deepEqual(c.privateInvestigations.a,{1:'swordsman'});
+ assert.equal(b.alive,false);
+ assert.deepEqual(b.privateInvestigations,{},'An eliminated player cannot keep an open look');
 }
 // The socket-exposed end-turn request cannot skip a player or interrupt a decision.
 {

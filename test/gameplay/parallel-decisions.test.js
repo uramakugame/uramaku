@@ -28,14 +28,17 @@ for(const mode of [false,true])for(const choice of ['discard','replace']){
 for(const mode of [false,true])for(const coins of [1,2,5])for(const last of [false,true]){
  const r=fixture(mode);r.players[0].coins=coins;r.players[0].influences=last?['kingpin']:['kingpin','lord'];r.players[1].influences=['magistrate','assassin'];if(mode)r.treasuryCoins=21-r.players.reduce((n,p)=>n+p.coins,0);
  ok(g.performAction(r,'a','extort','b'));passes(r);ok(g.chooseCounter(r,'b','magistrate'));ok(g.challenge(r,'a'));
- if(coins>=2){assert.equal(r.players[0].coins,last&&mode?0:coins-2);assert.equal(r.players[1].coins,last?6:5);if(!last){assert(g.lossDecision(r,'a'));ok(g.loseInfluence(r,'a',0));assert.equal(r.players[1].coins,6);}assert.equal(r.players[0].influences.length,last?0:1);}
- else{assert.equal(r.players[0].influences.length,0);assert.equal(r.players[1].coins,4);}
- assert.equal(r.turnNumber,1);assert(g.treasuryInvariant(r));assert.equal(r.log.filter(x=>x.includes('pays 2 coins to')).length,coins>=2?1:0);
+ if(coins>=2&&!last){
+   assert.equal(r.players[0].coins,coins);assert(g.lossDecision(r,'a'));ok(g.loseInfluence(r,'a',0));
+   assert.equal(r.pending.kind,'payment');ok(g.choosePayment(r,'a',true));
+   assert.equal(r.players[0].coins,coins-2);assert.equal(r.players[1].coins,6);assert.equal(r.players[0].influences.length,1);
+ }else{assert.equal(r.players[0].influences.length,0);assert.equal(r.players[1].coins,4);}
+ assert.equal(r.turnNumber,1);assert(g.treasuryInvariant(r));assert.equal(r.log.filter(x=>x.includes('pays 2 coins to')).length,coins>=2&&!last?1:0);
 }
 // New counter claims wait for the first challenger's loss; later penalties remain independent.
 {
  const r=fixture();r.players[0].influences=['kingpin','lord'];r.players[1].influences=['magistrate','assassin'];ok(g.performAction(r,'a','extort','b'));ok(g.challenge(r,'c'));assert.equal(g.chooseCounter(r,'b','magistrate').ok,false);ok(g.loseInfluence(r,'c',0));ok(g.chooseCounter(r,'b','magistrate'));ok(g.challenge(r,'a'));
- assert.deepEqual(r.challengeLosses.map(x=>x.loserId),['a']);assert.equal(r.players[0].coins,1);assert.equal(r.players[1].coins,5);ok(g.loseInfluence(r,'a',1));assert.equal(r.turnNumber,1);assert.equal(g.publicState(r).turnPlayerId,'b');
+ assert.equal(r.pending.loserId,'a');assert.equal(r.players[0].coins,3);assert.equal(r.players[1].coins,3);ok(g.loseInfluence(r,'a',1));ok(g.choosePayment(r,'a',true));assert.equal(r.players[0].coins,1);assert.equal(r.turnNumber,1);assert.equal(g.publicState(r).turnPlayerId,'b');
 }
 // A wealth threshold must not erase a pending penalty, or pay again on completion.
 {
@@ -43,7 +46,7 @@ for(const mode of [false,true])for(const coins of [1,2,5])for(const last of [fal
 }
 // Caught counter bluffs resume Extort, including before an eliminated target's refund.
 for(const mode of [false,true]){
- const r=fixture(mode);r.players[0].influences=['kingpin','lord'];r.players[1].influences=['courtesan'];ok(g.performAction(r,'a','extort','b'));ok(g.chooseCounter(r,'b','magistrate'));ok(g.challenge(r,'a'));
- assert.equal(r.players[1].alive,false);assert.equal(r.players[0].coins,5);assert.equal(r.players[1].coins,mode?0:1);assert.equal(r.challengeLosses.length,0);assert.equal(r.turnNumber,1);assert(g.treasuryInvariant(r));
+ const r=fixture(mode);r.players[0].influences=['kingpin','lord'];r.players[1].influences=['courtesan'];ok(g.performAction(r,'a','extort','b'));passes(r);ok(g.chooseCounter(r,'b','magistrate'));ok(g.challenge(r,'a'));
+ assert.equal(r.players[1].alive,false);assert.equal(r.players[0].coins,5);assert.equal(r.players[1].coins,0);assert.equal(r.challengeLosses.length,0);assert.equal(r.turnNumber,1);assert(g.treasuryInvariant(r));
 }
-console.log('Loss-first Summon, atomic board replacement, immediate Tax and Enforce, Extort counters, dependent Intrigue, sequential counter claims, final-card payment and deferred wealth victory passed.');
+console.log('Loss-first Summon, atomic board replacement, immediate Tax and optional Enforce payment, Extort counters, dependent Intrigue, sequential counter claims, final-card payment and deferred wealth victory passed.');

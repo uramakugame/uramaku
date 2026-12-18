@@ -1,83 +1,110 @@
-// Seedless randomized property exercise; not used for balance conclusions.
+'use strict';
+// Exercise legal moves, including bluffs. Report the seed to reproduce failures.
+// This is a conservation and progress test, not a model of human decisions.
 const assert=require('node:assert/strict');
 const g=require('../../server/game');
+const seed=Number(process.env.SEED??1234567);
+let rng=seed;
+Math.random=()=>((rng=(Math.imul(rng,1664525)+1013904223)>>>0)/2**32);
 const choose=a=>a[Math.floor(Math.random()*a.length)];
-const modes=[false,true];let completed=0,started=0,economic=0,riots=0;
-for(const mode of modes)for(let seats=2;seats<=6;seats++)for(let game=0;game<28;game++){
-  const participants=Array.from({length:seats},(_,i)=>({id:`p${i}`,name:`Player ${i+1}`,coins:0,ready:true,alive:true,influences:[]}));
-  const room=g.createGame('SIM',participants[0]);room.players=participants;room.treasuryMode=mode;if(mode)room.treasuryCoinsPerPlayer=[5,6,7][game%3];g.startGame(room);started++;
-  for(let step=0;room.status==='playing'&&step<300;step++){
-    assert(g.treasuryInvariant(room),`Invariant failed in ${mode} ${seats} game ${game} turn ${step}`);
-    const pendingDraw=room.pending?.kind==='summon'&&room.pending.drawnRole?1:0;
-    const handCards=room.players.reduce((sum,p)=>sum+p.influences.length,0);
-    assert.equal(room.deck.length+room.discard.length+room.revealedCards.length+handCards+pendingDraw,18);
-    for(const p of room.players){assert(p.coins>=0&&Number.isInteger(p.coins));}
-    if(mode && !room.pendingWealthWinnerId&&room.players.some(p=>p.alive&&p.coins>=room.economyWinThreshold))throw new Error('Unresolved wealth victory');
-    if(room.treasuryMode&&room.treasuryCoins===0)riots++;
-    if(room.challengeLosses?.length&&(!room.pending||Math.random()<0.5)){
-      const debt=choose(room.challengeLosses),loser=room.players.find(p=>p.id===debt.loserId);
-      assert(loser.alive&&loser.influences.length>=2,'A manual challenge debt requires a live two-card hand');
-      const result=g.loseInfluence(room,loser.id,choose([0,1]));assert(result.ok,result.error);continue;
-    }
-    if(room.pending){
-      const q=room.pending;
-      if(q.kind==='claim'||q.kind==='counterClaim'){
-        const options=room.players.filter(p=>p.alive&&p.id!==q.claimantId&&!(q.passedBy||[]).includes(p.id));
-        if(!options.length)throw Error('No eligible claim responses');
-        const p=choose(options);
-        const counterChoices=q.kind==='claim'&&q.targetId===p.id?g.publicState(room).pending.options:[];
-        const roll=Math.random();
-        const r=counterChoices?.length&&roll<.3?g.chooseCounter(room,p.id,choose(counterChoices)):counterChoices?.length&&roll<.5?g.declineCounter(room,p.id):(counterChoices?.length?roll<.65:roll<.23)?g.challenge(room,p.id):g.passChallenge(room,p.id);
-        if(!r.ok)throw Error('Invalid challenge action: '+r.error);
-      }else if(q.kind==='counterOffer'){
-        if(Math.random()<0.35){const role=choose(q.options);const r=g.chooseCounter(room,q.targetId,role);if(!r.ok)throw Error(r.error);}
-        else{const r=g.declineCounter(room,q.targetId);if(!r.ok)throw Error(r.error);}
-      }else if(q.kind==='information'){
-        let r;
-        if(q.stage==='selectHidden'){
-          r=g.revealIntrigue(room,q.targetId,choose(q.unknownIndices));
-        }else{
-          const target=room.players.find(p=>p.id===q.targetId);
-          const options=['revealAll'];
-          if(target.coins>=1)options.push('keepOne');
-          if(target.coins>=2&&q.unknownIndices.length===2)options.push('concealAll');
-          r=g.chooseCounter(room,q.targetId,choose(options));
-        }
-        if(!r.ok)throw Error('Invalid concealment: '+r.error);
-      }else if(q.kind==='summon'){
-        const p=room.players.find(p=>p.id===q.claimantId);
-        const choices={preview:['replace','discard']};
-        assert(g.chooseSummon(room,p.id,choose(choices[q.stage]),choose(p.influences.map((_,index)=>index))).ok);
-      }else if(q.kind==='lose'){
-        const loser=room.players.find(p=>p.id===q.loserId);
-        if(!loser||loser.influences.length<2)throw Error('Automatic loss should have resolved');
-        const r=g.loseInfluence(room,loser.id,choose([0,1]));if(!r.ok)throw Error(r.error);
-      }else{throw Error('Unexpected pending kind '+q.kind);}
-      continue;
-    }
-    const cur=g.publicState(room).turnPlayerId;
-    const actor=room.players.find(p=>p.id===cur);
-    const opp=room.players.filter(p=>p.alive&&p.id!==cur);
-    if(!actor||!opp.length)throw Error('No active actor/opponent');
-    const wealth=opp.filter(p=>p.coins>0),actions=[];
-    if(room.mandatoryPurge){actions.push(['purge',choose(opp).id]);}
-    else{
-      if(mode&&room.treasuryCoins===0){if(wealth.length)actions.push(['loot',choose(wealth).id]);}
-      else actions.push(['earn',null]);
-      if(!mode||room.treasuryCoins>0)actions.push(['tax',null]);
-      if(actor.coins>=g.publicState(room).purgeCost)actions.push([g.publicState(room).riot?'overthrow':'purge',choose(opp).id]);
-      if(actor.coins>=3)actions.push(['assassinate',choose(opp).id]);
-      if(actor.coins>=5)actions.push(['hireBlade',choose(opp).id]);
-      actions.push(['summon',null]);
-      if(wealth.length)actions.push(['extort',choose(wealth).id]);
-      const viable=g.privateState(room,cur).intrigueEligibleTargets;
-      if(viable.length)actions.push(['intrigue',choose(viable)]);
-    }
-    const [action,target]=choose(actions);
-    const r=g.performAction(room,cur,action,target);
-    if(!r.ok)throw Error(`Action ${action}: ${r.error}; coins=${actor.coins} riot=${room.treasuryCoins}`);
+const slot=(p,except=[])=>choose(p.influences.map((_,i)=>i).filter(i=>!except.includes(i)));
+let completed=0,economic=0,chaos=0;
+const seen=new Set();
+
+function check(r,expected){
+  assert(g.treasuryInvariant(r),'Closed supply changed');
+  assert(r.treasuryCoins===null||r.treasuryCoins>=0);
+  const q=r.pending;
+  const reserved=q?.drawnRoles??(q?.drawnRole?[q.drawnRole]:[]);
+  const cards=[...r.deck,...r.discard,...r.revealedCards.map(c=>c.role),...r.players.flatMap(p=>p.influences),...reserved];
+  assert.deepEqual(cards.sort(),expected);
+  for(const p of r.players){
+    assert(Number.isInteger(p.coins)&&p.coins>=0);
+    if(r.turnNumber)assert.equal(p.alive,!!p.influences.length);
+    if(r.treasuryMode&&r.status==='playing'&&!r.pendingWealthWinnerId)assert(p.coins<r.economyWinThreshold);
   }
-  assert(g.treasuryInvariant(room),'Closed supply must remain conserved at end of game');
-  if(room.status==='finished'){completed++;if(room.winType==='economy')economic++;}
+  if(r.treasuryCoins===0)chaos++;
 }
-console.log(`Property test: ${started} random matches, ${completed} finished, ${economic} wealth wins, ${riots} Chaos ticks; no economy invariant violations.`);
+
+function step(r){
+  const alive=r.players.filter(p=>p.alive),q=r.pending;
+  const find=id=>alive.find(p=>p.id===id);
+  if(r.challengeLosses.length&&(!q||Math.random()<0.5)){
+    const {loserId}=choose(r.challengeLosses);
+    return g.loseInfluence(r,loserId,slot(find(loserId)));
+  }
+  if(q){
+    seen.add(q.kind);
+    const p=find(q.claimantId),target=find(q.targetId);
+    switch(q.kind){
+      case 'claim':case 'counterClaim':{
+        const id=choose(alive.filter(other=>other!==p&&!q.passedBy?.includes(other.id))).id;
+        return (Math.random()<.17?g.challenge:g.passChallenge)(r,id);
+      }
+      case 'counterOffer':return Math.random()<.5?g.chooseCounter(r,target.id,choose(q.options)):g.declineCounter(r,target.id);
+      case 'lose':return g.loseInfluence(r,q.loserId,slot(find(q.loserId)));
+      case 'deckChoice':return g.chooseDeck(r,p.id,choose(q.options));
+      case 'inspect':return g.returnInspection(r,p.id,q.canReorder&&Math.random()<.5);
+      case 'winterSummon':return g.chooseCard(r,p.id,slot({influences:p.influences.concat(q.drawnRoles)},q.chosen));
+      case 'summon':return g.chooseSummon(r,p.id,choose(['replace','discard']),slot(p));
+      case 'payment':return g.choosePayment(r,target.id,Math.random()<.7);
+      case 'renounce':return g.chooseCard(r,p.id,slot(p));
+      case 'gossip':{
+        const id=choose(q.choosers);
+        return g.chooseCard(r,id,slot(find(id),q.chosen[id]));
+      }
+      case 'information':{
+        if(q.stage==='selectHidden')return g.revealIntrigue(r,target.id,slot(target,q.hidden));
+        const limit=g.privateState(r,target.id).informationChoice.maxHide;
+        return g.chooseCounter(r,target.id,choose(['revealAll','keepOne','keepTwo','concealAll'].slice(0,limit+1)));
+      }
+      default:throw Error('No handler for '+q.kind);
+    }
+  }
+  const p=alive[r.turn],others=alive.filter(other=>other!==p);
+  const rich=others.filter(o=>o.coins>=5),wealth=others.filter(o=>o.coins);
+  const {costs}=g.rules(r),riot=r.treasuryCoins===0;
+  if(r.mandatoryPurge)return g.performAction(r,p.id,'purge',choose(others).id);
+  const actions=[];
+  if(riot){if(wealth.length)actions.push(['loot',choose(wealth).id]);}
+  else actions.push(['earn']);
+  const purge=riot?'overthrow':'purge';
+  if(p.coins>=costs[purge])actions.push([purge,choose(others).id]);
+  for(const role of r.cast){
+    const action=g.ROLES[role].actionId;
+    if(p.coins<(costs[action]||0))continue;
+    const options=action==='curse'?rich:action==='extort'?wealth:others;
+    if(options.length)actions.push([action,choose(options).id]);
+  }
+  return g.performAction(r,p.id,...choose(actions));
+}
+
+console.log('Seed',seed);
+const setups=[{enabled:false},{enabled:true,seasons:false},{enabled:true},{enabled:true,handSize:2,cast:['lord','assassin','courtesan','kingpin','abbot','shrineMaiden']}];
+for(const setup of setups)for(const factions of [false,true])for(const riot of [false,true])
+for(let seats=2;seats<=6;seats++)for(let game=0;game<12;game++){
+  const participants=Array.from({length:seats},(_,i)=>({id:'p'+i,name:'Player '+i,ready:true}));
+  const r=g.createGame('SIM',participants[0]);
+  r.players=participants;r.revealFactions=factions;r.treasuryMode=riot;r.challengeTimerEnabled=false;
+  assert(g.configureShiki(r,'p0',setup).ok);
+  if(riot&&!setup.enabled)r.treasuryCoinsPerPlayer=[5,6,7][game%3];
+  g.startGame(r);
+  const expected=r.cast.flatMap(k=>[k,k,k]).sort();
+  try{
+    for(let i=0;r.status==='playing'&&i<800;i++){
+      check(r,expected);
+      const result=step(r);
+      assert(result.ok,result.error);
+    }
+    check(r,expected);
+    assert.equal(r.status,'finished','Match stalled');
+    assert(r.winner);
+    if(r.winType==='economy')economic++;
+    completed++;
+  }catch(e){
+    console.error({setup,factions,riot,seats,game,round:r.roundNumber,history:r.log.slice(-10),pending:r.pending});
+    throw e;
+  }
+}
+for(const kind of ['payment','inspect','deckChoice','renounce','winterSummon','gossip','information'])assert(seen.has(kind),kind);
+console.log(`${completed} complete matches, ${economic} wealth wins, ${chaos} Chaos snapshots. All cards and coins accounted for.`);

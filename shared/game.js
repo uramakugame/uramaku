@@ -3,13 +3,46 @@
 'use strict';
 // Gameplay and tutorial use a single authoritative role reference.
 const ROLES = typeof module==='object'&&module.exports?require('./roles'):root.URAMAKU_ROLES;
-const ROLE_KEYS = Object.keys(ROLES);
+// Stable wire IDs preserve reconnects and the existing animation and asset mappings.
+const BASE_ROLES = ['lord','courtesan','swordsman','assassin','magistrate','kingpin'];
+const ROLE_KEYS = [...BASE_ROLES,'shrineMaiden','abbot'];
+const FACTIONS = ['order','underworld'];
+const SEASONS = ['spring','summer','fall','winter'];
+const cast = room => room.cast || (room.shiki ? ROLE_KEYS : BASE_ROLES);
+const handSize = room => room.handSize ?? (room.shiki ? 3 : 2);
+const season = room => room.seasons ? SEASONS[(Math.max(1,room.roundNumber||1)-1)%4] : null;
+function rules(room) {
+  const current=season(room), spring=current==='spring', summer=current==='summer', winter=current==='winter';
+  const discount=current==='fall'?1:0;
+  return {
+    income:winter?0:spring?2:1, tax:spring?3:2, earn:summer?2:1,
+    gossip:spring?2:1, minimumShown:spring?1:0, divinate:summer?2:1,
+    curse:summer?3:2, privateRenounce:summer, summon:winter?2:1,
+    loot:winter?2:1, extort:winter?3:2, enforce:winter?3:2,
+    costs:{purge:7-discount,overthrow:5-discount,hireBlade:5-discount,assassinate:3-discount,hireGuard:5-discount}
+  };
+}
+function configureShiki(room,id,settings={}) {
+  if(room.status!=='lobby'||room.hostId!==id)return {ok:false,error:'Only the owner can change the setup in the lobby.'};
+  const {enabled,seasons,handSize:size,cast:selection}=settings;
+  const invalid={ok:false,error:'Invalid Shiki setup.'};
+  if(typeof enabled!=='boolean'||(seasons!==undefined&&typeof seasons!=='boolean'))return invalid;
+  const roles=selection??(enabled?ROLE_KEYS:BASE_ROLES);
+  const cards=size??(enabled?3:2);
+  if(!Array.isArray(roles)||!roles.every(k=>ROLE_KEYS.includes(k))||new Set(roles).size!==roles.length||
+    ![2,3].includes(cards)||roles.length*3<cards*(room.maxPlayers??MAX_PLAYERS)+2)return invalid;
+  if(!enabled&&(cards!==2||seasons||roles.length!==6||roles.some(k=>!BASE_ROLES.includes(k))))return invalid;
+  if(enabled!==room.shiki)room.treasuryCoinsPerPlayer=enabled?7:5;
+  room.shiki=enabled;
+  room.seasons=seasons??enabled;
+  room.handSize=cards;
+  room.cast=ROLE_KEYS.filter(k=>roles.includes(k));
+  return {ok:true};
+}
 const ROLE_ACTIONS = Object.fromEntries(Object.values(ROLES).map(role => [role.actionId, role.id]));
-const TARGETED_ACTIONS = new Set(['intrigue','assassinate','hireBlade','extort','purge','overthrow','loot']);
-const COUNTER_ROLES = {intrigue:['lord','courtesan'],assassinate:['swordsman','assassin'],extort:['kingpin','magistrate']};
+const TARGETED_ACTIONS = new Set(['intrigue','assassinate','hireBlade','extort','purge','overthrow','loot','curse']);
+const COUNTER_ROLES = {intrigue:['lord','courtesan'],assassinate:['swordsman','assassin'],extort:['kingpin','magistrate'],curse:['shrineMaiden','abbot']};
 const MAX_PLAYERS = 6;
-const HIRE_GUARD_COST = 5;
-const ENFORCE_PAYMENT = 2;
 const CHALLENGE_WINDOW_MS = 15000;
 function challengeTiming(room){
   const seconds=Number.isInteger(room.challengeDurationSeconds)?Math.min(60,Math.max(10,room.challengeDurationSeconds)):CHALLENGE_WINDOW_MS/1000;
@@ -36,6 +69,7 @@ function configureTreasuryMode(room,id,settings={}){
   const {enabled,coinsPerPlayer}=settings;
   if((enabled===undefined&&coinsPerPlayer===undefined)||(enabled!==undefined&&typeof enabled!=='boolean'))return{ok:false,error:'Invalid Riot Mode settings.'};
   if(coinsPerPlayer!==undefined&&![5,6,7].includes(coinsPerPlayer))return{ok:false,error:'Treasury coin supply must be 5, 6 or 7 coins per player.'};
+  if(room.shiki&&coinsPerPlayer!==undefined&&coinsPerPlayer!==7)return{ok:false,error:'Shiki uses 7 coins per player.'};
   if(enabled!==undefined)room.treasuryMode=enabled;
   if(coinsPerPlayer!==undefined)room.treasuryCoinsPerPlayer=coinsPerPlayer;
   return{ok:true};
@@ -46,30 +80,58 @@ function configureMaxPlayers(room,id,maxPlayers){
   if(room.hostId!==id)return{ok:false,error:'Only the room owner can change game settings.'};
   if(!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>MAX_PLAYERS)return{ok:false,error:'Room capacity must be a whole number from 2 to 6.'};
   if(maxPlayers<room.players.length)return{ok:false,error:'Room capacity cannot be lower than the number of joined players.'};
+  if(cast(room).length*3<handSize(room)*maxPlayers+2)return{ok:false,error:'Invalid Shiki setup.'};
   room.maxPlayers=maxPlayers;return{ok:true};
 }
 const clone = x => JSON.parse(JSON.stringify(x));
 function shuffle(a) { for (let i=a.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 // Room setup and the reusable card deck
-function createGame(code, host) { return { code, name:`${host.name}'s room`,visibility:'private',matchNumber:1,maxPlayers:MAX_PLAYERS,hostId: host.id, status:'lobby', challengeTimerEnabled:true,challengeDurationSeconds:15,revealFactions:false, treasuryMode:false, treasuryCoinsPerPlayer:6,treasuryCoins:null, totalCoins:null, economyWinThreshold:null, mandatoryPurge:false, turnNumber:0, roundNumber:0, lastTurnSeat:null, stateTransitionNumber:0,stateTransitions:[], cardMoveNumber:0, cardMoves:[], players:[host], spectators:[], deck:[], discard:[], revealedCards:[], sharedInvestigations:[], turn:0, pending:null, challengeLosses:[], log:[`${host.name} created the room.`], winner:null }; }
-function draw(room) {
-  if (!room.deck.length) { if (!room.discard.length) return null; room.deck = shuffle(room.discard.splice(0)); room.log.push('The discard pile was shuffled to form a new deck.'); }
-  return room.deck.pop();
+function createGame(code, host) { return { code, name:`${host.name}'s room`,visibility:'private',matchNumber:1,maxPlayers:MAX_PLAYERS,hostId: host.id, status:'lobby', challengeTimerEnabled:true,challengeDurationSeconds:15,revealFactions:false,shiki:false,seasons:false, treasuryMode:false, treasuryCoinsPerPlayer:5,treasuryCoins:null, totalCoins:null, economyWinThreshold:null, mandatoryPurge:false, turnNumber:0, roundNumber:0, lastTurnSeat:null, stateTransitionNumber:0,stateTransitions:[], cardMoveNumber:0, cardMoves:[], players:[host], spectators:[], deck:[], discard:[], revealedCards:[], sharedInvestigations:[], turn:0, pending:null, challengeLosses:[], log:[`${host.name} created the room.`], winner:null }; }
+// Each faction has its own LIFO order in the persisted arrays. No draw or
+// inspection can cross factions. Both must run out before either is recycled.
+function faction(role){return ROLES[role].factionId;}
+function counts(cards){return Object.fromEntries(FACTIONS.map(f=>[f,cards.filter(k=>faction(k)===f).length]));}
+function refill(room){
+  if(room.deck.length||!room.discard.length)return;
+  const recycled=room.discard.splice(0);
+  room.deck=room.revealFactions?FACTIONS.flatMap(f=>shuffle(recycled.filter(r=>faction(r)===f))):shuffle(recycled);
+  room.log.push('The discard pile was shuffled to form a new deck.');
+}
+function draw(room,from){
+  refill(room);
+  if(!room.revealFactions)return room.deck.pop()??null;
+  const i=room.deck.findLastIndex(role=>faction(role)===from);
+  return i<0?null:room.deck.splice(i,1)[0];
 }
 function startGame(room) {
-  if(room.players.length<2||room.players.length>Math.min(MAX_PLAYERS,room.maxPlayers??MAX_PLAYERS))throw new Error('Room capacity exceeded.');
-  // Shuffle the seating order once; the resulting order stays fixed for the match.
-  room.players = shuffle(room.players.slice());
-  room.deck = shuffle(ROLE_KEYS.flatMap(k => [k,k,k]));
-  room.discard = []; room.revealedCards = []; room.sharedInvestigations = [];
-  room.treasuryCoinsPerPlayer ??= 6;
-  room.totalCoins=room.treasuryMode ? room.treasuryCoinsPerPlayer*room.players.length : null;
-  room.treasuryCoins=room.treasuryMode ? (room.treasuryCoinsPerPlayer-1)*room.players.length : null;
-  room.economyWinThreshold=room.treasuryMode ? (room.players.length===2?10:room.players.length===3?12:14) : null;
-  room.mandatoryPurge=false;room.turnNumber=0;room.roundNumber=0;room.lastTurnSeat=null;room.stateTransitionNumber=0;room.stateTransitions=[];room.cardMoveNumber=0;room.cardMoves=[];
-  room.players.forEach(p => { p.influences=[draw(room),draw(room)]; p.coins=1; p.alive=true; p.ready=true; p.connected=true; p.intrigueVisibility=[0,0]; p.lastInvestigation=null; p.privateInvestigations={}; });
-  room.status='playing'; room.turn=0; room.pending=null;room.challengeLosses=[];room.finishAfterChallengesId=null;room.pendingWealthWinnerId=null;
-  room.log.push('The game has begun. Everyone starts with 1 coin.'); beginTurn(room);
+  const n=room.players.length, size=handSize(room);
+  if(n<2||n>Math.min(MAX_PLAYERS,room.maxPlayers??MAX_PLAYERS))throw new Error('Room capacity exceeded.');
+  if(cast(room).length*3<n*size+2)throw new Error('Invalid Shiki setup.');
+  room.players=shuffle(room.players.slice());
+  const all=cast(room).flatMap(k=>[k,k,k]);
+  room.deck=room.revealFactions?FACTIONS.flatMap(f=>shuffle(all.filter(r=>faction(r)===f))):shuffle(all);
+  room.discard=[];room.revealedCards=[];room.sharedInvestigations=[];
+  const coins=room.shiki?2:1;
+  room.treasuryCoinsPerPlayer=room.shiki?7:(room.treasuryCoinsPerPlayer??5);
+  room.totalCoins=room.treasuryMode?room.treasuryCoinsPerPlayer*n:null;
+  room.treasuryCoins=room.treasuryMode?room.totalCoins-coins*n:null;
+  room.economyWinThreshold=room.treasuryMode?(n===2?10:n===3?12:14)+(room.shiki?2:0):null;
+  Object.assign(room,{mandatoryPurge:false,turnNumber:0,roundNumber:0,lastTurnSeat:null,stateTransitionNumber:0,stateTransitions:[],cardMoveNumber:0,cardMoves:[],status:'playing',turn:0,pending:null,challengeLosses:[],finishAfterChallengesId:null,pendingWealthWinnerId:null});
+  for(const p of room.players)Object.assign(p,{influences:[],coins,alive:true,ready:true,connected:true,intrigueVisibility:[],lastInvestigation:null,privateInvestigations:{}});
+  room.log.push(`The game has begun. Everyone starts with ${coins} coin${coins===1?'':'s'}.`);
+  if(room.revealFactions)return continueDraft(room);
+  for(let pass=0;pass<size;pass++)for(const p of room.players){p.influences.push(draw(room));p.intrigueVisibility.push(0);}
+  beginTurn(room);
+}
+// The first seat starts each pass, including the third pass in Shiki.
+function continueDraft(room){
+  const seats=alive(room);
+  const next=seats.find(p=>p.influences.length===Math.min(...seats.map(s=>s.influences.length)));
+  if(next.influences.length===handSize(room)){
+    room.turn=0;room.pending=null;return beginTurn(room);
+  }
+  room.turn=seats.indexOf(next);
+  return startDraw(room,next,'draft',1);
 }
 function alive(room) { return room.players.filter(p=>p.alive); }
 function current(room) { const a=alive(room); return a.length ? a[room.turn % a.length] : null; }
@@ -77,7 +139,7 @@ function current(room) { const a=alive(room); return a.length ? a[room.turn % a.
 // Coin transfers, Riot Mode and passive Income
 function isTreasury(room) { return room.treasuryMode===true; }
 function isRiot(room) { return isTreasury(room) && room.treasuryCoins===0; }
-function purgeCost(room) { return isRiot(room) ? 5 : 7; }
+function purgeCost(room) { return rules(room).costs[isRiot(room)?'overthrow':'purge']; }
 function changeTreasury(room,delta){
   if(!isTreasury(room))return;
   const before=room.treasuryCoins;
@@ -132,8 +194,9 @@ function beginTurn(room) {
   else if(Number.isInteger(room.lastTurnSeat)&&seat<=room.lastTurnSeat)room.roundNumber++;
   room.lastTurnSeat=seat;
   room.turnNumber=(room.turnNumber||0)+1;
-  const amount=treasuryWithdrawal(room,p,1);
-  room.log.push(amount?`${p.name} receives ${amount} Income (now ${p.coins}).`:`${p.name} receives no Income because the treasury is empty.`);
+  const income=rules(room).income;
+  const amount=treasuryWithdrawal(room,p,income);
+  room.log.push(!income?`${p.name} receives no Income in Winter.`:amount?`${p.name} receives ${amount} Income (now ${p.coins}).`:`${p.name} receives no Income because the treasury is empty.`);
   if(room.status!=='playing'){finishWealthAnnouncement(room);return;}
   room.mandatoryPurge=!isTreasury(room)&&p.coins>=10;
   if(room.mandatoryPurge)room.log.push(`${p.name} has 10 or more coins and must Purge this turn.`);
@@ -150,23 +213,26 @@ function publicLog(room){
   const lines=room.log.slice(-32);
   for(let i=0;i<lines.length-1;i++){
     if(!['The treasury is empty. Order has collapsed.','Order has been restored.'].includes(lines[i]))continue;
-    if(/receives \d+ Income|takes Earn |collects \d+ coins? through Tax|uses (?:Purge|Overthrow) against|claims .+? and declares|claims Swordsman \(Hire Guard\)|coins return to the treasury|remaining coins return to the treasury/.test(lines[i+1])){[lines[i],lines[i+1]]=[lines[i+1],lines[i]];i++;}
+    if(/receives \d+ Income|takes Earn |collects \d+ coins? through Tax|uses (?:Purge|Overthrow) against|claims .+? and declares|claims Swordsman \(Retaliate\)|coins return to the treasury|remaining coins return to the treasury/.test(lines[i+1])){[lines[i],lines[i+1]]=[lines[i+1],lines[i]];i++;}
   }
   return lines.slice(-30);
 }
 function publicState(room) {
-  const {drawnRole,...pending}=room.pending||{};
-  return { code:room.code,name:room.name||`${player(room,room.hostId)?.name||room.code}'s room`,visibility:room.visibility==='public'?'public':'private',revision:room.revision||0,matchNumber:room.matchNumber||1,status:room.status,maxPlayers:room.maxPlayers??MAX_PLAYERS,revealFactions:room.revealFactions===true,treasuryMode:isTreasury(room),treasuryCoins:room.treasuryCoins,totalCoins:room.totalCoins,economyWinThreshold:room.economyWinThreshold,riot:isRiot(room),purgeCost:purgeCost(room),mandatoryPurge:room.mandatoryPurge===true,turnNumber:room.turnNumber||0,roundNumber:room.roundNumber||1,winType:room.winType||null,hostId:room.hostId,turnPlayerId:current(room)?.id||null,nextTurnPlayerId:nextTurn(room)?.id||null,
-    challengeTimerEnabled:room.challengeTimerEnabled!==false,challengeDurationSeconds:room.challengeDurationSeconds??15,treasuryCoinsPerPlayer:room.treasuryCoinsPerPlayer??6,
-    players:room.players.map(p=>({id:p.id,name:p.name,coins:p.coins,alive:p.alive,ready:p.ready,connected:p.connected!==false,influenceCount:p.influences.length,...(room.status!=='lobby'&&room.revealFactions===true?{influenceFactions:p.influences.map(r=>ROLES[r]?.faction.startsWith('秩序')?'order':'underworld')}: {})})),
+  // Never spread private decisions into public snapshots. Internal draw
+  // buffers, selected slots, continuations and card order stay on the server.
+  const {drawnRole,drawnRoles,unknownIndices,hidden,chosen,continuation,slot,indices,roles,...pending}=room.pending||{};
+  return { code:room.code,shiki:!!room.shiki,seasons:!!room.seasons,season:season(room),rules:rules(room),cast:cast(room).slice(),handSize:handSize(room),
+    ...(room.revealFactions?{factionPiles:{draw:counts(room.deck),discard:counts(room.discard)}}:{}),name:room.name||`${player(room,room.hostId)?.name||room.code}'s room`,visibility:room.visibility==='public'?'public':'private',revision:room.revision||0,matchNumber:room.matchNumber||1,status:room.status,maxPlayers:room.maxPlayers??MAX_PLAYERS,revealFactions:room.revealFactions===true,treasuryMode:isTreasury(room),treasuryCoins:room.treasuryCoins,totalCoins:room.totalCoins,economyWinThreshold:room.economyWinThreshold,riot:isRiot(room),purgeCost:purgeCost(room),mandatoryPurge:room.mandatoryPurge===true,turnNumber:room.turnNumber||0,roundNumber:room.roundNumber||1,winType:room.winType||null,hostId:room.hostId,turnPlayerId:current(room)?.id||null,nextTurnPlayerId:nextTurn(room)?.id||null,
+    challengeTimerEnabled:room.challengeTimerEnabled!==false,challengeDurationSeconds:room.challengeDurationSeconds??15,treasuryCoinsPerPlayer:room.treasuryCoinsPerPlayer??5,
+    players:room.players.map(p=>({id:p.id,name:p.name,coins:p.coins,alive:p.alive,ready:p.ready,connected:p.connected!==false,influenceCount:p.influences.length,...(room.status!=='lobby'&&room.revealFactions===true?{influenceFactions:p.influences.map(r=>faction(r))}: {})})),
     spectators:(room.spectators||[]).map(p=>({id:p.id,name:p.name,connected:p.connected!==false})),
     challengeLosses:(room.challengeLosses||[]).map(q=>({kind:'lose',loserId:q.loserId,reason:q.reason,lossCount:q.lossCount||1,decisionId:q.decisionId})),
-    pending:room.pending?{...pending,...(pending.kind==='claim'?{options:counterOptions(pending.action,player(room,pending.targetId))}:{}),...(pending.kind==='informationShare'?{roles:undefined,indices:undefined}:{}),...(pending.kind==='information'?{unknownIndices:undefined}:{}),claimantName:player(room,pending.claimantId)?.name,targetName:player(room,pending.targetId)?.name}:null,
+    pending:room.pending?{...pending,...(pending.kind==='informationShare'?{roles:undefined,indices:undefined}:{}),...(pending.kind==='information'?{unknownIndices:undefined}:{}),claimantName:player(room,pending.claimantId)?.name,targetName:player(room,pending.targetId)?.name}:null,
     cardMoveNumber:room.cardMoveNumber||0,cardMoves:clone(room.cardMoves||[]),
     stateTransitionNumber:room.stateTransitionNumber||0,stateTransitions:clone(room.stateTransitions||[]),
     discardPile:{count:room.discard.length,topFaction:room.revealFactions===true&&room.discard.length?ROLES[room.discard.at(-1)]?.factionId||null:null},
-    drawPile:{count:room.deck.length,topFaction:room.revealFactions===true&&room.deck.length?(ROLES[room.deck.at(-1)]?.faction.startsWith('秩序')?'order':'underworld'):null,reshufflePending:room.deck.length===0&&room.discard.length>0},
-    log:publicLog(room),revealedCards:clone(room.revealedCards||[]),sharedInvestigations:clone(room.sharedInvestigations||[]),winner:room.winner,roles:Object.fromEntries(Object.entries(ROLES).map(([k,v])=>[k,{name:v.name,jp:v.jp,faction:v.faction,action:v.action,actionJp:v.actionJp,effect:v.effect,effectJp:v.effectJp,counter:v.counter,counterJp:v.counterJp,counterEffect:v.counterEffect,counterEffectJp:v.counterEffectJp}])) };
+    drawPile:{count:room.deck.length,topFaction:null,reshufflePending:room.deck.length===0&&room.discard.length>0},
+    log:publicLog(room),revealedCards:clone(room.revealedCards||[]),sharedInvestigations:clone(room.sharedInvestigations||[]),winner:room.winner,roles:Object.fromEntries(cast(room).map(k=>[k,ROLES[k]]).map(([k,v])=>[k,{factionId:v.factionId,name:v.name,jp:v.jp,faction:v.faction,action:v.action,actionJp:v.actionJp,effect:v.effect,effectJp:v.effectJp,counter:v.counter,counterJp:v.counterJp,counterEffect:v.counterEffect,counterEffectJp:v.counterEffectJp}])) };
 }
 function privateState(room,id) {
   const p=player(room,id);
@@ -176,8 +242,12 @@ function privateState(room,id) {
     id:p.id,commandSequence:p.commandSequence||0,influences:clone(p.influences),intrigueVisibility:clone(p.intrigueVisibility||p.influences.map(()=>0)),
     coins:p.coins,alive:p.alive,investigated:p.lastInvestigation?clone(p.lastInvestigation):null,
     intelKnownBy:p.influences.map((role,slot)=>room.players.filter(other=>other.id!==id&&other.privateInvestigations?.[id]?.[slot]===role).map(other=>other.id)),
-    privateInvestigations:clone(p.privateInvestigations||{}),intrigueEligibleTargets:intrigueEligibleTargets(room,id),
-    informationChoice:pending?.kind==='information'&&pending.targetId===id?{claimantName:player(room,pending.claimantId)?.name,stage:pending.stage,availableCoins:p.coins,influenceCount:p.influences.length,unknownIndices:clone(pending.unknownIndices||[])}:null,
+    lookId:p.lookId||0,privateInvestigations:clone(p.privateInvestigations||{}),intrigueEligibleTargets:intrigueEligibleTargets(room,id),
+    privateDraw:pending?.claimantId===id&&['inspect','winterSummon'].includes(pending.kind)?clone(pending.drawnRoles):null,
+    selectedSlots:pending?.kind==='winterSummon'&&pending.claimantId===id?clone(pending.chosen):
+      pending?.kind==='gossip'&&pending.choosers.includes(id)?clone(pending.chosen[id]||[]):
+      pending?.kind==='information'&&pending.targetId===id?clone(pending.hidden||[]):[],
+    informationChoice:pending?.kind==='information'&&pending.targetId===id?{claimantName:player(room,pending.claimantId)?.name,stage:pending.stage,availableCoins:p.coins,influenceCount:p.influences.length,unknownIndices:clone(pending.unknownIndices||[]),maxHide:Math.min(p.coins,p.influences.length-rules(room).minimumShown)}:null,
     investigationShare:pending?.kind==='informationShare'&&pending.claimantId===id?{targetName:pending.targetName,roles:clone(pending.roles)}:null,
     summonDrawnRole:pending?.kind==='summon'&&pending.claimantId===id?pending.drawnRole||null:null,
   };
@@ -213,19 +283,16 @@ function invalidateInfluenceKnowledge(room,targetId,changedSlot) {
   }
 }
 
-// Two independent eligibility checks: an influence must not be public,
-// AND the acting investigator must not have learned that particular slot.
-function intrigueUnknownIndices(room,investigatorId,target) {
-  const investigator=player(room,investigatorId);
-  const known=investigator?.privateInvestigations?.[target.id] || {};
-  return (target.influences||[]).map((_,i)=>i).filter(i=>
-    !((target.intrigueVisibility?.[i]||0)&2) && !Object.hasOwn(known,i));
-}
-function intrigueEligibleTargets(room,investigatorId) {
-  return room.players.filter(t=>t.alive&&t.id!==investigatorId&&intrigueUnknownIndices(room,investigatorId,t).length).map(t=>t.id);
+// Looking at a card does not turn it face up. Every hidden card participates
+// in the next Intrigue, including a card shown on an earlier turn.
+function intrigueEligibleTargets(room,id) {
+  return room.players.filter(t=>t.alive&&t.id!==id&&t.influences.length).map(t=>t.id);
 }
 function recordInvestigation(room,investigator,target,indices){
-  investigator.privateInvestigations ||= {};
+  // A new look supersedes the previous reveal. Closing a look is private,
+  // even when a player reconnects or another command is in flight.
+  investigator.lookId=(investigator.lookId||0)+1;
+  investigator.privateInvestigations={};
   const known=investigator.privateInvestigations[target.id] ||= {};
   for(const i of indices) known[i]=target.influences[i];
   const knownIndices=Object.keys(known).map(Number).sort((a,b)=>a-b);
@@ -236,7 +303,7 @@ function recordInvestigation(room,investigator,target,indices){
 // roles are already public; Summon exchanges never include either card identity.
 function noteCardExchange(room,playerId,slot,reason,shownRole){
   const move={number:(room.cardMoveNumber||0)+1,playerId,slot,reason};
-  if(reason==='proof')move.shownRole=shownRole;
+  if(reason==='proof'||(reason==='renounce'&&!rules(room).privateRenounce))move.shownRole=shownRole;
   room.cardMoveNumber=move.number;(room.cardMoves||=[]).push(move);
   if(room.cardMoves.length>24)room.cardMoves.splice(0,room.cardMoves.length-24);
 }
@@ -244,8 +311,9 @@ function activeTurn(room,id) { return room.status==='playing' && current(room)?.
 function performLoot(room,p,target) {
   if(!isRiot(room))return{ok:false,error:'Loot is only available during Chaos.'};
   if(target.coins<1)return{ok:false,error:'Loot requires a target with at least 1 coin.'};
-  transferCoins(room,target,p,1);
-  room.log.push(`${p.name} loots 1 coin from ${target.name} during Chaos.`);
+  const amount=Math.min(rules(room).loot,target.coins);
+  transferCoins(room,target,p,amount);
+  room.log.push(`${p.name} loots ${amount} coin${amount===1?'':'s'} from ${target.name} during Chaos.`);
   if(room.status==='finished')finishWealthAnnouncement(room);
   else finishTurn(room,p.id);
   return{ok:true};
@@ -260,15 +328,10 @@ function performAction(room,id,action,targetId) {
   if(action==='loot')return performLoot(room,p,target);
   if(room.mandatoryPurge&&action!=='purge')return{ok:false,error:'You have 10 or more coins and must use Purge this turn.'};
   if(action==='extort' && target.coins<1)return{ok:false,error:'Extort requires a target with at least 1 coin.'};
-  if(action==='tax'&&isRiot(room))return{ok:false,error:'Tax is unavailable during Chaos because the treasury is empty.'};
-  if(action==='intrigue'){
-    const options=intrigueEligibleTargets(room,id);
-    if(!options.length)return{ok:false,error:'Intrigue unavailable: no opponents have influences unknown to you.'};
-    if(!options.includes(targetId))return{ok:false,error:'Intrigue unavailable: this player has no influences left for you to discover.'};
-  }
+  if(action==='curse'&&target.coins<5)return{ok:false,error:'Curse requires a target with at least 5 coins.'};
   if (action==='earn') {
     if(isRiot(room))return{ok:false,error:'Earn becomes Loot during Chaos.'};
-    const amount=treasuryWithdrawal(room,p,1);
+    const amount=treasuryWithdrawal(room,p,rules(room).earn);
     room.log.push(`${p.name} takes Earn (稼ぎ) and gains ${amount} coin${amount===1?'':'s'}.`);
     finishTurn(room,id);return{ok:true};
   }
@@ -279,18 +342,18 @@ function performAction(room,id,action,targetId) {
     const riot=isRiot(room), name=riot?'Overthrow':'Purge';
     if(riot && action!=='overthrow')return{ok:false,error:'Purge is replaced by Overthrow during Chaos.'};
     if(!riot && action!=='purge')return{ok:false,error:'Overthrow is only available during Chaos.'};
-    const cost=riot?5:7;
+    const cost=purgeCost(room);
     if(p.coins<cost)return{ok:false,error:`${name} costs ${cost} coins.`};
     payToTreasury(room,p,cost);
-    room.log.push(`${p.name} uses ${name} against ${target.name}${riot?' during Chaos (5 coins)':''}.`);
+    room.log.push(`${p.name} uses ${name} against ${target.name}${riot?' during Chaos ('+cost+' coins)':''}.`);
     requestLoss(room,{kind:'lose',claimantId:id,targetId,loserId:targetId,reason:name,after:'finish'});return{ok:true};
   }
   if(!Object.hasOwn(ROLE_ACTIONS,action))return{ok:false,error:'Unknown action.'};
   const role=ROLE_ACTIONS[action];
-  if(action==='assassinate'&&p.coins<3)return{ok:false,error:'Assassinate costs 3 coins.'};
-  if(action==='hireBlade'&&p.coins<5)return{ok:false,error:`${ROLES.swordsman.action} costs 5 coins.`};
-  if(action==='assassinate')payToTreasury(room,p,3);
-  if(action==='hireBlade')payToTreasury(room,p,5);
+  if(!cast(room).includes(role))return {ok:false,error:'This role is not in the match.'};
+  const cost=rules(room).costs[action]||0;
+  if(p.coins<cost)return {ok:false,error:`${ROLES[role].action} costs ${cost} coins.`};
+  if(cost)payToTreasury(room,p,cost);
   room.pending={kind:'claim',claimantId:id,targetId:target?.id||null,action,role,targetResponse:'undecided',stage:'challenge',...challengeTiming(room)};
   room.log.push(`${p.name} claims ${ROLES[role].name} and declares ${ROLES[role].action}${target?' against '+target.name:''}.`);
   return {ok:true};
@@ -305,12 +368,12 @@ function challenge(room,id,now=Date.now()) {
   const claimant=player(room,q.claimantId); const idx=claimant.influences.indexOf(q.role);
   q.wasCounter = q.kind==='counterClaim';
   if(idx===-1) {
-    // A failed Hire Guard or False Trail bluff costs one influence
+    // A failed Retaliate or False Trail bluff costs one influence
     // for the failed counter and one for the original Assassinate.
-    // Resolve both simultaneously without a selection prompt.
+    // A third influence lets the player choose which two to lose.
     const failedAssassinateCounter=q.wasCounter && q.action==='assassinate';
     const failedCounterReason=`Failed ${ROLES[q.role].name} claim and Assassinate`;
-    room.log.push(`${challenger.name} successfully challenges ${claimant.name}. ${claimant.name} ${failedAssassinateCounter?`loses both influences (${failedCounterReason}).`:'must lose an influence.'}`);
+    room.log.push(`${challenger.name} successfully challenges ${claimant.name}. ${claimant.name} ${failedAssassinateCounter&&claimant.influences.length===2?`loses both influences (${failedCounterReason}).`:'must lose an influence.'}`);
     q.kind='lose'; q.loserId=claimant.id;
     q.reason=failedAssassinateCounter?failedCounterReason:'Failed claim';
     q.after=failedAssassinateCounter?'finish':'cancel';
@@ -318,15 +381,16 @@ function challenge(room,id,now=Date.now()) {
     q.challengerId=id;
     return requestLoss(room,q);
   }
-  else {
-    if(q.wasCounter&&q.counterRole==='courtesan'){
-      room.log.push(`${challenger.name}'s challenge fails. ${claimant.name} proves ${ROLES[q.role].name}.`);
-      exchangeGossip(room,player(room,q.targetId),claimant);q.effectResolved=true;
-      room.log.push(`${claimant.name} discards the proved ${ROLES[q.role].name} and draws a replacement.`);
-    }else room.log.push(`${challenger.name}'s challenge fails. ${claimant.name} reveals ${ROLES[q.role].name}, discards it, and draws a replacement.`);
-    invalidateInfluenceKnowledge(room,claimant.id,idx);
-    room.discard.push(q.role);claimant.influences[idx]=draw(room);
-    noteCardExchange(room,claimant.id,idx,'proof',q.role);
+  room.log.push(`${challenger.name}'s challenge fails. ${claimant.name} proves ${ROLES[q.role].name}.`);
+  q.challengerId=id;
+  return startDraw(room,claimant,'proof',1,{slot:idx,continuation:q});
+}
+function afterProof(room,q){
+    const challenger=player(room,q.challengerId),id=challenger.id;
+    if(!challenger.alive){
+      if(q.wasCounter)resolveCounter(room,q);else offerCounterOrResolve(room,q);
+      return {ok:true};
+    }
     q.kind='lose';q.loserId=challenger.id;q.reason='Failed challenge';q.after='continue';q.challengerId=id;
     // An elimination target who unsuccessfully challenges a genuine claim
     // loses one influence for the failed challenge AND one to the attack. Resolve both at once, with no selection prompt.
@@ -335,33 +399,26 @@ function challenge(room,id,now=Date.now()) {
       q.lossCount=2;
       q.after='finish';
       q.reason=`Failed challenge and ${ROLES[q.role].action}`;
-      room.log.push(`${challenger.name} loses both influences: failed challenge and ${ROLES[q.role].action}.`);
+      if(challenger.influences.length===2)room.log.push(`${challenger.name} loses both influences: failed challenge and ${ROLES[q.role].action}.`);
     }
-    // A failed challenge against a genuine Swordsman Hire Guard costs the
+    // A failed challenge against a genuine Swordsman Retaliate costs the
     // attacking Assassin one influence for the challenge and another for
-    // Hire Guard. If both influences remain, resolve together automatically.
+    // Retaliate. If both influences remain, resolve together automatically.
     if(q.wasCounter && q.counterRole==='swordsman' && q.action==='assassinate' && q.targetId===id) {
       q.lossCount=2;
       q.after='finish';
       q.finishTurnId=id;
-      q.reason='Failed challenge and Hire Guard';
-      room.log.push(`${challenger.name} loses both influences: failed challenge and Swordsman Hire Guard.`);
+      q.reason='Failed challenge and Retaliate';
+      if(challenger.influences.length===2)room.log.push(`${challenger.name} loses both influences: failed challenge and Swordsman Retaliate.`);
     }
-    if(q.wasCounter && q.counterRole==='magistrate' && q.targetId===id && challenger.coins<ENFORCE_PAYMENT){
+    if(q.wasCounter && q.counterRole==='magistrate' && q.targetId===id && challenger.coins<rules(room).enforce){
       q.lossCount=2;
       q.after='finish';
       q.finishTurnId=id;
       q.reason='Failed challenge and Magistrate Enforce';
-      room.log.push(`${challenger.name} cannot pay Enforce and must lose both influences.`);
+      if(challenger.influences.length===2)room.log.push(`${challenger.name} cannot pay Enforce and must lose both influences.`);
     }
-  }
-  // A genuine Enforce payment is independent of the challenge penalty,
-  // including the attacker's last influence. Settle before elimination/refund.
-  if(q.wasCounter&&q.counterRole==='magistrate'&&player(room,q.targetId)?.coins>=ENFORCE_PAYMENT){
-    room.settlingChallenge=true;
-    settleEnforcePayment(room,player(room,q.targetId),claimant);q.effectResolved=true;
-    delete room.settlingChallenge;
-  }
+
   // Only settled effects and unavoidable losses can accompany a manual penalty.
   // New counter/concealment/Summon choices wait for the public loss reveal.
   if(q.after==='continue'&&challenger.influences.length>(q.lossCount||1)&&parallelContinuation(room,q)){
@@ -371,7 +428,7 @@ function challenge(room,id,now=Date.now()) {
 }
 // Revealed losses precede new claims and discretionary information/draw choices.
 function parallelContinuation(room,q){
-  if(q.wasCounter)return true; // Blocks/payments/Gossip are final; attack losses are mandatory.
+  if(q.wasCounter)return ['lord','assassin','swordsman','kingpin','shrineMaiden'].includes(q.counterRole);
   if(['tax','hireBlade'].includes(q.action))return true;
   if(['extort','assassinate'].includes(q.action))return q.targetChallenged===true||q.targetResponse==='allow';
   return false; // Summon, Intrigue and an undecided target wait for the reveal.
@@ -393,8 +450,8 @@ function continueAlongsidePenalty(room,q){
   return{ok:true};
 }
 function settleEnforcePayment(room,original,target){
-  transferCoins(room,original,target,ENFORCE_PAYMENT);
-  room.log.push(`${target.name} uses Enforce against ${original.name}’s Extort. ${original.name} pays ${ENFORCE_PAYMENT} coins to ${target.name}.`);
+  transferCoins(room,original,target,rules(room).enforce);
+  room.log.push(`${target.name} uses Enforce against ${original.name}’s Extort. ${original.name} pays ${rules(room).enforce} coins to ${target.name}.`);
 }
 // The main action decision and each challenge debt have stable independent IDs.
 function lossDecision(room,id){
@@ -426,28 +483,63 @@ function expireChallenge(room,now=Date.now()) {
   return true;
 }
 // Counter offers and resolution
-function counterOptions(action,target) {
+function counterOptions(room,action,target) {
   if(!target?.alive)return[];
-  return (COUNTER_ROLES[action]||[]).filter(role=>role!=='swordsman'||target.coins>=HIRE_GUARD_COST);
+  return (COUNTER_ROLES[action]||[]).filter(role=>cast(room).includes(role)&&(role!=='swordsman'||target.coins>=rules(room).costs.hireGuard));
 }
 function offerCounterOrResolve(room,q) {
   const target=player(room,q.targetId);
   // Counter abilities are claims too: offer every legal counter, even when the
   // target does not hold that role, so they may bluff and be challenged.
-  const options=(q.targetChallenged||q.targetResponse==='allow')?[]:counterOptions(q.action,target);
-  if(options.length) { room.pending={kind:'counterOffer',claimantId:q.claimantId,targetId:q.targetId,action:q.action,options,responseDecisionId:q.kind==='claim'?q.responseDecisionId:undefined}; room.log.push(`${target.name} may claim a counter ability.`); return; }
+  const options=(q.targetChallenged||q.targetResponse==='allow')?[]:counterOptions(room,q.action,target);
+  if(options.length) { room.pending={kind:'counterOffer',claimantId:q.claimantId,targetId:q.targetId,action:q.action,options,}; room.log.push(`${target.name} may claim a counter ability.`); return; }
   resolveAction(room,q);
 }
 function exchangeGossip(room,original,target){
-  recordInvestigation(room,original,target,target.influences.map((_,i)=>i));
-  recordInvestigation(room,target,original,original.influences.map((_,i)=>i));
-  room.log.push(`${target.name} uses Gossip with ${original.name}. Both players privately exchange their remaining influence identities.`);
+  const participants=[original,target],count=rules(room).gossip;
+  const q={kind:'gossip',action:'gossip',claimantId:original.id,targetId:target.id,count,chosen:{},choosers:[]};
+  for(const p of participants){
+    const all=p.influences.map((_,i)=>i);
+    q.chosen[p.id]=all.length<=count?all:[];
+    if(all.length>count)q.choosers.push(p.id);
+  }
+  room.pending=q;
+  if(!q.choosers.length)return finishGossip(room,q);
+  return {ok:true};
+}
+function finishGossip(room,q){
+  const a=player(room,q.claimantId),b=player(room,q.targetId);
+  recordInvestigation(room,a,b,q.chosen[b.id]);
+  recordInvestigation(room,b,a,q.chosen[a.id]);
+  room.log.push(`${b.name} uses Gossip with ${a.name}. Both players privately show their chosen cards.`);
+  return finishTurn(room,q.claimantId);
+}
+function offerPayment(room,action,actor,target,turnId){
+  const amount=rules(room)[action];
+  if(target.coins<amount){
+    room.log.push(`${actor.name} uses Enforce against ${target.name}’s Extort. ${target.name} cannot pay and must lose an influence.`);
+    return requestLoss(room,{kind:'lose',claimantId:actor.id,targetId:target.id,loserId:target.id,reason:'Enforce',after:'finish',finishTurnId:turnId});
+  }
+  room.pending={kind:'payment',action,amount,claimantId:actor.id,targetId:target.id,finishTurnId:turnId};
+  return {ok:true};
+}
+function choosePayment(room,id,pay){
+  const q=room.pending,p=player(room,id);
+  if(room.status!=='playing'||q?.kind!=='payment'||q.targetId!==id||!p?.alive||typeof pay!=='boolean')
+    return {ok:false,error:'No payment choice is available.'};
+  if(!pay)return requestLoss(room,{kind:'lose',claimantId:q.claimantId,loserId:id,targetId:id,after:'finish',finishTurnId:q.finishTurnId,reason:q.action==='curse'?'Curse':'Enforce'});
+  if(p.coins<q.amount)return {ok:false,error:'You cannot afford this payment.'};
+  if(q.action==='enforce')settleEnforcePayment(room,p,player(room,q.claimantId));
+  else{
+    payToTreasury(room,p,q.amount);
+    room.log.push(`${p.name} pays ${q.amount} coins to the treasury for Curse.`);
+  }
+  return finishTurn(room,q.finishTurnId);
 }
 function resolveCounter(room,q) { const target=player(room,q.claimantId); const original=player(room,q.targetId);
   if(!target?.alive||!original?.alive)return finishTurn(room,q.targetId);
   if(q.counterRole==='courtesan' && q.action==='intrigue') {
-    exchangeGossip(room,original,target);
-    return finishTurn(room,original.id);
+    return exchangeGossip(room,original,target);
   }
   if(q.counterRole==='lord') {
     room.log.push(`${target.name} uses Authority to block ${original.name}’s Intrigue.`);
@@ -458,20 +550,22 @@ function resolveCounter(room,q) { const target=player(room,q.claimantId); const 
     return finishTurn(room,original.id);
   }
   if(q.counterRole==='swordsman') {
-    room.log.push(`${target.name} uses Hire Guard against ${original.name}’s Assassinate. ${original.name} must lose an influence.`);
-    return requestLoss(room,{kind:'lose',claimantId:target.id,targetId:original.id,loserId:original.id,reason:'Hire Guard',after:'finish',finishTurnId:original.id});
+    room.log.push(`${target.name} uses Retaliate against ${original.name}’s Assassinate. ${original.name} must lose an influence.`);
+    return requestLoss(room,{kind:'lose',claimantId:target.id,targetId:original.id,loserId:original.id,reason:'Retaliate',after:'finish',finishTurnId:original.id});
   }
   if(q.counterRole==='kingpin') {
     room.log.push(`${target.name} uses Intimidate to block ${original.name}’s Extort.`);
     return finishTurn(room,original.id);
   }
-  if(q.counterRole==='magistrate') {
-    if(original.coins>=ENFORCE_PAYMENT){
-      settleEnforcePayment(room,original,target);
-      return finishTurn(room,original.id);
-    }
-    room.log.push(`${target.name} uses Enforce against ${original.name}’s Extort. ${original.name} cannot pay and must lose an influence.`);
-    return requestLoss(room,{kind:'lose',claimantId:target.id,targetId:original.id,loserId:original.id,reason:'Enforce',after:'finish',finishTurnId:original.id});
+  if(q.counterRole==='magistrate')return offerPayment(room,'enforce',target,original,original.id);
+  if(q.counterRole==='shrineMaiden'){
+    room.log.push(`${target.name} uses Purify to block ${original.name}’s Curse.`);
+    return finishTurn(room,original.id);
+  }
+  if(q.counterRole==='abbot'){
+    room.pending={kind:'renounce',claimantId:target.id,targetId:original.id,action:'renounce'};
+    if(target.influences.length===1)return chooseCard(room,target.id,0);
+    return {ok:true};
   }
 }
 function performDeferredAction(room,q) { resolveAction(room,{claimantId:q.claimantId,targetId:q.targetId,action:q.action}); return {ok:true}; }
@@ -480,21 +574,15 @@ function declineCounter(room,id,now=Date.now()){
   const q=room.pending,target=player(room,id);
   if(room.status!=='playing'||!target?.alive||q?.targetId!==id)return{ok:false,error:'No counter is available to decline.'};
   if(q.kind==='counterOffer'){room.pending=null;return performDeferredAction(room,q);}
-  if(q.kind!=='claim'||!COUNTER_ROLES[q.action]||q.targetResponse==='allow'||q.stage!=='challenge')return{ok:false,error:'No counter is available to decline.'};
-  q.targetResponse='allow';q.passedBy ||= [];if(!q.passedBy.includes(id))q.passedBy.push(id);
-  room.log.push(`${target.name} allows the action without a counter.`);
-  if(alive(room).filter(p=>p.id!==q.claimantId).every(p=>q.passedBy.includes(p.id)))resolveUnchallengedClaim(room,q);
-  return{ok:true};
+  return{ok:false,error:'No counter is available to decline.'};
 }
 function chooseCounterRole(room,id,role) {
-  expireChallenge(room);
-  const q=room.pending;
-  const target=player(room,id);
-  const combined=q?.kind==='claim'&&q.stage==='challenge'&&q.targetResponse!=='allow';
-  if(room.status!=='playing'||room.challengeLosses?.length||!q||(!combined&&q.kind!=='counterOffer')||q.targetId!==id||!counterOptions(q.action,target).includes(role))return{ok:false,error:'That counter is not available to you.'};
+  const q=room.pending,target=player(room,id);
+  if(room.status!=='playing'||room.challengeLosses?.length||q?.kind!=='counterOffer'||q.targetId!==id||!counterOptions(room,q.action,target).includes(role))return{ok:false,error:'That counter is not available to you.'};
   if(role==='swordsman'){
-    payToTreasury(room,target,HIRE_GUARD_COST);
-    room.log.push(`${target.name} pays ${HIRE_GUARD_COST} coins to claim Hire Guard.`);
+    const cost=rules(room).costs.hireGuard;
+    payToTreasury(room,target,cost);
+    room.log.push(`${target.name} pays ${cost} coins to claim Retaliate.`);
   }
   room.pending={kind:'counterClaim',claimantId:id,targetId:q.claimantId,action:q.action,role,counterRole:role,stage:'challenge',...challengeTiming(room)};
   room.log.push(`${target.name} claims ${ROLES[role].name} (${ROLES[role].counter}).`); return{ok:true};
@@ -566,8 +654,12 @@ function resolveLoss(room,q,cardIndex,count=1) {
     other.lastInvestigation=slots.length?{playerId:p.id,playerName:p.name,indices:slots,roles:slots.map(i=>known[i])}:null;
   }
   room.log.push(`${p.name} loses ${lost.length===1?'an influence':'both influences'}${lost.length?` (${lost.map(r=>ROLES[r].name).join(', ')})`:''}.`);
+  if(q.lossCount>count&&p.influences.length){
+    q.lossCount-=count;delete q.decisionId;
+    return requestLoss(room,q);
+  }
   if(!p.influences.length){
-    p.alive=false;
+    p.alive=false;p.lastInvestigation=null;p.privateInvestigations={};
     room.challengeLosses=(room.challengeLosses||[]).filter(x=>x.loserId!==p.id);
     // A truthful Extort still takes coins after its target pays a failed
     // challenge penalty. Settle that transfer before refunding the rest of
@@ -576,7 +668,7 @@ function resolveLoss(room,q,cardIndex,count=1) {
       collectExtort(room,player(room,q.claimantId),p);q.actionResolved=true;
     }
     if(q.after==='cancel'&&q.wasCounter&&q.action==='extort'&&q.claimantId===p.id&&player(room,q.targetId)?.alive){collectExtort(room,player(room,q.targetId),p);q.actionResolved=true;q.finishTurnId=q.targetId;}
-    if(isTreasury(room)&&p.coins){const returned=p.coins;payToTreasury(room,p,returned);room.log.push(`${p.name}'s ${returned} remaining coins return to the treasury.`);}
+    if(p.coins){const returned=p.coins;payToTreasury(room,p,returned);room.log.push(`${p.name}'s ${returned} remaining coins return to the treasury.`);}
     room.log.push(`${p.name} has been eliminated.`);
   }
   if(q.parallel)room.challengeLosses=(room.challengeLosses||[]).filter(x=>x!==q);
@@ -609,45 +701,149 @@ function resolveAction(room,q) {
     room.log.push(`${p.name}'s ${ROLES[ROLE_ACTIONS[q.action]]?.action||q.action} has no remaining target.`);
     return finishTurn(room,p.id);
   }
-  if(q.action==='tax'){const collected=treasuryWithdrawal(room,p,2);room.log.push(`${p.name} collects ${collected} coin${collected===1?'':'s'} through Tax.`);finishTurn(room,p.id);}
+  if(q.action==='tax'){const collected=treasuryWithdrawal(room,p,rules(room).tax);room.log.push(`${p.name} collects ${collected} coin${collected===1?'':'s'} through Tax.`);finishTurn(room,p.id);}
   if(q.action==='intrigue'){
     if(!t?.alive)return finishTurn(room,p.id);
-    const unknown=intrigueUnknownIndices(room,p.id,t);
-    // Recheck when deferred actions resolve: knowledge may have changed
-    // during another player's influence loss or an intervening reveal.
-    if(!unknown.length){room.log.push(`${p.name}'s Intrigue cannot proceed: ${t.name} has no unknown influences.`);return finishTurn(room,p.id);}
+    const unknown=t.influences.map((_,i)=>i);
     room.log.push(`${p.name} investigates ${t.name}.`);
-    if(t.coins===0){
+    if(!t.coins||unknown.length<=rules(room).minimumShown){
       recordInvestigation(room,p,t,unknown);
-      room.log.push(`${t.name} has no coins; Intrigue reveals the remaining unknown influence to ${p.name}.`);
-      finishTurn(room,p.id);
-    }else{
-      room.pending={kind:'information',claimantId:p.id,targetId:t.id,action:'intrigue',stage:'choice',unknownIndices:unknown};
-      room.log.push(`${t.name} may pay to conceal the influences not yet known to ${p.name}.`);
+      return finishTurn(room,p.id);
     }
+    room.pending={kind:'information',claimantId:p.id,targetId:t.id,action:'intrigue',stage:'choice',unknownIndices:unknown};
+    return;
+  }
+  if(q.action==='curse')return offerPayment(room,'curse',p,t,p.id);
+  if(q.action==='divinate'){
+    const amount=treasuryWithdrawal(room,p,1);
+    room.log.push(`${p.name} collects ${amount} coin${amount===1?'':'s'} through Divinate.`);
+    if(room.status==='finished')return finishTurn(room,p.id);
+    return startDraw(room,p,'divinate',rules(room).divinate);
   }
   if(q.action==='hireBlade'){room.log.push(`${t.name} must lose an influence to ${ROLES.swordsman.action}.`);requestLoss(room,{kind:'lose',claimantId:p.id,targetId:t.id,loserId:t.id,reason:ROLES.swordsman.action,after:'finish'});}
   if(q.action==='assassinate'){room.log.push(`${t.name} must lose an influence to the Assassinate action.`);requestLoss(room,{kind:'lose',claimantId:p.id,targetId:t.id,loserId:t.id,reason:'Assassinate',after:'finish'});}
-  if(q.action==='summon'){
-    const drawnRole=draw(room);
-    if(!drawnRole){
-      room.log.push(`${p.name} cannot draw a card with Summon.`);
-      return finishTurn(room,p.id);
-    }
-    room.pending={kind:'summon',action:'summon',claimantId:p.id,stage:'preview',drawnRole};
-    room.log.push(`${p.name} draws a card with Summon.`);
-    return;
-  }
+  if(q.action==='summon')return startDraw(room,p,'summon',rules(room).summon);
   if(q.action==='extort'){collectExtort(room,p,t);finishTurn(room,p.id);}
 }
 function collectExtort(room,claimant,target){
-  if(target.coins<2)room.log.push(`${target.name} has fewer than 2 coins; Extort takes what they have.`);
-  const amount=Math.min(2,target.coins);transferCoins(room,target,claimant,amount);
-  room.log.push(`${claimant.name} takes ${amount} coins from ${target.name} through Extort.`);
+  const amount=Math.min(rules(room).extort,target.coins);transferCoins(room,target,claimant,amount);
+  room.log.push(`${claimant.name} takes ${amount} coin${amount===1?'':'s'} from ${target.name} through Extort.`);
+}
+// Multi-card draws reserve the first card until the second deck is chosen.
+// No private role is delivered until all picks are committed. A held proof
+// or Renounce discard cannot be shuffled back into its own replacement.
+function startDraw(room,p,purpose,count,extra={}){
+  const q={kind:'deckChoice',claimantId:p.id,action:purpose,purpose,count,drawnRoles:[],...extra};
+  return drawNext(room,q);
+}
+function drawNext(room,q,from){
+  const p=player(room,q.claimantId);
+  while(q.drawnRoles.length<q.count){
+    refill(room);
+    if(!room.deck.length)break;
+    if(room.revealFactions){
+      const piles=counts(room.deck);
+      const options=FACTIONS.filter(f=>piles[f]>0);
+      if(!from&&options.length>1){
+        room.pending={...q,options,pick:q.drawnRoles.length+1};
+        delete room.pending.decisionId;
+        return {ok:true};
+      }
+      from=from||options[0];
+    }
+    q.drawnRoles.push(draw(room,from));
+    from=null;
+  }
+  const drawn=q.drawnRoles,first=drawn[0];
+  room.pending=null;
+  if(q.purpose==='draft'){
+    p.influences.push(first);p.intrigueVisibility.push(0);
+    continueDraft(room);return {ok:true};
+  }
+  if(q.purpose==='proof'||q.purpose==='renounce'){
+    const shown=p.influences[q.slot];
+    if(first){
+      invalidateInfluenceKnowledge(room,p.id,q.slot);
+      p.influences[q.slot]=first;
+      room.discard.push(shown);
+      noteCardExchange(room,p.id,q.slot,q.purpose,shown);
+    }
+    if(q.purpose==='proof'){
+      if(first)room.log.push(`${p.name} draws a replacement and discards the proved ${ROLES[shown].name}.`);
+      return afterProof(room,q.continuation);
+    }
+    return finishTurn(room,q.targetId);
+  }
+  if(!first){
+    room.log.push(`${p.name} cannot draw a card with Summon.`);
+    return finishTurn(room,p.id);
+  }
+  if(q.purpose==='divinate'){
+    room.pending={kind:'inspect',action:'divinate',claimantId:p.id,drawnRoles:drawn,
+      canReorder:drawn.length===2&&(!room.revealFactions||faction(first)===faction(drawn[1]))};
+  }else if(drawn.length===2){
+    room.pending={kind:'winterSummon',action:'summon',claimantId:p.id,drawnRoles:drawn,chosen:[]};
+    room.log.push(`${p.name} draws two cards with Summon.`);
+  }else{
+    room.pending={kind:'summon',action:'summon',claimantId:p.id,stage:'preview',drawnRole:first};
+    room.log.push(`${p.name} draws a card with Summon.`);
+  }
+  return {ok:true};
+}
+function chooseDeck(room,id,from){
+  const q=room.pending;
+  if(room.status!=='playing'||q?.kind!=='deckChoice'||q.claimantId!==id||!q.options.includes(from))
+    return {ok:false,error:'Choose an available deck.'};
+  return drawNext(room,q,from);
+}
+function returnInspection(room,id,reverse=false){
+  const q=room.pending;
+  if(room.status!=='playing'||q?.kind!=='inspect'||q.claimantId!==id||typeof reverse!=='boolean'||(reverse&&!q.canReorder))
+    return {ok:false,error:'Invalid inspection choice.'};
+  room.deck.push(...(reverse?q.drawnRoles:q.drawnRoles.slice().reverse()));
+  room.log.push(`${player(room,id).name} returns the inspected cards face down.`);
+  return finishTurn(room,id);
+}
+function chooseCard(room,id,index){
+  const q=room.pending,p=player(room,id);
+  const invalid={ok:false,error:'Choose one of your own influence cards.'};
+  if(room.status!=='playing'||!p?.alive||!Number.isInteger(index)||index<0)return invalid;
+  const n=p.influences.length;
+  if(q?.kind==='gossip'&&q.choosers.includes(id)&&index<n){
+    if(q.chosen[id].includes(index))return invalid;
+    q.chosen[id].push(index);
+    if(q.chosen[id].length===q.count)q.choosers=q.choosers.filter(x=>x!==id);
+    if(!q.choosers.length)return finishGossip(room,q);
+    return {ok:true};
+  }
+  if(q?.claimantId!==id)return invalid;
+  if(q.kind==='renounce'&&index<n){
+    const role=p.influences[index];
+    room.log.push(rules(room).privateRenounce?`${p.name} uses Renounce and discards privately.`:
+      `${p.name} uses Renounce and publicly discards ${ROLES[role].name}.`);
+    return startDraw(room,p,'renounce',1,{slot:index,targetId:q.targetId});
+  }
+  if(q.kind!=='winterSummon'||index>=n+2||q.chosen.includes(index))return invalid;
+  q.chosen.push(index);delete q.decisionId;
+  if(q.chosen.length<2)return {ok:true};
+  const pool=[...p.influences,...q.drawnRoles];
+  const kept=q.drawnRoles.filter((_,i)=>!q.chosen.includes(n+i));
+  for(const i of q.chosen){
+    room.discard.push(pool[i]);
+    if(i<n){
+      invalidateInfluenceKnowledge(room,id,i);
+      p.influences[i]=kept.shift();
+      noteCardExchange(room,id,i,'summon');
+    }
+  }
+  room.log.push(`${p.name} discards two cards with Summon.`);
+  return finishTurn(room,id);
 }
 function discardSummonDraw(room) {
   const q=room.pending;
   if(q?.kind==='summon'&&q.drawnRole)room.discard.push(q.drawnRole);
+  if(q?.kind==='inspect'||q?.purpose==='divinate')room.deck.push(...q.drawnRoles.slice().reverse());
+  else if(q?.drawnRoles)room.discard.push(...q.drawnRoles);
 }
 function chooseSummon(room,id,choice,cardIndex) {
   const q=room.pending;
@@ -681,89 +877,46 @@ function chooseCounter(room,id,counter) {
   const investigator=player(room,q.claimantId);
   if(id!==q.targetId)return{ok:false,error:'Only the targeted player may respond.'};
   if(q.stage!=='choice')return{ok:false,error:'Your Intrigue response is already in progress.'};
-  if(counter==='keepOne'){
-    if(!(q.unknownIndices||[]).length)return{ok:false,error:'No unrevealed influences remain to conceal.'};
-    if(t.coins<1)return{ok:false,error:'You do not have a coin to spend.'};
-    transferCoins(room,t,investigator,1);
-    if(room.status==='finished'||room.pendingWealthWinnerId){
-      room.log.push(`${t.name} pays 1 coin to ${investigator.name} to conceal information.`);
-      finishTurn(room,q.claimantId);return{ok:true};
-    }
-    if((q.unknownIndices||[]).length===1){
-      room.log.push(`${t.name} pays 1 coin to ${investigator.name} to keep their remaining influence hidden from Intrigue.`);
-      room.pending=null; finishTurn(room,q.claimantId); return{ok:true};
-    }
-    q.stage='selectHidden';
-    room.log.push(`${t.name} pays 1 coin to ${investigator.name} and chooses one influence to keep hidden. The other will be revealed.`);
-    return{ok:true};
+  const n=q.unknownIndices.length;
+  const amount={revealAll:0,keepOne:1,keepTwo:2,concealAll:n}[counter];
+  if(!Number.isInteger(amount)||amount>n-rules(room).minimumShown||amount>t.coins)
+    return {ok:false,error:'Invalid Intrigue response.'};
+  if(amount){
+    transferCoins(room,t,investigator,amount);
+    room.log.push(`${t.name} pays ${amount} coin${amount===1?'':'s'} to ${investigator.name} to conceal information.`);
+    if(room.status==='finished'||amount===n)return finishTurn(room,q.claimantId);
+    q.stage='selectHidden';q.hideCount=amount;q.hidden=[];
+    return {ok:true};
   }
-  if(counter==='concealAll'){
-    if((q.unknownIndices||[]).length!==2)return{ok:false,error:'All influences can only be concealed when neither is publicly revealed.'};
-    if(t.coins<2)return{ok:false,error:'You need 2 coins to keep both influences hidden.'};
-    transferCoins(room,t,investigator,2); room.log.push(`${t.name} pays 2 coins to ${investigator.name} to keep both influences hidden from Intrigue.`);
-    room.pending=null; finishTurn(room,q.claimantId); return{ok:true};
-  }
-  if(counter==='revealAll'){
-    const claimant=player(room,q.claimantId);
-    recordInvestigation(room,claimant,t,q.unknownIndices); 
-    room.log.push(`${t.name} declines to pay. All remaining influence is revealed privately to ${claimant.name}.`);
-    finishTurn(room,q.claimantId); return{ok:true};
-  }
-  return{ok:false,error:'Invalid Intrigue response.'};
+  recordInvestigation(room,investigator,t,q.unknownIndices);
+  room.log.push(`${t.name} declines to pay. All remaining influence is revealed privately to ${investigator.name}.`);
+  return finishTurn(room,q.claimantId);
 }
 function revealIntrigue(room,id,cardIndex){
   const q=room.pending;
   if(!q||q.kind!=='information'||q.stage!=='selectHidden'||q.targetId!==id)return{ok:false,error:'You are not choosing an influence to keep hidden.'};
   const t=player(room,id),claimant=player(room,q.claimantId);
   if(!Number.isInteger(cardIndex)||cardIndex<0||cardIndex>=t.influences.length)return{ok:false,error:'Choose one of your influence cards to keep hidden.'};
-  if(!(q.unknownIndices||[]).includes(cardIndex))return{ok:false,error:'You may only conceal an influence the investigator does not already know.'};
-  const revealedIndices=(q.unknownIndices||[]).filter(i=>i!==cardIndex);
-  recordInvestigation(room,claimant,t,revealedIndices);
-  room.log.push(`${t.name} keeps one influence hidden. The revealed information is private to ${claimant.name}.`);
-  finishTurn(room,q.claimantId);return{ok:true};
+  q.hidden??=[];
+  if(!q.unknownIndices.includes(cardIndex)||q.hidden.includes(cardIndex))return{ok:false,error:'Choose one of your own influence cards.'};
+  q.hidden.push(cardIndex);delete q.decisionId;
+  if(q.hidden.length<(q.hideCount||1))return {ok:true};
+  recordInvestigation(room,claimant,t,q.unknownIndices.filter(i=>!q.hidden.includes(i)));
+  return finishTurn(room,q.claimantId);
 }
 
-function chooseIntrigueSharing(room,id,share,indices){
-  const q=room.pending;
-  if(!q||q.kind!=='informationShare'||q.claimantId!==id)return{ok:false,error:'You have no Intrigue information to share.'};
-  const investigator=player(room,id);
-  if(share){
-    const selected=Array.isArray(indices)?[...new Set(indices)].filter(i=>Number.isInteger(i)&&i>=0&&i<q.roles.length).map(i=>q.roles[i]):q.roles.slice();
-    if(!selected.length)return{ok:false,error:'Select at least one influence to reveal.'};
-    room.sharedInvestigations ||= [];
-    const previous=room.sharedInvestigations.find(x=>x.playerId===q.targetId);
-    room.sharedInvestigations=room.sharedInvestigations.filter(x=>x.playerId!==q.targetId);
-    const selectedIndices=Array.isArray(indices)?[...new Set(indices)].filter(i=>Number.isInteger(i)&&i>=0&&i<q.roles.length):q.roles.map((_,i)=>i);
-    const target=player(room,q.targetId);
-    markInfluenceVisibility(target,selectedIndices.map(i=>(q.indices?.[i]??i)),2);
-    const slots=new Map((previous?.indices||[]).map((slot,i)=>[slot,previous.roles[i]]));
-    selectedIndices.forEach((i,j)=>slots.set(q.indices?.[i]??i,selected[j]));
-    room.sharedInvestigations.push({playerId:q.targetId,playerName:q.targetName,roles:[...slots.values()],indices:[...slots.keys()],investigatorId:investigator?.id,investigatorName:investigator?.name||'A player'});
-    room.log.push(`${investigator?.name||'A player'} shares Intrigue information about ${q.targetName}: ${selected.map(r=>ROLES[r].name).join(', ')}.`);
-  }else room.log.push(`${investigator?.name||'A player'} keeps Intrigue information about ${q.targetName} private.`);
-  room.pending=null;finishTurn(room,id);return{ok:true};
+// Old clients cannot turn a private look into authenticated public evidence.
+function closeLook(room,id,lookId){
+  const p=player(room,id);
+  if(!p?.lastInvestigation||lookId!==(p.lookId||0))return {ok:false,error:'This decision is no longer available.'};
+  p.privateInvestigations={};p.lastInvestigation=null;
+  return {ok:true};
 }
-// Publish a previously discovered influence without taking an action or ending a turn.
-// Knowledge belongs to the investigator, even if the original Courtesan claim
-// was a bluff; never trust a card identity or a visibility flag supplied by UI.
-function sharePrivateIntel(room,id,targetId,slot) {
-  if(room.status!=='playing')return{ok:false,error:'Private information can only be shared during a match.'};
-  const investigator=player(room,id),target=player(room,targetId);
-  if(!investigator?.alive)return{ok:false,error:'Only players still holding influences can share their information.'};
-  if(!target?.alive||target.id===id)return{ok:false,error:'Choose an opponent who has not been eliminated.'};
-  if(!Number.isInteger(slot)||slot<0||slot>=target.influences.length)return{ok:false,error:'That influence no longer exists.'};
-  const known=investigator.privateInvestigations?.[targetId]||{};
-  if(!Object.hasOwn(known,slot)||known[slot]!==target.influences[slot])return{ok:false,error:'You have not privately discovered that influence.'};
-  if((target.intrigueVisibility?.[slot]||0)&2)return{ok:false,error:'That influence is already public.'};
-  markInfluenceVisibility(target,[slot],2);
-  room.sharedInvestigations ||= [];
-  const previous=room.sharedInvestigations.find(x=>x.playerId===targetId);
-  const slots=new Map((previous?.indices||[]).map((i,index)=>[i,previous.roles[index]]));
-  slots.set(slot,target.influences[slot]);
-  room.sharedInvestigations=room.sharedInvestigations.filter(x=>x.playerId!==targetId);
-  room.sharedInvestigations.push({playerId:targetId,playerName:target.name,indices:[...slots.keys()],roles:[...slots.values()],investigatorId:investigator.id,investigatorName:investigator.name});
-  room.log.push(`${investigator.name} shares Intrigue information about ${target.name}: ${ROLES[target.influences[slot]].name}.`);
-  return{ok:true};
+function sharePrivateIntel(){return {ok:false,error:'Private cards cannot be shown publicly.'};}
+function chooseIntrigueSharing(room,id,share){
+  const q=room.pending;
+  if(share||q?.kind!=='informationShare'||q.claimantId!==id)return sharePrivateIntel();
+  return finishTurn(room,id);
 }
 // Turn advancement
 function finishTurn(room,id) {
@@ -802,7 +955,12 @@ function forfeitPlayer(room,id){
  const from=previousAlive.findIndex(p=>p.id===id);
  for(const role of quitter.influences){(room.revealedCards||=[]).push({role,playerId:id,playerName:quitter.name,reason:'Forfeit'});}
  quitter.influences=[];quitter.intrigueVisibility=[];quitter.alive=false;
- if(isTreasury(room)&&quitter.coins){const returned=quitter.coins;payToTreasury(room,quitter,returned);room.log.push(`${quitter.name}'s ${returned} coins return to the treasury.`);}
+ quitter.lastInvestigation=null;quitter.privateInvestigations={};
+ for(const other of room.players){
+   if(other.privateInvestigations)delete other.privateInvestigations[id];
+   if(other.lastInvestigation?.playerId===id)other.lastInvestigation=null;
+ }
+ if(quitter.coins){const returned=quitter.coins;payToTreasury(room,quitter,returned);room.log.push(`${quitter.name}'s ${returned} coins return to the treasury.`);}
  room.log.push(`${quitter.name} forfeits the match and loses all remaining influences.`);
  room.log.push(`${quitter.name} has been eliminated.`);
  const survivors=alive(room);
@@ -812,8 +970,25 @@ function forfeitPlayer(room,id){
   if(room.winner)room.log.push(`${room.winner} wins the game.`);
   return{ok:true};
  }
+ if(pending?.purpose==='draft'){
+   room.pending=null;continueDraft(room);return {ok:true};
+ }
  // Restore the index of the current player after removing an earlier seat.
  if(!quittingCurrent)room.turn=survivors.findIndex(p=>p.id===currentId);
+ // Once proved, the exchange and challenge penalty still stand if the
+ // original attacker leaves while their counter is being replaced.
+ if(pending?.purpose==='proof'&&pending.continuation.wasCounter&&quittingCurrent){
+   room.turn=survivors.findIndex(p=>p.id===pending.claimantId);
+   return {ok:true};
+ }
+ if(pending?.purpose==='proof'&&pending.claimantId===id){
+   const q=pending.continuation,challenger=player(room,q.challengerId);
+   const actor=q.wasCounter?q.targetId:q.claimantId;
+   room.pending=null;
+   if(quittingCurrent)room.turn=from%survivors.length;
+   if(challenger?.alive)return requestLoss(room,{kind:'lose',claimantId:actor,loserId:challenger.id,reason:'Failed challenge',after:'finish',finishTurnId:actor});
+   return finishTurn(room,actor);
+ }
  if(pending?.kind==='lose'){
    if(pending.loserId===id){
      // Forfeiting satisfies this player's penalty. Other participants still
@@ -833,7 +1008,7 @@ function forfeitPlayer(room,id){
    room.pending=null;finishTurn(room,currentId);
  }else if(pending && (pending.claimantId===id||pending.targetId===id||pending.loserId===id)){
    // A now-absent participant must not leave an unresolved response behind.
-   room.pending=null;finishTurn(room,currentId);
+   discardSummonDraw(room);room.pending=null;finishTurn(room,currentId);
  }else if(pending && ['claim','counterClaim'].includes(pending.kind)){
    // The player is no longer eligible to challenge; resolve if everyone
    // remaining has already passed on the current claim.
@@ -862,7 +1037,7 @@ function addSpectator(room, id, name) {
   if(room.players.some(p=>p.name.toLowerCase()===clean.toLowerCase())||(room.spectators||[]).some(p=>p.name.toLowerCase()===clean.toLowerCase()))return{ok:false,error:'That nickname is already in use.'};
   room.spectators ||= []; room.spectators.push({id,name:clean,connected:true}); room.log.push(`${clean} joined as a spectator.`); return{ok:true};
 }
-const api={MAX_PLAYERS,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
+const api={MAX_PLAYERS,BASE_ROLES,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
 
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.URAMAKU_GAME=api;

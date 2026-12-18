@@ -26,6 +26,8 @@ for(const mode of [false,true]){
    assert.equal(room.treasuryCoins,initial);assert(game.loseInfluence(room,'Kingpin',0).ok);
    assert.equal(attacker.influences.length,1);assert.equal(attacker.coins,coins);assert.equal(defender.coins,2,'Only next-turn Income');
   }else{
+   assert.equal(room.pending.kind,'payment');assert.equal(attacker.coins,coins);
+   assert(!game.choosePayment(room,'Observer',true).ok);assert(game.choosePayment(room,'Kingpin',true).ok);
    assert.equal(attacker.coins,coins-2);assert.equal(defender.coins,4,'2 paid directly plus 1 next-turn Income');assert.equal(attacker.influences.length,2);
    const effects=feedback.changes(before.room,game.publicState(room),before.you,game.privateState(room,'Kingpin'));
    assert.deepEqual(effects.transfers,[{from:'Kingpin',to:'Magistrate',amount:2}]);
@@ -43,7 +45,7 @@ for(const mode of [false,true]){
    assert.equal(room.pending,null,'Two losses need no selection');assert.equal(defender.coins,2,'Counter cannot collect an unaffordable payment');
    if(mode)assert.equal(room.treasuryCoins,initial+coins-1,'Eliminated attacker returns remaining coins, then next Income');
   }else{
-   assert.equal(game.lossDecision(room,'Kingpin').loserId,'Kingpin');assert.equal(game.lossDecision(room,'Kingpin').lossCount||1,1);assert.equal(attacker.coins,coins-2,'Payment precedes the choice');assert(game.loseInfluence(room,'Kingpin',1).ok);
+   assert.equal(game.lossDecision(room,'Kingpin').loserId,'Kingpin');assert.equal(game.lossDecision(room,'Kingpin').lossCount||1,1);assert.equal(attacker.coins,coins,'Decision follows challenge loss');assert(game.loseInfluence(room,'Kingpin',1).ok);assert(game.choosePayment(room,'Kingpin',true).ok);
    assert.equal(attacker.alive,true);assert.equal(attacker.influences.length,1);assert.equal(attacker.coins,coins-2);assert.equal(defender.coins,4);
    if(mode)assert.equal(room.treasuryCoins,initial-1);
   }
@@ -55,7 +57,7 @@ for(const mode of [false,true]){
   assert.equal(game.lossDecision(room,'Observer').loserId,'Observer');assert.equal(game.lossDecision(room,'Observer').lossCount||1,1);assert(game.loseInfluence(room,'Observer',0).ok);
   assert.equal(observer.influences.length,1);assert.equal(observer.alive,true);
   if(coins<2){assert.equal(room.pending.loserId,'Kingpin');assert.equal(room.pending.lossCount||1,1);assert(game.loseInfluence(room,'Kingpin',0).ok);assert.equal(attacker.influences.length,1);assert.equal(defender.coins,2);}
-  else{assert.equal(attacker.coins,0);assert.equal(attacker.influences.length,2);assert.equal(defender.coins,4);}
+  else{assert(game.choosePayment(room,'Kingpin',true).ok);assert.equal(attacker.coins,0);assert.equal(attacker.influences.length,2);assert.equal(defender.coins,4);}
   assert.equal(room.pending,null);invariant(room);
  }
  // A correct challenge of a bluff never applies the underfunded double penalty.
@@ -72,8 +74,8 @@ for(const mode of [false,true]){
   assert.equal(room.players[0].alive,false);assert.equal(room.pending,null);assert.equal(room.revealedCards.filter(c=>c.playerId==='Kingpin').length,1);invariant(room);
  }
 }
-assert.equal(game.ROLES.magistrate.counterEffect,'Counter Extort; Target must pay you 2 coins or lose an influence.');
+assert.equal(game.ROLES.magistrate.counterEffect,'Block Extort. The attacker chooses to pay you 2 coins or lose an influence.');
 assert.match(i18n.roleEffect('magistrate','counter','jp'),/あなたに2コイン/);
 assert.match(i18n.translate('Magistrate uses Enforce against Kingpin’s Extort. Kingpin pays 2 coins to Magistrate.','jp'),/KingpinがMagistrateに2コイン/);
-assert.match(i18n.translate('Kingpin cannot pay Enforce and must lose both influences.','jp'),/2コインを支払えず/);
+assert.match(i18n.translate('Kingpin cannot pay Enforce and must lose both influences.','jp'),/費用を支払えず/);
 console.log('2-coin Enforce: 0/1/2/5 coin boundaries, direct payments, one/double loss, third-party and successful challenges, last-card auto loss, turn order, EN/JP and Treasury conservation passed.');

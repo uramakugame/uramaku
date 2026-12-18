@@ -51,10 +51,10 @@ for(const action of ['purge','overthrow']){
 for(const [role,action] of [['swordsman','hireGuard'],['assassin','falseTrail']]){
  const r=room();assert(game.performAction(r,'a','assassinate','b').ok);for(const id of ['b','c'])assert(game.passChallenge(r,id).ok);const before=snapshot(r);assert(game.chooseCounter(r,'b',role).ok);const after=snapshot(r),effects=feedback.changes(before,after,null,null);assert.deepEqual(effects.attacks,[{from:'b',to:'a',action}]);assert.deepEqual(feedback.changes(after,after,null,null).attacks,[]);
  const h=setup();h.window.URAMAKU_PRESENTATION.sync(h.app,{code:'QUEUE'});h.app.innerHTML=board();h.animations.length=0;h.window.URAMAKU_FEEDBACK.animate(effects,{container:h.app});
- const flights=h.document.body.querySelectorAll('.attack-flight');assert.equal(flights.length,action==='hireGuard'?1:0,'Hire Guard flies; False Trail only nudges');
+ const flights=h.document.body.querySelectorAll('.attack-flight');assert.equal(flights.length,action==='hireGuard'?1:0,'Retaliate flies; False Trail only nudges');
  const nudge=h.animations.find(a=>a.element.dataset.playerId==='b');assert(nudge);assert(nudge.frames[1].transform.includes('translate(-'),'The counter moves toward the original attacker');assert.equal(nudge.frames.at(-1).transform,'translate(0,0)');
 }
-console.log('Opening deal → popup fade → turn outline/cue; delayed Purge/Overthrow reveals across renders; Hire Guard flight and False Trail nudge passed in EN/JP.');
+console.log('Opening deal → popup fade → turn outline/cue; delayed Purge/Overthrow reveals across renders; Retaliate flight and False Trail nudge passed in EN/JP.');
 // An unavailable flip falls back once; it cannot finish the whole deal early.
 {
  const h=setup();h.click('#startTutorial');

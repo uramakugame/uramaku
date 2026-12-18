@@ -28,13 +28,13 @@ const announcements=[
  'Akira uses Purge against Mei',
  'Mei uses Overthrow against Akira',
  'Akira claims Lord (Tax) and targets Mei.',
- 'Mei claims Swordsman (Hire Guard)',
+ 'Mei claims Swordsman (Retaliate)',
  "Akira's challenge succeeds! Mei must lose an Influence",
  "Mei's challenge fails",
  'Akira and Mei exchange influences privately',
  'Akira pays 1 coin to Mei to conceal their influences',
  "Mei's Intimidate succeeds.",
- 'Akira resolves Hire Guard against Mei',
+ 'Akira resolves Retaliate against Mei',
  'Akira gains 2 coins from Tax',
  'Mei pays 1 coin to the treasury',
  'Mei takes 2 coins from Akira',
@@ -60,7 +60,7 @@ const functionSource=app.match(/function roleHint\(role\)\{[\s\S]*?^\}/m)?.[0];
 assert(functionSource,'Role tooltip function is available');
 for(const lang of ['en','jp'])for(const revealFactions of [false,true]){
  const roleHint=vm.runInNewContext(`${functionSource};roleHint('lord')`,{
-  state:{roles,revealFactions},referenceLanguage:lang,t:key=>i18n.get(key,lang)
+  window:{URAMAKU_PANELS:require('../../public/js/components/game-panels')},state:{roles,revealFactions},referenceLanguage:lang,t:key=>i18n.get(key,lang)
  });
  assert.equal(roleHint.includes(' · '),revealFactions,'Tooltip faction should follow Show hidden factions setting');
  assert(roleHint.includes(i18n.role('lord',lang)));

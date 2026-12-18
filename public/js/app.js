@@ -33,7 +33,7 @@ function syncMandatoryPurgeTargeting(){
 }
 function mandatoryPurgeExplainer(){
  if(!state?.mandatoryPurge||state.status!=='playing'||state.turnPlayerId!==me?.id||state.pending||!forcedPurgeExplainerOpen||forcedPurgeTargetSubmitted)return '';
- return `<aside class="forced-purge-explainer" role="status" aria-label="Mandatory Purge explanation"><div class="forced-purge-heading"><strong>Mandatory Purge</strong><button type="button" id="dismissMandatoryPurge" aria-label="Dismiss explanation">×</button></div><p>Purge was selected automatically because you have <strong>10 or more coins after Income</strong>.</p><p><strong>Select an opponent's player card</strong> to eliminate an influence. Purge costs 7 coins and cannot be challenged.</p></aside>`;
+ return `<aside class="forced-purge-explainer" role="status" aria-label="Mandatory Purge explanation"><div class="forced-purge-heading"><strong>Mandatory Purge</strong><button type="button" id="dismissMandatoryPurge" aria-label="Dismiss explanation">×</button></div><p>Purge was selected automatically because you have <strong>10 or more coins after Income</strong>.</p><p><strong>Select an opponent's player card</strong> to eliminate an influence. Purge costs ${state.purgeCost??7} coins and cannot be challenged.</p></aside>`;
 }
 const ACTION_ANNOUNCEMENT_DURATION=2500;
 const ACTION_FADE_OUT_MS=540;
@@ -44,19 +44,10 @@ window.URAMAKU_ANNOUNCEMENTS={show:showActionAnnouncement};
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 // Role tooltips and general-action descriptions
 function roleHint(role){
- const r=state?.roles?.[role]||{};
- const faction=String(r.faction||'').includes('Order')?t('order'):t('underworld');
- const title=referenceLanguage==='jp'?r.jp:r.name||role;
- // The optional setting governs tooltip faction details as well as card emblems.
- const lines=[state?.revealFactions?`${title} · ${faction}`:title];
- if(r.action&&r.action!=='—')lines.push(`${t('action')} — ${referenceLanguage==='jp'?r.actionJp:r.action}: ${referenceLanguage==='jp'?r.effectJp:r.effect||''}`);
- if(r.counter&&r.counter!=='—')lines.push(`${t('counter')} — ${referenceLanguage==='jp'?r.counterJp:r.counter}: ${referenceLanguage==='jp'?r.counterEffectJp:r.counterEffect||''}`);
- return lines.join('\n');
+ return window.URAMAKU_PANELS.roleHint(state,role,referenceLanguage);
 }
 function generalActionHint(action){
- if(action==='earn')return state?.riot?t('hintLoot'):t('hintEarn');
- if(action==='purge'||action==='overthrow')return t(action==='overthrow'?'hintOverthrow':'hintPurge');
- return '';
+ return window.URAMAKU_PANELS.generalHint(state,action,referenceLanguage);
 }
 
 // A private reconnect token restores this browser tab's seat on refresh or a
@@ -70,7 +61,7 @@ function rememberSeat(result){
 window.URAMAKU_COMMAND_SESSION=window.URAMAKU_COMMAND_SENDER.create({socket,getView:()=>({room:state,you:me}),report:message=>show(message)});
 window.URAMAKU_ROOM_BROWSER_SESSION=window.URAMAKU_PUBLIC_ROOMS.install({socket,document,getLanguage:()=>referenceLanguage,onJoin:room=>openEntryDialog('join',room)});
 function send(event,data={}){
- if(window.URAMAKU_PRESENTATION?.busy(app)&&['action','challenge','passChallenge','counter','declineCounter','loseInfluence','summonChoice','intrigueReveal','intrigueSharing','sharePrivateIntel','endTurn'].includes(event))return false;
+ if(window.URAMAKU_PRESENTATION?.busy(app)&&['action','chooseDeck','chooseCard','choosePayment','returnInspection','challenge','passChallenge','counter','declineCounter','loseInfluence','summonChoice','intrigueReveal','intrigueSharing','sharePrivateIntel','endTurn'].includes(event))return false;
  if(event==='summonChoice'&&data.choice==='replace'&&Number.isInteger(data.cardIndex)&&state?.pending?.kind==='summon'&&state.pending.stage==='preview'&&state.pending.claimantId===me?.id){pendingReplacementChoice={code:state.code,playerId:me.id,turnNumber:state.turnNumber,slot:data.cardIndex};}
  return window.URAMAKU_COMMAND_SESSION.send(event,data);
 }
@@ -174,13 +165,17 @@ function renderActionFlow(){
  const flow=(stage,headline,subline='',attention=false)=>`<section class="action-flow ${attention?'flow-attention':''}" aria-label="Current action status" aria-live="polite"><div class="flow-status"><div class="flow-kicker">${esc(stage)}</div><div class="flow-chain"><strong>${esc(headline)}</strong></div>${subline?`<p class="flow-summary">${esc(subline)}</p>`:''}${state.status==='playing'&&['claim','counterClaim'].includes(state.pending?.kind)&&state.pending.stage==='challenge'&&Number.isFinite(state.pending.challengeDeadline)?'<div class="challenge-clock" data-challenge-clock><p class="flow-summary" data-challenge-countdown></p><div class="challenge-progress" aria-hidden="true"><span data-challenge-progress></span></div></div>':''}</div></section>`;
  if(state.presentationPhase==='action')return flow(t('resolvingStage'),t('resolvingAction'));
  if(state.presentationPhase==='turn')return flow(t('nextTurnStage'),t('playerTurnBegins',{player:state.players.find(p=>p.id===state.turnPlayerId)?.name||''}));
- if(state.presentationPhase==='income')return flow(t('incomeStage'),t(state.presentationIncome===0?'playerReceivesNoIncome':'playerReceivesIncome',{player:state.players.find(p=>p.id===state.turnPlayerId)?.name||''}));
+ if(state.presentationPhase==='income')return flow(t('incomeStage'),t(state.presentationIncome===0?(state.season==='winter'?'winterNoIncome':'playerReceivesNoIncome'):'playerReceivesIncome',{player:state.players.find(p=>p.id===state.turnPlayerId)?.name||''}));
  if(state.status==='finished')return flow('MATCH COMPLETE',state.winType==='economy'?`${state.winner||'A player'} wins by reaching ${state.economyWinThreshold} coins!`:`${state.winner||'A player'} wins the game!`);
  if(state.status!=='playing')return '';
  const q=state.pending||(state.challengeLosses||[])[0];
  const nameFor=id=>state.players.find(p=>p.id===id)?.name||'A player';
  if(!q)return flow(state.mandatoryPurge?'MANDATORY PURGE':'CURRENT TURN',state.mandatoryPurge?`${nameFor(state.turnPlayerId)} must Purge this turn (10+ coins).`:`${nameFor(state.turnPlayerId)} is choosing an action.`,state.mandatoryPurge?'Purge is the only permitted action.':state.turnPlayerId===me?.id?'Choose an action below.':'');
- const labels=Object.fromEntries(['earn','tax','intrigue','extort','assassinate','summon','purge','overthrow','hireBlade'].map(id=>[id,i18n.action(id,referenceLanguage)]));
+ const extra=window.URAMAKU_PANELS.decision({room:state,you:me,lang:referenceLanguage});
+ if(extra)return flow(extra.title,extra.message,'',extra.mine);
+ if(q.kind==='information'&&q.stage==='selectHidden'&&me?.id===q.targetId)
+   return flow(roleAction('intrigue'),t('selectHidden',{count:(q.hideCount||1)-(me.selectedSlots?.length||0)}),'',true);
+ const labels=Object.fromEntries(['earn','tax','intrigue','extort','assassinate','summon','purge','overthrow','hireBlade','curse','divinate'].map(id=>[id,i18n.action(id,referenceLanguage)]));
  const action=labels[q.action]||(q.kind==='information'?'Intrigue':labels[String(q.reason||'').toLowerCase()]||'the current action');
  // A counterclaim is made by the target, not the player who initiated the action.
  const actor=nameFor(q.claimantId);
@@ -214,12 +209,27 @@ function renderActionFlow(){
 // Lobby settings remain separate from the shared in-board match information.
 function treasurySettingsMarkup(owner){
  if(!state.treasuryMode)return '';
- const supply=state.treasuryCoinsPerPlayer??6;
+ if(state.shiki)return `<small>${esc(t('shikiSupply'))}</small>`;
+ const supply=state.treasuryCoinsPerPlayer??5;
  return `<label class="lobby-setting-value" for="treasuryCoinsPerPlayer"><span>${esc(t('treasurySupplyLabel'))}</span><select id="treasuryCoinsPerPlayer" ${owner?'':'disabled'}>${[5,6,7].map(count=>`<option value="${count}" ${supply===count?'selected':''}>${count}</option>`).join('')}</select><small>${esc(t('treasurySupplyHelp'))}</small></label>`;
 }
-function kickEligible(p){return state?.hostId===me?.id&&p.id!==me.id&&(state.status==='lobby'||state.status==='playing'&&p.connected===false&&p.alive&&p.influenceCount>0);}
+function setupOptions(owner){
+ const toggle=(id,key,details,checked)=>`<label class="lobby-option"><input id="${id}" type="checkbox" ${checked?'checked':''} ${owner?'':'disabled'}><span><strong>${esc(t(key))}</strong><small>${esc(t(details))}</small></span></label>`;
+ let html=toggle('revealFactions','modeFaction','draftDetails',state.revealFactions)+toggle('shiki','shiki','shikiDetails',state.shiki);
+ if(!state.shiki)return html;
+ html+=toggle('seasons','seasons','seasonsDetails',state.seasons);
+ const min=size=>Math.ceil(((state.maxPlayers||6)*size+2)/3);
+ const size=state.handSize,cast=state.cast;
+ html+=`<label class="lobby-setting-value">${esc(t('startingHand'))}<select id="handSize" ${owner?'':'disabled'}>${[2,3].map(n=>`<option value="${n}" ${size===n?'selected':''} ${min(n)>cast.length?'disabled':''}>${n}</option>`).join('')}</select></label>`;
+ const boxes=Object.keys(i18n.STRINGS.roles).map(id=>{
+   const checked=cast.includes(id);
+   return `<label><input type="checkbox" data-cast="${id}" ${checked?'checked':''} ${!owner||checked&&cast.length<=min(size)?'disabled':''}> ${esc(roleName(id))}</label>`;
+ });
+ return html+`<details class="cast-options" ${cast.length<8?'open':''}><summary>${esc(t('customCast'))} · ${cast.length}</summary><div>${boxes.join('')}</div><small>${esc(t('castHelp'))}</small></details>`;
+}
+function kickEligible(p){return state?.hostId===me?.id&&p.id!==me.id&&(state.status==='lobby'||state.status==='playing'&&p.connected===false&&p.alive&&(p.influenceCount>0||state.pending?.purpose==='draft'));}
 function capacityMarkup(owner){
- return `<label class="lobby-setting-value" for="maxPlayers"><span>${esc(t('maxPlayersLabel'))}</span><select id="maxPlayers" ${owner?'':'disabled'}>${[2,3,4,5,6].map(n=>`<option value="${n}" ${n===(state.maxPlayers??6)?'selected':''} ${n<state.players.length?'disabled':''}>${n}</option>`).join('')}</select><small>${esc(t('maxPlayersHelp'))}</small></label>`;
+ return `<label class="lobby-setting-value" for="maxPlayers"><span>${esc(t('maxPlayersLabel'))}</span><select id="maxPlayers" ${owner?'':'disabled'}>${[2,3,4,5,6].map(n=>`<option value="${n}" ${n===(state.maxPlayers??6)?'selected':''} ${n<state.players.length||state.shiki&&n*state.handSize+2>3*state.cast.length?'disabled':''}>${n}</option>`).join('')}</select><small>${esc(t('maxPlayersHelp'))}</small></label>`;
 }
 // Room entry and lobby controls
 function openEntryDialog(mode){
@@ -295,15 +305,18 @@ function render(){
  }
  const meId=me?.id, current=state.turnPlayerId, isTurn=current===meId;
  if(kickRoomCode!==state.code){kickPendingId=null;kickRoomCode=state.code;}
- if(kickPendingId&&!state.players.some(p=>p.id===kickPendingId&&p.alive&&(state.status==='lobby'||p.influenceCount>0)))kickPendingId=null;
+ if(kickPendingId&&!state.players.some(p=>p.id===kickPendingId&&p.alive&&(state.status==='lobby'||p.influenceCount>0||state.pending?.purpose==='draft')))kickPendingId=null;
  if(targetSelectionAction&&!canChooseAction(targetSelectionAction))targetSelectionAction=null;
  const players=state.players.map(p=>{
   const isMe=p.id===meId, held=isMe?(me?.influences||[]):[];
   const choosingInfluence=isMe&&!targetSelectionAction;
   const loss=state.pending?.kind==='lose'&&state.pending.loserId===meId?state.pending:(state.challengeLosses||[]).find(q=>q.loserId===meId);
-  const selectingLoss=choosingInfluence&&!!loss&&(loss.lossCount||1)===1&&held.length>1;
+  const selectingLoss=choosingInfluence&&!!loss&&held.length>(loss.lossCount||1);
   const selectingConceal=choosingInfluence&&state.pending?.kind==='information'&&state.pending.targetId===meId&&me?.informationChoice?.stage==='selectHidden';
   const selectingReplacement=choosingInfluence&&state.pending?.kind==='summon'&&state.pending.claimantId===meId&&state.pending.stage==='preview';
+  const q=state.pending;
+  const gossip=choosingInfluence&&q?.kind==='gossip'&&q.choosers.includes(meId);
+  const discard=choosingInfluence&&['winterSummon','renounce'].includes(q?.kind)&&q.claimantId===meId;
   const concealOptions=me?.informationChoice?.unknownIndices||[];
   const privateIntel=me?.privateInvestigations?.[p.id]||{};
   const privateIntelSlots=Object.keys(privateIntel).map(Number).sort((a,b)=>a-b);
@@ -315,12 +328,13 @@ function render(){
     held.forEach((r,i)=>{
       const visibility=me?.intrigueVisibility?.[i]||0;
       const status=(visibility&2)?'Publicly revealed':(visibility&1)?'Privately revealed':'Hidden';
-      const canConceal=selectingConceal&&concealOptions.includes(i);
-      const selectionType=selectingLoss?'lose':canConceal?'conceal':selectingReplacement?'replace':null;
-      const selectionLabel=selectingLoss?t('loseInfluence'):canConceal?t('hideInfluence'):t('replaceInfluence');
+      const chosen=me?.selectedSlots?.includes(i);
+      const canConceal=selectingConceal&&concealOptions.includes(i)&&!chosen;
+      const selectionType=selectingLoss?'lose':canConceal?'conceal':selectingReplacement?'replace':!chosen&&(gossip||discard)?'choose':null;
+      const selectionLabel=selectingLoss?t('loseInfluence'):canConceal?t('hideInfluence'):gossip?t('showCard'):discard?t('pickDiscard'):t('replaceInfluence');
       cards.push(window.URAMAKU_ROLE_CARDS.revealed({
         role:r,name:roleName(r),status,slot:i,
-        classes:[(visibility&2)?'shared-role-card':(visibility&1)?'private-revealed-role-card':'',selectingConceal&&!canConceal?'conceal-not-eligible':''],
+        classes:[chosen?'card-chosen':'',(visibility&2)?'shared-role-card':(visibility&1)?'private-revealed-role-card':'',selectingConceal&&!canConceal?'conceal-not-eligible':''],
         select:selectionType?{type:selectionType,index:i,label:selectionLabel}:null,
         tooltip:selectionType?null:roleHint(r)
       }));
@@ -331,8 +345,8 @@ function render(){
       seen.add(slot);
       cards[slot]=window.URAMAKU_ROLE_CARDS.revealed({
         role:r,name:roleName(r),slot,status:shared?.indices?.includes(slot)?'Public intel':'Private intel',
-        classes:[shared?.indices?.includes(slot)?'shared-role-card':'private-intel-shareable'],tooltip:roleHint(r),
-        extraHtml:!shared?.indices?.includes(slot)&&p.alive&&me?.alive&&state.status==='playing'?window.URAMAKU_ROLE_CARDS.shareControl({targetId:p.id,slot,label:t('makePublic'),ariaLabel:t('shareInfluenceAria',{role:roleName(r),player:p.name})}):''
+        classes:['private-revealed-role-card'],tooltip:roleHint(r),
+        extraHtml:state.status==='playing'?`<button type="button" class="private-intel-share-control" data-close-look>${esc(t('closeLook'))}</button>`:''
       });
     });
     sharedRoles.forEach((r,i)=>{
@@ -357,7 +371,7 @@ function render(){
   if(!owner||roomNameDraft?.code!==state.code||!roomNameDraft.dirty||roomNameDraft.value.trim()===state.name)roomNameDraft={code:state.code,value:state.name||'',dirty:false};
 
   const lobbyRoster=state.players.map(p=>`<div class="lobby-seat ${p.ready?'is-ready':'is-waiting'}"><div class="lobby-seat-monogram">${esc(p.name.slice(0,1).toUpperCase())}</div><div class="lobby-seat-detail"><strong>${esc(p.name)}${p.id===meId?' <span class="lobby-you">(you)</span>':''}</strong><small>${p.id===state.hostId?'Host · ':''}${p.connected?'Connected':'Offline'}</small></div><span class="lobby-seat-status">${p.ready?'Ready':'Not ready'}</span>${!kickPendingId&&kickEligible(p)?`<button class="lobby-kick" type="button" data-kick-id="${esc(p.id)}" data-kick-name="${esc(p.name)}" aria-label="Kick ${esc(p.name)}">Kick</button>`:''}</div>`).join('');
-  app.innerHTML=shell(`<div class="lobby-dashboard"><div class="lobby-intro"><div><span class="lobby-eyebrow">${esc(t(state.visibility==='public'?'publicMatch':'privateMatch'))}</span><h1>Gather your players</h1><p>Share your room code, choose your rule variant, and start when everyone is ready.</p></div><div class="lobby-intro-tools">${languageToggleMarkup()}<button id="exitRoom" type="button" class="lobby-exit">Leave room</button></div></div><div class="lobby-panels"><section class="panel lobby-room-panel"><div class="section-title">Room Code</div><div class="lobby-code-box"><span class="lobby-code" aria-label="Room code">${esc(state.code)}</span><button id="copy" type="button">Copy code</button></div><p class="lobby-detail">Send this code to friends so they can join from their devices.</p><form class="lobby-room-settings" id="roomDetails"><label for="roomName">${esc(t('roomNameLabel'))}</label><div class="lobby-room-name-input"><input id="roomName" type="text" maxlength="40" required value="${esc(roomNameDraft.value)}" ${owner?'':'disabled'}>${owner?`<button type="submit" class="small">${esc(t('roomDetailsSave'))}</button>`:''}</div><label for="roomVisibility">${esc(t('roomVisibilityLabel'))}</label><select id="roomVisibility" ${owner?'':'disabled'}><option value="private" ${state.visibility!=='public'?'selected':''}>${esc(t('roomPrivate'))}</option><option value="public" ${state.visibility==='public'?'selected':''}>${esc(t('roomPublic'))}</option></select><small>${esc(t('roomVisibilityHelp'))}</small></form><div class="section-title">Match settings</div>${capacityMarkup(owner)}<label class="lobby-option"><input id="revealFactions" type="checkbox" ${state.revealFactions?'checked':''} ${!owner?'disabled':''}><span><strong>Show hidden factions</strong><small>Optional mode: show Order or Underworld on card backs. Standard play keeps both hidden.${owner?'':' Only the host can change this setting.'}</small></span></label><label class="lobby-option"><input id="treasuryMode" type="checkbox" ${state.treasuryMode?'checked':''} ${!owner?'disabled':''}><span><strong>${esc(t('treasuryMode'))}</strong><small>${esc(t('treasuryDetail'))}${owner?'':esc(t('showFactionHost'))}</small></span></label>${treasurySettingsMarkup(owner)}<label class="lobby-option"><input id="challengeTimerEnabled" type="checkbox" ${state.challengeTimerEnabled!==false?'checked':''} ${!owner?'disabled':''}><span><strong>${esc(t('challengeTimerSetting'))}</strong><small>${esc(t('challengeTimerHelp'))}</small></span></label><label class="lobby-setting-value lobby-timer-duration" for="challengeDurationSeconds"><span>${esc(t('challengeDurationLabel'))}</span><input id="challengeDurationSeconds" type="number" inputmode="numeric" min="10" max="60" step="1" value="${state.challengeDurationSeconds??15}" ${!owner||state.challengeTimerEnabled===false?'disabled':''}><small>${esc(t('challengeDurationHint'))}</small></label><div class="lobby-reference-actions"><button id="lobbyRulesButton" type="button" class="small">Actions | How to play</button><button id="guidedTutorialButton" type="button" class="small">Guided Tutorial</button></div></section><section class="panel lobby-roster-panel"><div class="lobby-roster-head"><div><div class="section-title">Players</div><h2>${state.players.length} / ${state.maxPlayers??6} joined</h2></div><div class="lobby-roster-tools"><span class="lobby-ready-count">${readyCount} ready</span></div></div><div class="lobby-roster">${lobbyRoster}</div>${state.spectators?.length?`<p class="lobby-spectators">Spectators: ${state.spectators.map(p=>esc(p.name)).join(', ')}</p>`:''}<div class="lobby-ready-footer">${me?`<button id="ready" type="button" class="${state.players.find(p=>p.id===meId)?.ready?'':'primary'}">${state.players.find(p=>p.id===meId)?.ready?'✓ Ready · click to change':'Mark ready'}</button>`:'<span>Watching as spectator</span>'}${owner?`<button id="start" type="button" class="primary" ${state.players.length<2||waiting?'disabled':''}>Start match</button>`:''}</div><p class="lobby-detail">${state.players.length<2?'Invite at least one more player to begin.':waiting?`${waiting} player${waiting!==1?'s':''} still preparing.`:'Everyone is ready. The host can start the match.'}</p></section></div></div>`);
+  app.innerHTML=shell(`<div class="lobby-dashboard"><div class="lobby-intro"><div><span class="lobby-eyebrow">${esc(t(state.visibility==='public'?'publicMatch':'privateMatch'))}</span><h1>Gather your players</h1><p>Share your room code, choose your rule variant, and start when everyone is ready.</p></div><div class="lobby-intro-tools">${languageToggleMarkup()}<button id="exitRoom" type="button" class="lobby-exit">Leave room</button></div></div><div class="lobby-panels"><section class="panel lobby-room-panel"><div class="section-title">Room Code</div><div class="lobby-code-box"><span class="lobby-code" aria-label="Room code">${esc(state.code)}</span><button id="copy" type="button">Copy code</button></div><p class="lobby-detail">Send this code to friends so they can join from their devices.</p><form class="lobby-room-settings" id="roomDetails"><label for="roomName">${esc(t('roomNameLabel'))}</label><div class="lobby-room-name-input"><input id="roomName" type="text" maxlength="40" required value="${esc(roomNameDraft.value)}" ${owner?'':'disabled'}>${owner?`<button type="submit" class="small">${esc(t('roomDetailsSave'))}</button>`:''}</div><label for="roomVisibility">${esc(t('roomVisibilityLabel'))}</label><select id="roomVisibility" ${owner?'':'disabled'}><option value="private" ${state.visibility!=='public'?'selected':''}>${esc(t('roomPrivate'))}</option><option value="public" ${state.visibility==='public'?'selected':''}>${esc(t('roomPublic'))}</option></select><small>${esc(t('roomVisibilityHelp'))}</small></form><div class="section-title">Match settings</div>${capacityMarkup(owner)}${setupOptions(owner)}<label class="lobby-option"><input id="treasuryMode" type="checkbox" ${state.treasuryMode?'checked':''} ${!owner?'disabled':''}><span><strong>${esc(t('treasuryMode'))}</strong><small>${esc(t('treasuryDetail'))}${owner?'':esc(t('showFactionHost'))}</small></span></label>${treasurySettingsMarkup(owner)}<label class="lobby-option"><input id="challengeTimerEnabled" type="checkbox" ${state.challengeTimerEnabled!==false?'checked':''} ${!owner?'disabled':''}><span><strong>${esc(t('challengeTimerSetting'))}</strong><small>${esc(t('challengeTimerHelp'))}</small></span></label><label class="lobby-setting-value lobby-timer-duration" for="challengeDurationSeconds"><span>${esc(t('challengeDurationLabel'))}</span><input id="challengeDurationSeconds" type="number" inputmode="numeric" min="10" max="60" step="1" value="${state.challengeDurationSeconds??15}" ${!owner||state.challengeTimerEnabled===false?'disabled':''}><small>${esc(t('challengeDurationHint'))}</small></label><div class="lobby-reference-actions"><button id="lobbyRulesButton" type="button" class="small">Actions | How to play</button><button id="guidedTutorialButton" type="button" class="small">Guided Tutorial</button></div></section><section class="panel lobby-roster-panel"><div class="lobby-roster-head"><div><div class="section-title">Players</div><h2>${state.players.length} / ${state.maxPlayers??6} joined</h2></div><div class="lobby-roster-tools"><span class="lobby-ready-count">${readyCount} ready</span></div></div><div class="lobby-roster">${lobbyRoster}</div>${state.spectators?.length?`<p class="lobby-spectators">Spectators: ${state.spectators.map(p=>esc(p.name)).join(', ')}</p>`:''}<div class="lobby-ready-footer">${me?`<button id="ready" type="button" class="${state.players.find(p=>p.id===meId)?.ready?'':'primary'}">${state.players.find(p=>p.id===meId)?.ready?'✓ Ready · click to change':'Mark ready'}</button>`:'<span>Watching as spectator</span>'}${owner?`<button id="start" type="button" class="primary" ${state.players.length<2||waiting?'disabled':''}>Start match</button>`:''}</div><p class="lobby-detail">${state.players.length<2?'Invite at least one more player to begin.':waiting?`${waiting} player${waiting!==1?'s':''} still preparing.`:'Everyone is ready. The host can start the match.'}</p></section></div></div>`);
   localizeRoom();bindLanguageToggle();
   document.getElementById('roomName')?.addEventListener('input',event=>{roomNameDraft={code:state.code,value:event.target.value,dirty:true};});
   document.getElementById('roomDetails')?.addEventListener('submit',event=>{event.preventDefault();const input=document.getElementById('roomName');if(owner&&input.checkValidity())send('setRoomDetails',{name:input.value.trim()});});
@@ -365,6 +379,11 @@ function render(){
   document.getElementById('roomVisibility')?.addEventListener('change',event=>send('setRoomDetails',{visibility:event.target.value}));
  document.getElementById('copy')?.addEventListener('click',e=>copyRoomCode(e.currentTarget));
   document.getElementById('revealFactions')?.addEventListener('change',e=>send('setRevealFactions',{enabled:e.target.checked}));
+  document.getElementById('shiki')?.addEventListener('change',e=>send('setShiki',{enabled:e.target.checked}));
+  const updateSetup=fields=>send('setShiki',{enabled:true,seasons:state.seasons,cast:state.cast,handSize:state.handSize,...fields});
+  document.getElementById('seasons')?.addEventListener('change',e=>updateSetup({seasons:e.target.checked}));
+  document.getElementById('handSize')?.addEventListener('change',e=>updateSetup({handSize:Number(e.target.value)}));
+  document.querySelectorAll('[data-cast]').forEach(box=>box.onchange=()=>updateSetup({cast:box.checked?[...state.cast,box.dataset.cast]:state.cast.filter(id=>id!==box.dataset.cast)}));
   document.getElementById('challengeTimerEnabled')?.addEventListener('change',e=>send('setChallengeTimer',{enabled:e.target.checked}));
   document.getElementById('challengeDurationSeconds')?.addEventListener('change',e=>{if(!e.target.checkValidity()){show(t('challengeDurationInvalid'));return;}send('setChallengeTimer',{seconds:Number(e.target.value)});});
   document.getElementById('treasuryMode')?.addEventListener('change',e=>send('setTreasuryMode',{enabled:e.target.checked}));
@@ -401,7 +420,7 @@ function render(){
  }
  bindKickControls();
  if(targetSelectionAction){
-   const candidates=state.players.filter(p=>p.alive&&p.id!==me?.id&&(targetSelectionAction!=='intrigue'||me?.intrigueEligibleTargets?.includes(p.id))&&(!['extort','loot'].includes(targetSelectionAction)||p.coins>0));
+   const candidates=state.players.filter(p=>p.alive&&p.id!==me?.id&&(targetSelectionAction!=='intrigue'||me?.intrigueEligibleTargets?.includes(p.id))&&(!['extort','loot'].includes(targetSelectionAction)||p.coins>0)&&(targetSelectionAction!=='curse'||p.coins>=5));
    const panel=document.querySelector('.game-players-panel');
    panel?.classList.add('target-selecting');
    const compulsory=state.mandatoryPurge&&targetSelectionAction==='purge';
@@ -448,13 +467,11 @@ function render(){
 
  if($('#guidedTutorialButton'))$('#guidedTutorialButton').onclick=()=>{window.location.href='/tutorial.html';};
  document.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>send('action',{action:window.targetAction,targetId:b.dataset.target}));
- document.querySelectorAll('[data-share-private-target]').forEach(button=>button.onclick=e=>{
-   e.stopPropagation();
-   const targetId=button.dataset.sharePrivateTarget,slot=Number(button.dataset.sharePrivateSlot);
-   if(!me?.privateInvestigations?.[targetId]?.[slot])return;
-   if(state.sharedInvestigations?.find(x=>x.playerId===targetId)?.indices?.includes(slot))return;
-   send('sharePrivateIntel',{targetId,slot});
- });
+ document.querySelectorAll('[data-close-look]').forEach(button=>button.onclick=e=>{e.stopPropagation();send('closeLook',{lookId:me.lookId});});
+ bindCardDecision('[data-choose-card]',card=>send('chooseCard',{cardIndex:Number(card.dataset.chooseCard)}));
+ document.querySelectorAll('[data-deck]').forEach(b=>b.onclick=()=>send('chooseDeck',{faction:b.dataset.deck}));
+ document.querySelectorAll('[data-payment]').forEach(b=>b.onclick=()=>send('choosePayment',{pay:b.dataset.payment==='yes'}));
+ document.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>send('returnInspection',{reverse:b.dataset.inspect==='reverse'}));
  bindCardDecision('[data-intrigue-reveal]',card=>send('intrigueReveal',{cardIndex:Number(card.dataset.intrigueReveal)}));
  document.querySelectorAll('[data-challenge]').forEach(b=>b.onclick=()=>send('challenge'));
  document.querySelectorAll('[data-pass]').forEach(b=>b.onclick=()=>send('passChallenge'));
@@ -477,7 +494,10 @@ function bindCardDecision(selector,onSelect){
  });
 }
 function hasRole(role){return (me?.influences||[]).includes(role);}
-function renderPending(isTurn){const q=state.pending;if(!q)return'';if(q.kind==='summon'&&q.claimantId!==me?.id)return'';if((q.kind==='claim'||q.kind==='counterClaim')&&(!me?.alive||q.claimantId===me?.id||(q.passedBy||[]).includes(me?.id)))return'';if(q.kind==='information'&&!['choice','selectHidden'].includes(me?.informationChoice?.stage))return'';if(q.kind==='lose'&&q.loserId!==me?.id)return'';if(q.kind==='counterOffer'&&q.targetId!==me?.id)return'';if(q.kind==='information'&&q.targetId!==me?.id)return'';if(q.kind==='information'&&me?.informationChoice?.stage==='selectHidden')return'';const gated=['counterOffer','information'].includes(q.kind);let html='<div class="player-decision-overlay"'+(gated?' data-response-controls hidden inert':'')+'><section class="panel stack game-decision-panel" role="region" aria-label="Your response required">'+(['claim','counterClaim','counterOffer'].includes(q.kind)?'':'<div class="section-title">Your decision</div>');
+function renderPending(isTurn){const q=state.pending;if(!q)return'';if(q.kind==='summon'&&q.claimantId!==me?.id)return'';if((q.kind==='claim'||q.kind==='counterClaim')&&(!me?.alive||q.claimantId===me?.id||(q.passedBy||[]).includes(me?.id)))return'';if(q.kind==='information'&&!['choice','selectHidden'].includes(me?.informationChoice?.stage))return'';if(q.kind==='lose'&&q.loserId!==me?.id)return'';if(q.kind==='counterOffer'&&q.targetId!==me?.id)return'';if(q.kind==='information'&&q.targetId!==me?.id)return'';if(q.kind==='information'&&me?.informationChoice?.stage==='selectHidden')return'';const extra=window.URAMAKU_PANELS.decision({room:state,you:me,lang:referenceLanguage});
+ if(extra&&!extra.controls)return '';
+ const gated=['counterOffer','information','payment','inspect','winterSummon'].includes(q.kind);let html='<div class="player-decision-overlay"'+(gated?' data-response-controls hidden inert':'')+'><section class="panel stack game-decision-panel" role="region" aria-label="Your response required">'+(['claim','counterClaim','counterOffer'].includes(q.kind)?'':'<div class="section-title">Your decision</div>');
+ if(extra)html+=`<div class="row decision-buttons">${extra.controls}</div>`;
  if(q.kind==='claim'||q.kind==='counterClaim'){
    const eligible=state.players.filter(p=>p.alive&&p.id!==q.claimantId).length;
    const passed=(q.passedBy||[]).length;
@@ -489,7 +509,7 @@ function renderPending(isTurn){const q=state.pending;if(!q)return'';if(q.kind===
 
 
 
- if(q.kind==='lose'){const loser=state.players.find(p=>p.id===q.loserId);const count=Math.max(1,q.lossCount||1);html+=`<p class="loss-instruction">${count===1?'Select an influence on your player card to lose.':'Both influences are lost automatically.'} <small>${esc(q.reason||'')}</small></p>`;}
+ if(q.kind==='lose'){html+=`<p class="loss-instruction">${esc(t('selectLoss'))} <small>${esc(q.reason||'')}</small></p>`;}
  if(q.kind==='summon')html+=window.URAMAKU_PANELS.summon({room:state,you:me,lang:referenceLanguage});
  if(q.kind==='counterOffer')html+=window.URAMAKU_PANELS.counter({room:state,you:me,lang:referenceLanguage});
  if(q.kind==='information'&&me?.informationChoice?.stage==='choice')html+=window.URAMAKU_PANELS.information({you:me,lang:referenceLanguage});
@@ -517,11 +537,11 @@ function bindKickControls(){
 function chooseAction(action){
  if(state.mandatoryPurge&&action!=='purge'){show('Mandatory Purge: you must Purge this turn.');return;}
  if(!canChooseAction(action))return;
- if(action==='tax'&&state.riot){show('Tax is unavailable while the treasury is empty.');return;}
+ if(action==='curse'&&!state.players.some(p=>p.alive&&p.id!==me?.id&&p.coins>=5)){show(t('noCurseTarget'));return;}
  if(action==='loot'&&!state.players.some(p=>p.alive&&p.id!==me?.id&&p.coins>0)){show('Loot unavailable: no opponents have coins.');return;}
  if(action==='intrigue' && !(me?.intrigueEligibleTargets||[]).length){show('Intrigue unavailable: no opponents have influences left for you to discover.');return;}
  if(action==='extort' && !state.players.some(p=>p.alive&&p.id!==me?.id&&p.coins>0)){show('Extort unavailable: no opponents have coins.');return;}
- if(['intrigue','extort','assassinate','hireBlade','purge','overthrow','loot'].includes(action)){
+ if(['intrigue','extort','assassinate','hireBlade','purge','overthrow','loot','curse'].includes(action)){
    targetSelectionAction=action;render();
    document.querySelector('.game-players-panel')?.scrollIntoView({behavior:'smooth',block:'nearest'});
    return;
@@ -533,25 +553,25 @@ function chooseAction(action){
 // Action announcements and game-log presentation
 function announcementForLog(entry){
  let m;
- if((m=entry.match(/^(.+?) loots 1 coin from (.+?) during Chaos\.$/)))return `${m[1]} loots 1 coin from ${m[2]}`;
+ if((m=entry.match(/^(.+?) loots (\d+) coins? from (.+?) during Chaos\.$/)))return `${m[1]} loots ${m[2]} coin${m[2]==='1'?'':'s'} from ${m[3]}`;
  // Order/Chaos changes use the small shared state cue, not a board overlay.
  if((m=entry.match(/^(.+?) wins by accumulating (\d+) coins!$/)))return `${m[1]} wins by wealth with ${m[2]} coins!`;
- if((m=entry.match(/^(.+?) takes Earn \(/)))return `${m[1]} earns ${entry.includes('gains 0 coins')?'0 coins':'1 coin'}`;
- if((m=entry.match(/^(.+?) uses (Purge|Overthrow) against (.+?)(?: during Chaos \(5 coins\))?\.$/)))return `${m[1]} uses ${m[2]} against ${m[3]}`;
- if((m=entry.match(new RegExp('^(.+?) claims (.+?) and declares ('+['tax','intrigue','extort','assassinate','hireBlade','summon'].map(id=>i18n.action(id,'en').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?: against (.+?))?\\.$'))))
+ if((m=entry.match(/^(.+?) takes Earn \(/)))return `${m[1]} earns ${entry.match(/gains (\d+ coins?)/)?.[1]||'1 coin'}`;
+ if((m=entry.match(/^(.+?) uses (Purge|Overthrow) against (.+?)(?: during Chaos \([45] coins\))?\.$/)))return `${m[1]} uses ${m[2]} against ${m[3]}`;
+ if((m=entry.match(new RegExp('^(.+?) claims (.+?) and declares ('+['tax','intrigue','extort','assassinate','hireBlade','summon','divinate','curse'].map(id=>i18n.action(id,'en').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?: against (.+?))?\\.$'))))
    return m[4]?`${m[1]} claims ${m[2]} (${m[3]}) and targets ${m[4]}.`:`${m[1]} uses ${m[3]}`;
- if((m=entry.match(/^(.+?) claims (.+?) \((Authority|Gossip|Hire Guard|False Trail|Intimidate|Enforce)\)\.$/)))return `${m[1]} claims ${m[2]} (${m[3]})`;
+ if((m=entry.match(/^(.+?) claims (.+?) \((Authority|Gossip|Retaliate|False Trail|Intimidate|Enforce|Purify|Renounce)\)\.$/)))return `${m[1]} claims ${m[2]} (${m[3]})`;
  if((m=entry.match(/^(.+?) successfully challenges (.+?)\./)))return `${m[1]}'s challenge succeeds! ${m[2]} must lose an Influence`;
  if((m=entry.match(/^(.+?)'s challenge fails\./)))return `${m[1]}'s challenge fails`;
- if((m=entry.match(/^(.+?) uses Gossip with (.+?)\. Both players privately exchange/)))return `${m[1]} and ${m[2]} exchange influences privately`;
+ if((m=entry.match(/^(.+?) uses Gossip with (.+?)\. Both players privately show/)))return `${m[1]} and ${m[2]} privately show their chosen cards`;
  if((m=entry.match(/^(.+?) uses Intimidate to block (.+?)’s Extort\./)))return `${m[1]}'s Intimidate succeeds.`;
- if((m=entry.match(/^(.+?) uses (Authority|False Trail|Hire Guard|Intimidate|Enforce) (?:to block|against) (.+?)’s (Intrigue|Assassinate|Extort)\./)))
+ if((m=entry.match(/^(.+?) uses (Authority|False Trail|Retaliate|Intimidate|Enforce|Purify|Renounce) (?:to block|against) (.+?)’s (Intrigue|Assassinate|Extort|Curse)\./)))
    return `${m[1]} resolves ${m[2]} against ${m[3]}`;
- if((m=entry.match(/^(.+?) collects (\d+) coins? through Tax\./)))return `${m[1]} gains ${m[2]} coins from Tax`;
- if((m=entry.match(/^(.+?) takes (\d+) coins? from (.+?) through Extort\./)))return `${m[1]} takes ${m[2]} coins from ${m[3]}`;
+ if((m=entry.match(/^(.+?) collects (\d+) coins? through Tax\./)))return `${m[1]} gains ${m[2]} coin${m[2]==='1'?'':'s'} from Tax`;
+ if((m=entry.match(/^(.+?) takes (\d+) coins? from (.+?) through Extort\./)))return `${m[1]} takes ${m[2]} coin${m[2]==='1'?'':'s'} from ${m[3]}`;
  if((m=entry.match(/^(.+?) investigates (.+?)\./)))return `${m[1]} investigates ${m[2]}`;
- if((m=entry.match(/^(.+?) pays (\d+) coins? to (.+?) (?:to keep|and chooses)/)))return `${m[1]} pays ${m[2]} coin${Number(m[2])===1?'':'s'} to conceal information`;
- if((m=entry.match(/^(.+?) declines to pay\./)))return `${m[1]} reveals all unknown influences`;
+ if((m=entry.match(/^(.+?) pays (\d+) coins? to (.+?) (?:to keep|to conceal|and chooses)/)))return `${m[1]} pays ${m[2]} coin${Number(m[2])===1?'':'s'} to conceal information`;
+ if((m=entry.match(/^(.+?) declines to pay\./)))return `${m[1]} shows the remaining cards privately`;
  if((m=entry.match(/^(.+?) has no coins; Intrigue reveals/)))return `${m[1]} cannot conceal their influences`;
  if((m=entry.match(/^(.+?) shares Intrigue information about (.+?):/)))return `${m[1]} reveals Intrigue results about ${m[2]}`;
  if((m=entry.match(/^(.+?) keeps Intrigue information about (.+?) private\./)))return `${m[1]} keeps Intrigue results private`;
@@ -624,7 +644,7 @@ function showRules(){
  if(old){old.remove();return;}
  const overlay=document.createElement('div');
  overlay.id='rulesReferenceOverlay';overlay.className='rules-reference-overlay';
- overlay.innerHTML=`<section class="rules-reference-modal panel" role="dialog" aria-modal="true" aria-label="Game guide"><header class="rules-reference-header"><h2 id="referenceTitle">Game guide</h2><div class="reference-header-controls"><div class="reference-language" role="group" aria-label="Reference language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="jp">JP</button></div><button id="closeRules" type="button" aria-label="Close reference">✕</button></div></header><nav class="reference-tabs" aria-label="Guide sections"><button type="button" data-tab="rules">Actions</button><button type="button" data-tab="howto">How to Play</button><button type="button" data-tab="treasury">Riot Mode</button></nav><div class="rules-reference-body"></div></section>`;
+ overlay.innerHTML=`<section class="rules-reference-modal panel" role="dialog" aria-modal="true" aria-label="Game guide"><header class="rules-reference-header"><h2 id="referenceTitle">Game guide</h2><div class="reference-header-controls"><div class="reference-language" role="group" aria-label="Reference language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="jp">JP</button></div><button id="closeRules" type="button" aria-label="Close reference">✕</button></div></header><nav class="reference-tabs" aria-label="Guide sections"><button type="button" data-tab="rules">Actions</button><button type="button" data-tab="howto">How to Play</button><button type="button" data-tab="treasury">Riot Mode</button><button type="button" data-tab="shiki">${esc(t("shiki"))}</button></nav><div class="rules-reference-body"></div></section>`;
  document.body.appendChild(overlay);
  const body=overlay.querySelector('.rules-reference-body');
  const renderReference=()=>{
@@ -633,13 +653,16 @@ function showRules(){
    overlay.querySelector('[data-tab="rules"]').textContent=t('actions');
    overlay.querySelector('[data-tab="howto"]').textContent=t('howTo');
    overlay.querySelector('[data-tab="treasury"]').textContent=t('treasuryGuide');
-   if(referenceTab==='treasury'){
+   overlay.querySelector('[data-tab="shiki"]').textContent=t('shiki');
+   if(referenceTab==='shiki'){
+     body.innerHTML=t('shikiHtml');
+   }else if(referenceTab==='treasury'){
      body.innerHTML=i18n.get('treasuryModeHtml',referenceLanguage);
    }else if(referenceTab==='howto'){
      body.innerHTML=i18n.get('howToHtml',referenceLanguage);
    }else{
-     const rows=['lord','courtesan','swordsman','assassin','magistrate','kingpin'].map(key=>[key,state.roles[key]]).filter(([,r])=>r).map(([key,r])=>`<tr><td><div class="reference-role"><img class="portrait-${esc(key)}" src="/assets/portraits/${esc(key)}.jpg" alt=""><div><strong>${esc(jp?r.jp:r.name)}</strong></div></div></td><td>${esc(jp?(r.faction.startsWith('秩序')?'秩序':'裏社会'):(r.faction.includes('Order')?'Order':'Underworld'))}</td><td>${esc((jp?r.actionJp:r.action)||'—')}</td><td>${esc((jp?r.effectJp:r.effect)||'—')}</td><td>${esc((jp?r.counterJp:r.counter)||'—')}</td><td>${i18n.roleEffect(key,'counter',referenceLanguage,{boldRoles:true})}</td></tr>`).join('');
-     body.innerHTML=`<div class="table-wrap"><table class="rules-table"><thead><tr>${['role','faction','action','effect','counter','effect'].map(key=>`<th>${t(key)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><h3>${t('basic')}</h3><div class="basic-rules"><div><b>${t('incomeBase')}</b><span>${t('incomeRule')}</span></div><div><b>${roleAction('earn')}</b><span>${t('earnRule')}</span></div><div><b>${roleAction('purge')}</b><span>${t('purgeRule')}</span></div></div><div class="basic-action-notes"><p class="howto-note">${t('basicNoChallenge')}</p><p class="howto-note">${t('basicNote')}</p></div>`;
+     const rows=['lord','courtesan','swordsman','assassin','magistrate','kingpin','shrineMaiden','abbot'].map(key=>[key,state.roles[key]]).filter(([,r])=>r).map(([key,r])=>`<tr><td><div class="reference-role"><img class="portrait-${esc(key)}" src="${esc(window.URAMAKU_ROLE_CARDS.portrait(key))}" alt=""><div><strong>${esc(jp?r.jp:r.name)}</strong></div></div></td><td>${esc(jp?(r.faction.startsWith('秩序')?'秩序':'帳'):(r.faction.includes('Order')?'Order':'Veil'))}</td><td>${esc((jp?r.actionJp:r.action)||'—')}</td><td>${esc(window.URAMAKU_PANELS.ability(state,key,'action',referenceLanguage))}</td><td>${esc((jp?r.counterJp:r.counter)||'—')}</td><td>${esc(window.URAMAKU_PANELS.ability(state,key,'counter',referenceLanguage))}</td></tr>`).join('');
+     body.innerHTML=`<div class="table-wrap"><table class="rules-table"><thead><tr>${['role','faction','action','effect','counter','effect'].map(key=>`<th>${t(key)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><h3>${t('basic')}</h3><div class="basic-rules"><div><b>${t('incomeBase')}</b><span>${state.season==='winter'?t('winterNoIncome'):state.riot?t('playerReceivesNoIncome'):t(state.rules?.income===2?'springIncome':'incomeRule')}</span></div><div><b>${roleAction(state.riot?'loot':'earn')}</b><span>${esc(generalActionHint(state.riot?'loot':'earn').split('\n').pop())}</span></div><div><b>${roleAction(state.riot?'overthrow':'purge')}</b><span>${esc(generalActionHint(state.riot?'overthrow':'purge').split('\n').pop())}</span></div></div><div class="basic-action-notes"><p class="howto-note">${t('basicNoChallenge')}</p><p class="howto-note">${t('basicNote')}</p></div>`;
    }
    localizeRoom(overlay);
    overlay.querySelectorAll('[data-lang]').forEach(b=>{const active=b.dataset.lang===referenceLanguage;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});

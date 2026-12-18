@@ -1,5 +1,7 @@
 # Six-player table, owner controls and Riot presentation
 
+> Historical implementation notes. For the current rules and controls, use the [tabletop comparison](tabletop-parity.md) and [decision reference](architecture.md#decisions-and-timers). The previous combined challenge and counter window has been retired.
+
 ## Room capacity and removal
 
 Matches now support 2–6 players, with three copies of each of the six influences (18 cards). Six players leave six cards in the draw pile after the deal. The owner can set Maximum players to 2, 3, 4, 5 or 6 in the lobby; new rooms default to 6. This changes capacity, not the minimum required to start. A limit cannot be lower than occupied player seats, including reserved offline seats. Spectators do not count. Settings lock after starting and persist through normal restart/reconnect. Both preparation and confirmation validate capacity, preventing final-seat races.

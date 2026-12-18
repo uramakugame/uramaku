@@ -9,7 +9,7 @@ const hintSource=main.match(/function roleHint\(role\)\{[\s\S]*?^\}/m)[0];
 for(const lang of ['en','jp']){
  for(const revealFactions of [false,true])for(const role of Object.keys(roles)){
   const room={roles,revealFactions};
-  const mainHint=vm.runInNewContext(hintSource+`;roleHint('${role}')`,{state:room,referenceLanguage:lang,t:key=>i18n.get(key,lang)});
+  const mainHint=vm.runInNewContext(hintSource+`;roleHint('${role}')`,{window:{URAMAKU_PANELS:panels},state:room,referenceLanguage:lang,t:key=>i18n.get(key,lang)});
   const tutorialHint=panels.roleHint(room,role,lang);assert.equal(mainHint,tutorialHint,'Both pages supply identical tooltip metadata');
   const html=tooltips.content({raw:mainHint,lang,revealFactions});
   assert(html.includes('tooltip-heading'));assert(html.includes('tooltip-ability-name'));assert(html.includes('tooltip-description'));assert.equal(html.includes('tooltip-faction'),revealFactions);

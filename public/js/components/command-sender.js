@@ -1,7 +1,7 @@
 /* Reliable room commands; rendering and tutorial controls stay independent. */
 (function(root){
 'use strict';
-const decisions=new Set(['passChallenge','challenge','loseInfluence','declineCounter','counter','summonChoice','intrigueReveal','intrigueSharing']);
+const decisions=new Set(['chooseDeck','chooseCard','choosePayment','returnInspection','passChallenge','challenge','loseInfluence','declineCounter','counter','summonChoice','intrigueReveal','intrigueSharing']);
 function create({socket,getView,report,uuid=()=>crypto.randomUUID(),schedule=setTimeout}){
   let ready=false,inFlight=false,sequence=0,generation=0;const queue=[];
   function pump(){
@@ -29,7 +29,7 @@ function create({socket,getView,report,uuid=()=>crypto.randomUUID(),schedule=set
       if(decisions.has(event)||event==='action'||event==='sharePrivateIntel')packet.expectedTurn=room.turnNumber||0;
       if(decisions.has(event)){
         const decision=event==='loseInfluence'&&!(room.pending?.kind==='lose'&&room.pending.loserId===you?.id)?(room.challengeLosses||[]).find(q=>q.loserId===you?.id):room.pending;
-        const response=['counter','declineCounter'].includes(event)&&['claim','counterOffer'].includes(decision.kind);
+        const response=['counter','declineCounter'].includes(event)&&['claim','counterOffer'].includes(decision?.kind);
         packet.expectedDecision=(response?decision.responseDecisionId||decision.decisionId:decision?.decisionId)||null;
       }
       queue.push({event,packet,attempts:0});pump();return true;

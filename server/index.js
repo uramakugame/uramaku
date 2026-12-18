@@ -264,7 +264,7 @@ io.on('connection',socket=>{
       else{
         if(room.hostId!==id)return {ok:false,error:'Only the host can remove players.'};
         const target=room.players.find(p=>p.id===data.targetId);
-        if(room.status!=='playing'||!target||target.id===id||!target.alive||!target.influences.length)return {ok:false,error:'This player cannot be removed.'};
+        if(room.status!=='playing'||!target||target.id===id||!target.alive||(!target.influences.length&&room.pending?.purpose!=='draft'))return {ok:false,error:'This player cannot be removed.'};
         if(target.connected!==false)return {ok:false,error:'Only disconnected players can be removed.'};
         target.connected=false;
         r=target.alive?game.forfeitPlayer(room,target.id):{ok:true};
@@ -288,6 +288,7 @@ io.on('connection',socket=>{
     }
   });
   on('setRevealFactions',(data,cb)=>run(socket,'setRevealFactions',data,(room,id)=>{const valid=ownerSettings(room,id);if(valid.ok)room.revealFactions=data.enabled;return valid;},cb));
+  on('setShiki',(data,cb)=>run(socket,'setShiki',data,(room,id)=>game.configureShiki(room,id,data),cb));
   on('setTreasuryMode',(data,cb)=>run(socket,'setTreasuryMode',data,(room,id)=>game.configureTreasuryMode(room,id,data),cb));
   on('setMaxPlayers',(data,cb)=>run(socket,'setMaxPlayers',data,(room,id)=>game.configureMaxPlayers(room,id,data.maxPlayers),cb));
   on('setChallengeTimer',(data,cb)=>run(socket,'setChallengeTimer',data,(room,id)=>game.configureChallengeTimer(room,id,data),cb));
@@ -303,6 +304,11 @@ io.on('connection',socket=>{
     game.startGame(room);return {ok:true};
   },cb));
   const actions={
+    closeLook:(r,id,d)=>game.closeLook(r,id,d.lookId),
+    chooseDeck:(r,id,d)=>game.chooseDeck(r,id,d.faction),
+    chooseCard:(r,id,d)=>game.chooseCard(r,id,d.cardIndex),
+    choosePayment:(r,id,d)=>game.choosePayment(r,id,d.pay),
+    returnInspection:(r,id,d)=>game.returnInspection(r,id,d.reverse),
     action:(r,id,d)=>game.performAction(r,id,d.action,d.targetId),
     passChallenge:(r,id,d,now)=>game.passChallenge(r,id,now),challenge:(r,id,d,now)=>game.challenge(r,id,now),
     loseInfluence:(r,id,d)=>game.loseInfluence(r,id,d.cardIndex),

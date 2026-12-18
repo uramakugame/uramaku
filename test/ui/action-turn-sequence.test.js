@@ -19,7 +19,7 @@ function setup(lang='en'){
 }
 async function main(){
  for(const lang of ['en','jp'])for(const mode of [false,true]){
-  const r=fixture(mode);ok(g.performAction(r,'a','extort','b'));const before=view(r);ok(g.declineCounter(r,'b'));const after=view(r),saved=JSON.stringify(after),h=setup(lang);let completed=0;h.start(before,after,()=>completed++);
+  const r=fixture(mode);ok(g.performAction(r,'a','extort','b'));ok(g.passChallenge(r,'b'));const before=view(r);ok(g.declineCounter(r,'b'));const after=view(r),saved=JSON.stringify(after),h=setup(lang);let completed=0;h.start(before,after,()=>completed++);
   assert.equal(h.frames.length,1);assert.equal(h.frames[0].room.players[1].coins,3,'Extort takes 2 before the target receives Income');assert.equal(h.frames[0].room.turnPlayerId,'a');assert(h.app.classList.contains('presentation-busy'));assert(h.app.querySelector('.actions').hasAttribute('inert'));assert(h.animations.some(a=>a.element.classList.contains('coin-loss')&&a.element.textContent==='-2'));assert(!h.animations.some(a=>a.element.classList.contains('coin-gain')&&a.element.textContent==='+1'));
   if(mode)assert.equal(h.frames[0].room.treasuryCoins,3);
   h.finishCurrent();await tick();assert.equal(h.frames.length,2);assert.equal(h.frames[1].room.presentationPhase,'turn');assert.equal(h.frames[1].room.players[1].coins,3);assert.equal(h.app.querySelector('.active-player').dataset.playerId,'b');assert.equal(h.animations.filter(a=>!a.done&&a.element.classList.contains('turn-handoff-ring')).length,2);assert.equal(completed,0);
@@ -30,7 +30,7 @@ async function main(){
  for(const action of ['tax','enforce','summon']){
   const r=fixture(),h=setup();let before;
   if(action==='tax'){ok(g.performAction(r,'a','tax'));before=view(r);ok(g.passChallenge(r,'b'));}
-  if(action==='enforce'){ok(g.performAction(r,'a','extort','b'));ok(g.chooseCounter(r,'b','magistrate'));before=view(r);ok(g.passChallenge(r,'a'));}
+  if(action==='enforce'){ok(g.performAction(r,'a','extort','b'));ok(g.passChallenge(r,'b'));ok(g.chooseCounter(r,'b','magistrate'));ok(g.passChallenge(r,'a'));before=view(r);ok(g.choosePayment(r,'a',true));}
   if(action==='summon'){ok(g.performAction(r,'a','summon'));ok(g.passChallenge(r,'b'));before=view(r);ok(g.chooseSummon(r,'a','replace',1));}
   h.start(before,view(r));assert.equal(h.frames[0].room.turnPlayerId,'a');assert.equal(h.frames[0].room.players[1].coins,action==='enforce'?7:5);await h.drain();assert.equal(h.frames.at(-1).room.players[1].coins,action==='enforce'?8:6);
  }
@@ -39,7 +39,7 @@ async function main(){
   const r=fixture(),h=setup();r.players[0].coins=7;r.players[0].influences=['assassin','swordsman'];r.players[1].influences=['swordsman','assassin'];r.players[1].coins=6;
   if(action==='overthrow')Object.assign(r,{treasuryMode:true,totalCoins:13,treasuryCoins:0,economyWinThreshold:14});
   const before=view(r);
-  if(['hireGuard','falseTrail'].includes(action)){ok(g.performAction(r,'a','assassinate','b'));ok(g.chooseCounter(r,'b',action==='hireGuard'?'swordsman':'assassin'));ok(g.passChallenge(r,'a'));if(g.lossDecision(r,'a'))ok(g.loseInfluence(r,'a',0));}
+  if(['hireGuard','falseTrail'].includes(action)){ok(g.performAction(r,'a','assassinate','b'));ok(g.passChallenge(r,'b'));ok(g.chooseCounter(r,'b',action==='hireGuard'?'swordsman':'assassin'));ok(g.passChallenge(r,'a'));if(g.lossDecision(r,'a'))ok(g.loseInfluence(r,'a',0));}
   else{ok(g.performAction(r,'a',action,'b'));if(r.pending?.kind==='claim'){ok(g.passChallenge(r,'b'));if(r.pending?.kind==='counterOffer')ok(g.declineCounter(r,'b'));}if(g.lossDecision(r,'b'))ok(g.loseInfluence(r,'b',0));}
   h.start(before,view(r));assert.equal(h.frames[0].room.presentationPhase,'action');assert(!h.animations.some(a=>a.element.classList.contains('turn-handoff-ring')));await h.drain();assert(h.frames.some(f=>f.room.presentationPhase==='turn'));assert.equal(h.frames.at(-1).room.turnPlayerId,'b');
  }
@@ -53,14 +53,14 @@ async function main(){
  }
  // Rapid snapshots remain ordered; leaving cancels queued work and floating coins.
  {
-  const r=fixture(),h=setup();ok(g.performAction(r,'a','extort','b'));const before=view(r);ok(g.declineCounter(r,'b'));let second=0,stale=0;h.start(before,view(r),()=>stale++);h.window.URAMAKU_PRESENTATION.enqueue(h.app,{code:r.code,run:done=>{second++;done();}});assert.equal(second,0);await h.drain();assert.equal(second,1);assert.equal(stale,1);
+  const r=fixture(),h=setup();ok(g.performAction(r,'a','extort','b'));ok(g.passChallenge(r,'b'));const before=view(r);ok(g.declineCounter(r,'b'));let second=0,stale=0;h.start(before,view(r),()=>stale++);h.window.URAMAKU_PRESENTATION.enqueue(h.app,{code:r.code,run:done=>{second++;done();}});assert.equal(second,0);await h.drain();assert.equal(second,1);assert.equal(stale,1);
   h.start(before,view(r),()=>stale++);h.window.URAMAKU_PRESENTATION.enqueue(h.app,{code:r.code,run:done=>{second++;done();}});h.window.URAMAKU_PRESENTATION.sync(h.app,{code:null});assert.equal(h.document.body.querySelectorAll('.feedback-token').length,0);await h.drain();assert.equal(second,1);assert.equal(stale,1);assert(!h.app.classList.contains('presentation-busy'));
  }
  // Exercise the actual live state handler and command guard with queued packets.
  for(const wealth of [false,true]){
   const r=fixture(wealth),h=setup(),handlers={},sent=[],wins=[];
   if(wealth){r.players[0].coins=1;r.players[1].coins=9;r.treasuryCoins=2;}
-  if(!wealth)ok(g.performAction(r,'a','extort','b'));
+  if(!wealth){ok(g.performAction(r,'a','extort','b'));ok(g.passChallenge(r,'b'));}
   const before=view(r);if(wealth)ok(g.performAction(r,'a','earn'));else ok(g.declineCounter(r,'b'));const after=view(r);
   h.window.URAMAKU_COMMAND_SESSION={resume(){},send:(event,data)=>{sent.push({event,data});return true;}};
   const scope={window:h.window,document:h.document,app:h.app,socket:{on:(event,handler)=>handlers[event]=handler},state:before.room,me:before.you,roomCode:r.code,pendingReplacementChoice:null,referenceLanguage:'en',announcedWinnerRoom:null,serverClockOffset:0,UramakuAudio:h.window.UramakuAudio,syncMandatoryPurgeTargeting(){},render(){h.paint(scope.state,scope.me);},showVictory:(...args)=>wins.push(args),announcementForLog:()=>null,showActionAnnouncement(){},esc:String,t:(key,params)=>h.window.URAMAKU_I18N.get(key,'en',params)};
@@ -71,11 +71,11 @@ async function main(){
  }
  // Animations unavailable: cleanup and input release still complete once.
  {
-  const r=fixture(),h=setup();ok(g.performAction(r,'a','extort','b'));const before=view(r);ok(g.declineCounter(r,'b'));Object.getPrototypeOf(h.app).animate=function(){throw Error('Animation API unavailable');};let done=0;h.start(before,view(r),()=>done++);await h.drain();assert.equal(done,1);assert.equal(h.document.body.querySelectorAll('.feedback-token').length,0);
+  const r=fixture(),h=setup();ok(g.performAction(r,'a','extort','b'));ok(g.passChallenge(r,'b'));const before=view(r);ok(g.declineCounter(r,'b'));Object.getPrototypeOf(h.app).animate=function(){throw Error('Animation API unavailable');};let done=0;h.start(before,view(r),()=>done++);await h.drain();assert.equal(done,1);assert.equal(h.document.body.querySelectorAll('.feedback-token').length,0);
  }
  // Reduced motion skips staging/holds, and initial snapshots replay no history.
  {
-  const r=fixture(),h=setup();ok(g.performAction(r,'a','extort','b'));const before=view(r);ok(g.declineCounter(r,'b'));h.window.matchMedia=()=>({matches:true});let done=0;h.start(before,view(r),()=>done++);assert.equal(done,1);assert.equal(h.frames.length,1);assert.equal(h.animations.length,0);h.start(null,view(r));assert.equal(h.sounds.length,0);
+  const r=fixture(),h=setup();ok(g.performAction(r,'a','extort','b'));ok(g.passChallenge(r,'b'));const before=view(r);ok(g.declineCounter(r,'b'));h.window.matchMedia=()=>({matches:true});let done=0;h.start(before,view(r),()=>done++);assert.equal(done,1);assert.equal(h.frames.length,1);assert.equal(h.animations.length,0);h.start(null,view(r));assert.equal(h.sounds.length,0);
  }
  console.log('Action → animated turn border → Income: exact Extort -2/+1, Tax/Enforce/Summon, all six attack/block paths, private draw completion, queued updates, input locks, room cancellation and reduced motion passed in EN/JP.');
 }

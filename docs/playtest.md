@@ -1,12 +1,34 @@
 # Current playtest priorities
 
-Focus on following turns before adding more visual effects. Play one Standard match and one Treasury match with 3–4 people, including someone unfamiliar with the interface. Then use a two-player room for fast edge-case checks.
+Focus on following turns before adding more visual effects. Play one Classic match and one Riot match with 3–4 people, including someone unfamiliar with the interface. Then use a two-player room for fast edge-case checks.
 
-## New guided tutorial
+## Tabletop parity checks
 
-Complete the tutorial in English and Japanese. Follow the sidebar for Tax, Extort, Summon, Earn and Assassinate; choose targets and affected influences directly on the board. Check that an incorrect choice stays on the lesson with a hint. Use Back before and after Summon and paid counters, then replay: payments, draws and information must be restored exactly once. Restart should show four players with 1 coin and two hidden influences each.
+Use fresh rooms and the [current rules](game-rules.md). The [comparison](tabletop-parity.md) explains the baseline. Run the following on development before releasing to the production branch.
 
-Check the fixed order You → Mei → Akira → Sora until eliminations. Akira and Mei demonstrate Earn before you use it in the closing race. Pass Sora’s genuine Enforce in lesson 27, then choose Kingpin to lose because you cannot pay 2 coins. Do not confuse this with a failed-challenge penalty. The first Gossip privately exchanges your hand with Mei; the late bluff Gossip exchanges your remaining Assassin with Sora's Courtesan and Magistrate. Akira should not see the Swordsman before attacking and challenging Hire Guard. The counter costs 5 immediately, his failed challenge costs both influences, and your proved Swordsman is exchanged. After your late Assassinate, pass Sora’s known Magistrate Summon and verify that the replacement is hidden. Earn to 2 coins, then challenge Sora’s Extort: Lord is revealed, Extort is canceled and you win with both coins.
+| Check | Expected result |
+| --- | --- |
+| English and Japanese tutorial | Complete 45 steps and replay with Back. Pass before countering, choose one card for Gossip, lose an influence when unable to pay Enforce and challenge the final bluff. |
+| Base with three players | A target cannot counter during another player's challenge opportunity. A target who challenged cannot counter later. A separate counter claim admits challenges. |
+| Intrigue and Gossip | Only the intended viewer receives the selected cards. Close a look, refresh and try the same target again. Check that spectators receive neither hand. No public proof button. |
+| Faction with six players | Two clockwise passes, or three in Shiki. Empty one deck and use the other. After both empty, check separate replenishment. A proof never draws itself. |
+| Shiki lobby | Check two or three cards, Seasons on and off and a six-role swap. Omitted roles have no actions or counters. Rematch retains settings and clears private draws. |
+| Shiki with Faction and Riot | Reconnect during the second Summer inspection pick and after one Winter discard. Only the actor sees private choices. Check split and same-deck inspections. |
+| Spring | First Income and Tax pay 2 and 3 if available. Verify one mandatory Intrigue reveal and two-card Gossip with a one-card exception. |
+| Summer | Earn gives 2. Curse requires 5 or more. Offer 3 to the treasury or one loss. Check Purify and private Renounce. |
+| Fall | Verify costs 6, 4, 4, 2, 4 for Purge, Overthrow, Contract, Assassinate and Retaliate. An attack still resolves after a payment restores Order. |
+| Winter | No Income. Verify Loot 2, Extort 3, Enforce 3 or a loss and two Summon discards from up to five slots. Return to Spring after the last live seat. |
+| Display | Check full and narrow game windows with three cards and all eight characters. Confirm both language settings, tooltips, accessible choices, announcements, reactions and sounds. |
+
+Record the room mode, number of players, language, steps and expected result. Avoid sharing session tokens or a private hand in public reports.
+
+## Earlier playtest archive
+
+The following historical notes describe earlier builds. The checklist above supersedes earlier references to combined counters, public reveals, hand sizes and economy settings.
+
+### Previous guided tutorial
+
+See the [current tutorial route](tutorial.md).
 
 ## Following the action
 

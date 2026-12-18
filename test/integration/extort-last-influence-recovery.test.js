@@ -23,7 +23,7 @@ async function main(){
    const target=await server.connect(),observer=await server.connect();assert((await ack(target,'resumeSession',{code,token:tokens.target})).ok);assert((await ack(observer,'resumeSession',{code,token:tokens.observer})).ok);
    await until(()=>observer.state?.room,'recovered observer state');
    const before=JSON.stringify(observer.state.room.players);const repeated=await ack(target,'challenge',packets[code]);assert(repeated.ok&&repeated.duplicate);assert.equal(JSON.stringify(observer.state.room.players),before);
-   const room=observer.state.room;assert.equal(room.players.find(p=>p.name==='actor').coins,4);assert.equal(room.players.find(p=>p.name==='target').coins,code==='TRSY'?0:3);assert.equal(room.log.filter(x=>x.includes('through Extort')).length,1);
+   const room=observer.state.room;assert.equal(room.players.find(p=>p.name==='actor').coins,4);assert.equal(room.players.find(p=>p.name==='target').coins,0);assert.equal(room.log.filter(x=>x.includes('through Extort')).length,1);
    if(code==='TRSY')assert.equal(room.treasuryCoins+room.players.reduce((n,p)=>n+p.coins,0),21);
   }
   console.log('Real Socket.IO last-influence Extort in Classic/Treasury, atomic saved transfer/penalty/refund, crash recovery and duplicate challenge receipt passed.');

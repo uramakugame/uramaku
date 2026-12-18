@@ -28,9 +28,9 @@ A browser sends a socket event. A shared input boundary checks packet shape, fie
 
 ## Privacy and card identity
 
-The room stores the full deck and hands. `publicState` hides live influence identities, roles in the reusable discard pile and the private Summon draw. `privateState` supplies the recipient's hand, discovered cards and their own pending decisions. Spectators receive public snapshots.
+`publicState` exposes counts, public losses, permitted costs, visible faction backs and public proofs. The pending decision omits internal draw buffers, hidden slots, selections and continuations. `privateState` returns the viewer's own hand and authorized temporary observations. Spectators have no private snapshot. `closeLook` uses the current look ID so a delayed command cannot dismiss a newer look. Sharing a private card as proof is rejected server-side.
 
-Knowledge is indexed by influence slot. Replacing a role invalidates knowledge for that slot. Losing a card shifts surviving slot indices. Lost influences enter the face-up eliminated-card collection. Proven claims and Summon discards enter the reusable face-down discard pile.
+`rules(room)` derives seasonal effects from the current round. The server uses stable wire IDs for abilities and factions. The browser renders the current terms from `shared/i18n.js`. Lobby settings, active cast, seat order, season progression, reserved draws and unfinished selections are included in SQLite snapshots. The setup and claim rules are described in [game rules](game-rules.md).
 
 ## Decisions and timers
 
@@ -38,12 +38,18 @@ Knowledge is indexed by influence slot. Replacing a role invalidates knowledge f
 
 | Kind | Who responds | Result |
 | --- | --- | --- |
-| `claim` | Opponents still holding influences | Challenge/pass; a counterable target also has immediate counter/allow choices |
+| `claim` | Opponents still holding influences | Challenge or pass on the action |
 | `counterOffer` | Targeted player | Claim a counter role or allow the action |
 | `counterClaim` | Opponents of the counter claimant still holding influences | Challenge the counter or let it resolve |
-| `lose` | Player losing influence | Select a live card, with final-card and simultaneous losses resolved automatically |
+| `lose` | Player losing influence | Choose each loss unless every remaining card is owed |
 | `information` | Intrigue target | Reveal cards privately or pay to conceal eligible cards |
-| `summon` | Summon claimant | Review the automatically drawn card, then discard it or replace an influence |
+| `summon` | Summon claimant | Review the drawn card, then discard it or replace an influence |
+| `deckChoice` | Drawer | Choose a legal faction for this draft, proof, exchange, draw or inspection |
+| `gossip` | Both participants | Choose surviving slots privately, then reveal to each other |
+| `payment` | Curse target or Extort attacker | Pay the bank or Magistrate respectively, or lose one influence |
+| `renounce` | Abbot counter claimant | Choose one card to replace |
+| `inspect` | Shrine Maiden claimant | Return inspected cards, optionally reversing two from the same deck |
+| `winterSummon` | Magistrate claimant | Select any two discards across the held cards and two private draws |
 
 Action and counter claims use the host's lobby timer setting. Timers default to fifteen seconds and accept whole seconds from 10–60. Disabling the timer stores null deadlines and durations, schedules no server timeout, and leaves challenge/pass decisions open until resolved. Settings are validated atomically and locked once the match starts. Everyone passing resolves the window sooner. A timer is tied to its pending decision, so canceled or older timers cannot resolve a newer claim. Reconnecting preserves the current deadline and configured duration. Other selections await the relevant player. Loot is paused while a Summon card choice is pending.
 
@@ -73,10 +79,9 @@ The ten source stylesheets compile in an explicit order. The tutorial uses the s
 
 `room.pending` remains the primary action/counter decision. `room.challengeLosses` holds independent failed-challenge losses, each with its own durable `decisionId`. `lossDecision(room, seat)` identifies the authorized loss without confusing it with another player's Summon or counter. `finishAfterChallengesId` retains the original acting seat after the main action completes; turn advancement and Income wait for both lanes. `pendingWealthWinnerId` preserves a threshold reached by an independent transfer without erasing a still-owed penalty. Automatic/double losses need no selection. New counter/concealment choices and Summon's extra draw use loss-first resolution; automatic effects and unavoidable losses can remain independent.
 
-The snapshot transaction includes all lanes, already-applied effects, held Summon draw, turn anchor and any deferred wealth victory. `RoomTransitions` stamps new debt IDs and compares influence-loss requests with the acting seat's specific loss ID. Claim challenges use the primary decision ID; target counter/allow commands may use the stable response ID described below. Completing either side preserves the other's ID and saved data. Restart/retry does not repeat proof replacements, draws or payments. No SQL schema migration is required.
+The snapshot transaction includes private draws, selections, the original turn seat and deferred victory. `RoomTransitions` assigns separate identifiers to a claim, subsequent counter offer and counter claim. A target cannot use a stale challenge response to pay for a counter. Repeated deck choices and successive discards get fresh identifiers. Each Gossip participant can commit their choices without invalidating the other's pending input.
 
-Proved Gossip is deliberately special: validate the proof, exchange current hands privately, then replace the proved Courtesan and invalidate knowledge of only that slot. The failed challenger settles their loss afterward. The replacement stays hidden even if its role is identical; other discoveries remain intact. Third parties learn no private hands. Unchallenged Gossip exchanges normally; a caught bluff still resumes the original Intrigue after its claimant's penalty.
-
+Proved Gossip replaces the claimed Courtesan first. Resolve the challenge loss before choosing what to show. A player with no more than the required number of cards shows all surviving cards automatically. Only participants receive the chosen roles.
 
 Card turns use `public/js/components/card-flip.js` and the existing influence-card renderer for both faces. Feedback derives reveal events only from the public snapshot and the viewer’s private knowledge. Live cards carry a slot index, including hidden cards; eliminated cards carry a per-player reveal index. Both pages preserve slot order so a new discovery flips the card in its actual position. The flip layer is inert and pointer-transparent, with completion/cancellation/fallback cleanup and reduced-motion support.
 
@@ -91,10 +96,7 @@ Card exchanges also emit bounded presentation metadata: `cardMoveNumber` and the
 
 ## Public draw-pile display
 
-`publicState.drawPile` exposes only `{count, topFaction, reshufflePending}`. Count is the actual draw pile length, excluding hands, eliminated influences, reusable discards and the private Summon preview. `topFaction` is Order/Underworld only when faction visibility is enabled and a top card exists; otherwise it is null. `publicState.discardPile` exposes `{count, topFaction}` for the reusable discard pile under the same faction visibility setting. No role identity, card order or lower-card faction is sent. Reading this projection never changes the deck or decides a future shuffle. Empty piles retain the existing lazy reshuffle: the next actual draw shuffles reusable discards.
-
-Both browser controllers call `game-panels.deck` for the same bilingual panel. The current room snapshot supplies its count and back, so draws, proof replacements, reshuffles and reconnects update consistently. On desktop, the sidebar wrapper uses `display: contents`: the deck occupies grid column 3/row 1 and the log occupies column 3/row 2, the same row as the player board. The log scrolls internally. Compact layouts stack the shared panels. The deck reuses `role-cards.hidden` and the approved back image styling; a Summon preview uses the drawn card's own faction back, independently of the updated top card.
-
+The saved deck and discard arrays each contain one logical stack per faction when Faction is active. The last matching card is the top of its pile. Draw only from a nonempty pile, shuffle discards independently once both piles are depleted and keep lost influences out of circulation. `factionPiles` publishes only the counts. The deck panel uses the same card-back renderer for each faction. The public state never sends the order of either deck.
 
 ## Departure during a challenge
 
@@ -123,7 +125,7 @@ The owner-only match kick command rechecks current disconnection and uses the ex
 
 ## Tutorial comeback and ordered card feedback
 
-The current deterministic route has 43 lessons across six learner turns, starting everyone with 1 coin and using the same `shared/game.js`. Both pages use `role-cards.shareControl`; the tutorial also renders `game-feedback.visibleRoles`, combining only authorized private discoveries and public shares. Learned information never exposes an undiscovered hand.
+The [45-step Classic tutorial](tutorial.md) uses the live game engine, bilingual terminology and shared card selection controls. It starts everyone with 1 coin. Practice decisions and Back restore the fixed route independently of online rooms.
 
 The loss resolver settles a genuine Extort against its eliminated challenger before Treasury refunds and winner selection. A serializable `actionResolved` continuation prevents executing that coin transfer twice, and the existing durable command coordinator commits it with the influence loss and command receipt. Other actions retain their target-elimination guards; Gossip uses the exchange-before-replacement order above.
 
@@ -133,13 +135,9 @@ The loss resolver settles a genuine Extort against its eliminated challenger bef
 
 `server/engagement.js` maintains daily counters atomically with `RoomStore.save`; schema 2 adds analytics tables while keeping room snapshots at version 1. Temporary active-match metadata is not exposed, and daily aggregates survive room deletion. `server/metrics-dashboard.js` supplies opt-in HTTP Basic authentication for `/admin/metrics`, guarded by `METRICS_PASSWORD`, no-store headers and bounded failed-login limits using the existing proxy-aware IP adapter. The dashboard reuses game CSS and the shared EN/JP glossary. `server/metrics-runtime.js` keeps bounded transaction timing buckets only in memory. See [engagement-metrics.md](engagement-metrics.md).
 
-### Unified target responses and information barriers
+### Response order
 
-A targeted `declineCounter` during a claim records `targetResponse: allow`; `challenge` records `targetChallenged`, preventing a later counter. `chooseCounter` can immediately replace a counterable action claim with its counter claim. The counter's deadline is fresh; an expired original claim leaves `counterOffer` untimed. The target menu uses explicit Allow action; third parties use Pass.
-
-`parallelContinuation` limits independent penalties to final automatic effects and unavoidable attack losses. An undecided target, Intrigue concealment and Summon's extra draw wait behind the main loss decision. `responseDecisionId` survives a timeout with no information change, but is refreshed after a loss reveal; stale target clicks cannot cross that information boundary. Claim/challenge IDs remain distinct across counter activation, so an old challenge cannot hit a newer counter. All IDs and continuations commit in the existing snapshot transaction and receipt system.
-
-There is no rule-version migration or pre-update continuation branch. Shared `presentation-flow.presentDecision` waits for prior card jobs before exposing untimed counter/concealment controls. The existing Summon presentation gate now also waits for the loss reveal. Source/version details and local playtest cases are in [unified-target-responses.md](unified-target-responses.md).
+`parallelContinuation` allows settled effects and unavoidable penalties to resolve alongside independent losses. Counters, Gossip, concealment and private draw decisions wait for outstanding dependent losses. `presentation-flow.presentDecision` gates controls while the preceding reveal is visible. The next turn always waits for all outstanding penalties.
 
 ### Presentation sequence
 
@@ -147,7 +145,7 @@ There is no rule-version migration or pre-update continuation branch. Shared `pr
 
 ### Information feedback and reaction events
 
-`intel-effects.events` compares only the viewer’s authorized public/private snapshots. `privateState.intelKnownBy` derives each own card’s investigator IDs from existing server knowledge; it is never included in the public snapshot. `intel-effects.animate/sync` shares lifecycle and completion with the existing presentation coordinator. Public sharing records its publisher as public metadata.
+`intel-effects.events` compares the viewer's authorized snapshots. `privateState.intelKnownBy` records who is viewing the player's cards. Observations follow surviving slots after loss and are invalidated on replacement, closure, elimination or a new private look.
 
 `shared/reactions.js` defines six preset IDs. `player-reactions.js` shares menu/bubble behavior between live rooms and a local tutorial preview. The authenticated `reaction` socket handler supplies identity/expiry and broadcasts within the room; it bypasses game transitions and database writes. `AbuseGuard` enforces one reaction per four seconds per seat plus existing packet/IP limits. Bubbles expire locally, are repositioned on scroll/resize and are cleared on room changes. See [intel and reactions](intel-and-reactions.md).
 

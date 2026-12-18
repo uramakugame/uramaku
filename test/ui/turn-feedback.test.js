@@ -26,11 +26,11 @@ function effects(before,after,choice=null){return feedback.changes(before?.[0],a
  assert.equal(room.pending.kind,'counterOffer');
  const before=view(room,'a');game.chooseCounter(room,'b','swordsman');const after=view(room,'a');
  const copy=feedback.challengeCopy(...after);
- assert.match(copy.summary,/B claims Swordsman and uses Hire Guard against A’s Assassinate/,'Counter summary must identify the counter claimant');
+ assert.match(copy.summary,/B claims Swordsman and uses Retaliate against A’s Assassinate/,'Counter summary must identify the counter claimant');
  assert.equal(copy.risk,'','Challenge prompt does not repeat tutorial coaching');
  assert.deepEqual(effects(before,after).targets,['a']);
  assert.equal(feedback.challengeCopy(...view(room,'c')).risk,'');
- assert.match(feedback.challengeCopy(after[0],after[1],'jp').summary,/護衛を雇う/);
+ assert.match(feedback.challengeCopy(after[0],after[1],'jp').summary,/反撃/);
 }
 {
  const room=fixture();const [state,you]=view(room,'a');
@@ -38,7 +38,7 @@ function effects(before,after,choice=null){return feedback.changes(before?.[0],a
  assert.equal(feedback.unavailableReason(state,you,'summon'),'');
  assert.match(feedback.unavailableReason({...state,turnPlayerId:'b'},you,'earn'),/your turn/);
  assert.match(feedback.unavailableReason({...state,mandatoryPurge:true},you,'tax'),/must use Purge/);
- assert.match(feedback.unavailableReason({...state,riot:true},you,'tax'),/treasury is empty/);
+ assert.equal(feedback.unavailableReason({...state,riot:true},you,'tax'),'');
  const riot={...state,riot:true,pending:{kind:'summon'}};
  assert.equal(feedback.unavailableReason(riot,you,'loot'),require('../../shared/i18n').get('actionDecisionPending','en'));
  assert.equal(feedback.unavailableReason(riot,you,'loot','jp'),require('../../shared/i18n').get('actionDecisionPending','jp'));
@@ -86,7 +86,7 @@ console.log('Explicit counter claims, risk copy, availability, transition cues, 
  global.document={createElement(){const el=node();created.push(el);return el;}};
  try{
   const title=node(),parent=node();parent.insertBefore=function(el){this.children.push(el)};
-  const button={...node(),dataset:{action:'hireBlade',tooltip:'Swordsman\nAction — Hire Blade: Pay 5 coins; Target loses an influence.'},parentNode:parent,querySelector:()=>title};
+  const button={...node(),dataset:{action:'hireBlade',tooltip:'Swordsman\nAction — Contract: Pay 5 coins; Target loses an influence.'},parentNode:parent,querySelector:()=>title};
   const container={querySelectorAll:()=>[button]},room={status:'playing',turnPlayerId:'a',players:[]},you={id:'a',alive:true,coins:2};
   feedback.decorateActions(container,{room,you,lang:'en'});
   assert.equal(button.disabled,true);assert.equal(button.parentNode.tabIndex,0);assert.match(button.parentNode.dataset.unavailableReason,/Requires 5 coins/);assert.equal(title.children[0].textContent,'5 coins');

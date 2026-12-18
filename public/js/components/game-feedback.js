@@ -13,9 +13,10 @@
    if(room.challengeLosses?.length||room.pending?.kind==='lose')return text('actionDecisionPending');
   }
   if(room.turnPlayerId===you.id&&room.mandatoryPurge&&action!=='purge')return text('actionPurgeRequired');
-  if(action==='tax'&&room.riot)return text('actionEmptyTreasury');
-  if(costs[action]&&(you.coins||0)<costs[action])return text('actionNeedCoins',{count:costs[action]});
+  const prices=room.rules?.costs||costs;
+  if(prices[action]&&(you.coins||0)<prices[action])return text('actionNeedCoins',{count:prices[action]});
   const opponents=(room.players||[]).filter(p=>p.alive&&p.id!==you.id);
+  if(action==='curse'&&!opponents.some(p=>p.coins>=5))return text('noCurseTarget');
   if(['loot','extort'].includes(action)&&!opponents.some(p=>p.coins>0))return text('actionNoCoins');
   if(action==='intrigue'&&!(you.intrigueEligibleTargets||[]).length)return text('actionNoUnknownCards');
   return '';
@@ -33,7 +34,7 @@
  }
  function challengeCopy(room,you,lang='en'){
   const q=room.pending||{}, names=id=>(room.players||[]).find(p=>p.id===id)?.name||word('unknownPlayer',lang);
-  const params={player:names(q.claimantId),target:names(q.targetId),role:i18n.role(q.role,lang),action:i18n.action(q.action,lang),counter:i18n.action({lord:'authority',courtesan:'gossip',swordsman:'hireGuard',assassin:'falseTrail',magistrate:'enforce',kingpin:'intimidate'}[q.role],lang)};
+  const params={player:names(q.claimantId),target:names(q.targetId),role:i18n.role(q.role,lang),action:i18n.action(q.action,lang),counter:i18n.action({lord:'authority',courtesan:'gossip',swordsman:'hireGuard',assassin:'falseTrail',magistrate:'enforce',kingpin:'intimidate',abbot:'renounce',shrineMaiden:'purify'}[q.role],lang)};
   const key=q.kind==='counterClaim'?'challengeCounterSummary':q.targetId?'challengeTargetSummary':'challengeActionSummary';
   return {summary:word(key,lang,params),risk:''};
  }
@@ -47,8 +48,10 @@
   if(['claim','counterClaim'].includes(q.kind))required=q.stage==='challenge'&&q.claimantId!==you.id&&!(q.passedBy||[]).includes(you.id);
   if(q.kind==='lose')required=q.loserId===you.id;
   if(q.kind==='counterOffer'||q.kind==='information')required=q.targetId===you.id;
-  if(q.kind==='summon')required=q.claimantId===you.id;
-  return required?[room.code,room.turnNumber,q.kind,q.stage,q.claimantId,q.targetId,q.role,q.challengeDeadline].join(':'):null;
+  if(['summon','deckChoice','inspect','winterSummon','renounce'].includes(q.kind))required=q.claimantId===you.id;
+  if(q.kind==='payment')required=q.targetId===you.id;
+  if(q.kind==='gossip')required=q.choosers.includes(you.id);
+  return required?[room.code,room.turnNumber,q.kind,q.stage,q.decisionId,q.claimantId,q.targetId,q.role,q.challengeDeadline].join(':'):null;
  }
  function newLogEntries(before,after){
   const a=before?.log||[],b=after?.log||[];
@@ -91,17 +94,17 @@
   for(const entry of entries){
    let m,from,to,amount;
    if((m=entry.match(/^(.+?) takes (\d+) coins? from (.+?) through Extort\.$/))){from=unique(m[3]);to=unique(m[1]);amount=Number(m[2]);}
-   else if((m=entry.match(/^(.+?) loots 1 coin from (.+?) during Chaos\.$/))){from=unique(m[2]);to=unique(m[1]);amount=1;}
+   else if((m=entry.match(/^(.+?) loots (\d+) coins? from (.+?) during Chaos\.$/))){from=unique(m[3]);to=unique(m[1]);amount=Number(m[2]);}
    else if((m=entry.match(/^(.+?) pays (\d+) coins? to (.+?) (?:to keep|to conceal|and chooses)/))){from=unique(m[1]);to=unique(m[3]);amount=Number(m[2]);}
-   else if((m=entry.match(/^(.+?) uses Enforce against (.+?)’s Extort\. \2 pays 2 coins to \1\.$/))){from=unique(m[2]);to=unique(m[1]);amount=2;}
+   else if((m=entry.match(/^(.+?) uses Enforce against (.+?)’s Extort\. \2 pays (\d+) coins to \1\.$/))){from=unique(m[2]);to=unique(m[1]);amount=Number(m[3]);}
    if(from&&to&&amount>0)result.transfers.push({from,to,amount});
    // A lesson (or a combined state update) can declare and finish an attack
    // before the viewer sees a pending claim. Use the new public declaration;
    // attack() also deduplicates the normal pending-claim path below.
-   if((m=entry.match(/^(.+?) claims (Assassin|Swordsman) and declares (Assassinate|Hire Blade) against (.+?)\.$/))){
+   if((m=entry.match(/^(.+?) claims (Assassin|Swordsman) and declares (Assassinate|Contract) against (.+?)\.$/))){
     attack({from:unique(m[1]),to:unique(m[4]),action:m[3]==='Assassinate'?'assassinate':'hireBlade'});
    }
-   if((m=entry.match(/^(.+?) uses (Purge|Overthrow) against (.+?)(?: during Chaos \(5 coins\))?\.$/))){const target=unique(m[3]);if(target){result.targets.push(target);attack({from:unique(m[1]),to:target,action:m[2]==='Purge'?'purge':'overthrow'});}}
+   if((m=entry.match(/^(.+?) uses (Purge|Overthrow) against (.+?)(?: during Chaos \([45] coins\))?\.$/))){const target=unique(m[3]);if(target){result.targets.push(target);attack({from:unique(m[1]),to:target,action:m[2]==='Purge'?'purge':'overthrow'});}}
   }
   const q=after.pending,old=before.pending;
   const newClaim=q?.targetId&&['claim','counterClaim'].includes(q.kind)&&(!old||old.kind!==q.kind||old.challengeDeadline!==q.challengeDeadline||old.claimantId!==q.claimantId||old.targetId!==q.targetId||old.action!==q.action||before.turnNumber!==after.turnNumber);
@@ -116,8 +119,8 @@
    else if(you.influences.length===oldYou.influences.length){
     you.influences.forEach((role,index)=>{if(role!==oldYou.influences[index])result.cards.push({id:you.id,type:'replace',slot:slotFor(index)});});
     // A proved role is exchanged even when the replacement has the same role.
-    const proved=old?.claimantId===you.id&&old.role&&entries.some(line=>(line.endsWith(`${uniqueName(after,you.id)} reveals ${i18n.role(old.role,'en')}, discards it, and draws a replacement.`)||line===`${uniqueName(after,you.id)} discards the proved ${i18n.role(old.role,'en')} and draws a replacement.`));
-    const provedIndex=proved?oldYou.influences.indexOf(old.role):-1;
+    const proof=after.cardMoves?.find(move=>move.number>(before.cardMoveNumber||0)&&move.reason==='proof'&&move.playerId===you.id);
+    const provedIndex=proof?.slot??-1;
     if(provedIndex>=0&&!result.cards.some(card=>card.id===you.id&&card.type==='replace'))result.cards.push({id:you.id,type:'replace',slot:slotFor(provedIndex)});
    }
   }
@@ -192,17 +195,17 @@
   for(let index=entries.length-1;index>=0;index--){
    const match=entries[index].match(/^(.+?) receives (\d+) Income \(now (\d+)\)\.$/);
    if(match&&match[1]===incoming.name&&Number(match[3])===incoming.coins){income={amount:Number(match[2]),entry:entries[index]};break;}
-   if(entries[index]===`${incoming.name} receives no Income because the treasury is empty.`){income={amount:0,entry:entries[index]};break;}
+   if(entries[index]===`${incoming.name} receives no Income in Winter.`||entries[index]===`${incoming.name} receives no Income because the treasury is empty.`){income={amount:0,entry:entries[index]};break;}
   }
   if(!income)return [{room:after,you}];
   if(firstIncome)return [{room:{...after,presentationPhase:'income',presentationIncome:income.amount},you}];
   const copy=value=>value?JSON.parse(JSON.stringify(value)):value;
   const actionRoom=copy(after),actionYou=copy(you),incomingPlayer=actionRoom.players.find(p=>p.id===incoming.id);
   incomingPlayer.coins-=income.amount;if(actionYou?.id===incoming.id)actionYou.coins-=income.amount;
-  if(actionRoom.treasuryMode){actionRoom.treasuryCoins+=income.amount;actionRoom.riot=actionRoom.treasuryCoins===0;actionRoom.purgeCost=actionRoom.riot?5:7;}
+  if(actionRoom.treasuryMode){actionRoom.treasuryCoins+=income.amount;actionRoom.riot=actionRoom.treasuryCoins===0;actionRoom.purgeCost=(before.rules?.costs||costs)[actionRoom.riot?'overthrow':'purge'];}
   const index=actionRoom.log.lastIndexOf(income.entry);if(index>=0)actionRoom.log=actionRoom.log.slice(0,index);
-  Object.assign(actionRoom,{turnPlayerId:before.turnPlayerId,nextTurnPlayerId:incoming.id,turnNumber:before.turnNumber,roundNumber:before.roundNumber,status:'playing',winner:null,winType:null,pending:null,mandatoryPurge:false,presentationPhase:'action'});
-  const turnRoom={...actionRoom,turnPlayerId:incoming.id,turnNumber:after.turnNumber,roundNumber:after.roundNumber,presentationPhase:'turn'};
+  Object.assign(actionRoom,{turnPlayerId:before.turnPlayerId,nextTurnPlayerId:incoming.id,turnNumber:before.turnNumber,roundNumber:before.roundNumber,season:before.season,rules:before.rules,status:'playing',winner:null,winType:null,pending:null,mandatoryPurge:false,presentationPhase:'action'});
+  const turnRoom={...actionRoom,season:after.season,rules:after.rules,turnPlayerId:incoming.id,turnNumber:after.turnNumber,roundNumber:after.roundNumber,presentationPhase:'turn'};
   return [{room:actionRoom,you:actionYou},{room:turnRoom,you:actionYou,turn:{from:before.turnPlayerId,to:incoming.id}}, {room:{...after,presentationPhase:'income',presentationIncome:income.amount},you}];
  }
  function present({container,before,after,oldYou,you,replacementChoice=null,lang='en',render,complete,current=()=>true}){
@@ -250,8 +253,9 @@
      button.parentNode.insertBefore(slot,button);slot.appendChild(button);button.setAttribute('aria-label',label);
     }
    }
-   if(costs[action]){
-    const cost=document.createElement('span');cost.className='action-cost';cost.textContent=word('actionCoinCost',lang,{count:costs[action]});
+   const price=(room?.rules?.costs||costs)[action];
+   if(price){
+    const cost=document.createElement('span');cost.className='action-cost';cost.textContent=word('actionCoinCost',lang,{count:price});
     button.querySelector('b')?.appendChild(cost);
    }
   }

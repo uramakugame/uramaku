@@ -21,11 +21,11 @@ for(const [category,group] of Object.entries(i18n.STRINGS)){
   assert(copy.en.length&&copy.jp.length,`${category}.${id} has an empty translation`);
  }
 }
-assert.equal(Object.keys(roles).length,6);
+assert.equal(Object.keys(roles).length,8);
 for(const [id,definition] of Object.entries(roles)){
  assert.equal(definition.name,i18n.role(id,'en'));
  assert.equal(definition.jp,i18n.role(id,'jp'));
- assert(fs.existsSync(path.join(web,'assets/portraits',`${id}.jpg`)),`Missing shared character portrait for ${id}`);
+ assert(fs.existsSync(path.join(web,require('../../public/js/components/role-cards').portrait(id))),`Missing shared character portrait for ${id}`);
  for(const [en,jp] of [[definition.action,definition.actionJp],[definition.counter,definition.counterJp]]){
   if(en==='—')continue;
   const entry=Object.values(i18n.STRINGS.actions).find(c=>c.en===en);
@@ -41,8 +41,8 @@ for(const [id,definition] of Object.entries(roles)){
 }
 assert.equal(roles.swordsman.name,'Swordsman');
 assert.equal(roles.swordsman.jp,'用心棒');
-assert.equal(roles.swordsman.counter,'Hire Guard');
-assert.equal(roles.swordsman.counterJp,'護衛を雇う');
+assert.equal(roles.swordsman.counter,'Retaliate');
+assert.equal(roles.swordsman.counterJp,'反撃');
 assert.equal(i18n.action('overthrow','en'),'Overthrow');
 assert.equal(i18n.action('overthrow','jp'),'下剋上');
 for(const [id,src] of Object.entries(art)){

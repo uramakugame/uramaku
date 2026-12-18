@@ -10,7 +10,7 @@ function returnToLobby(room,requesterId){
  if(!owner)return{ok:false,error:'You are not in this room.'};
  const clean=p=>({id:p.id,name:p.name,coins:0,influences:[],alive:true,ready:false,connected:p.connected===true,commandSequence:p.commandSequence||0});
  const next=game.createGame(room.code,clean(owner));
- for(const key of ['name','visibility','maxPlayers','revealFactions','treasuryMode','treasuryCoinsPerPlayer','challengeTimerEnabled','challengeDurationSeconds'])if(key in room)next[key]=room[key];
+ for(const key of ['name','visibility','maxPlayers','shiki','seasons','cast','handSize','revealFactions','treasuryMode','treasuryCoinsPerPlayer','challengeTimerEnabled','challengeDurationSeconds'])if(key in room)next[key]=room[key];
  next.players=players.map(clean);
  next.spectators=(room.spectators||[]).filter(p=>room.seatTokens.has(p.id)).map(p=>({id:p.id,name:p.name,connected:p.connected===true,commandSequence:p.commandSequence||0}));
  const kept=new Set([...next.players,...next.spectators].map(p=>p.id));

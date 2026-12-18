@@ -17,14 +17,16 @@ function validate(room){
   if(new Set(members.map(p=>p.id)).size!==members.length)throw Error('Duplicate saved seat');
   for(const p of room.players)if(typeof p.id!=='string'||typeof p.name!=='string'||!Number.isInteger(p.coins)||p.coins<0||!Array.isArray(p.influences))throw Error('Invalid saved player');
   for(const field of ['spectators','log','revealedCards','sharedInvestigations'])if(!Array.isArray(room[field]))throw Error('Incomplete room snapshot');
-  for(const role of [...room.deck,...room.discard,...room.players.flatMap(p=>p.influences)])if(!Object.hasOwn(ROLES,role))throw Error('Unknown saved role');
+  if(room.cast!==undefined&&(!Array.isArray(room.cast)||room.cast.some(k=>!Object.hasOwn(ROLES,k))||new Set(room.cast).size!==room.cast.length))throw Error('Invalid saved cast');
+  if(room.handSize!==undefined&&![2,3].includes(room.handSize))throw Error('Invalid saved hand size');
+  for(const role of [...(room.pending?.drawnRoles||[]),...room.deck,...room.discard,...room.players.flatMap(p=>p.influences)])if(!Object.hasOwn(ROLES,role))throw Error('Unknown saved role');
   if(!Number.isInteger(room.turn)||!Number.isInteger(room.turnNumber)||!room.log.every(line=>typeof line==='string'))throw Error('Invalid saved turn');
   if(room.treasuryCoinsPerPlayer!==undefined&&![5,6,7].includes(room.treasuryCoinsPerPlayer))throw Error('Invalid saved Treasury coin supply');
   if(room.challengeLosses!==undefined&&(!Array.isArray(room.challengeLosses)||room.challengeLosses.some(q=>q.kind!=='lose'||q.parallel!==true||!room.players.some(p=>p.id===q.loserId&&p.alive)||!Number.isInteger(q.lossCount)||q.lossCount<1)))throw Error('Invalid saved challenge penalties');
   if(room.pending?.responseDecisionId!==undefined&&(typeof room.pending.responseDecisionId!=='string'||!room.pending.responseDecisionId.length||room.pending.responseDecisionId.length>128))throw Error('Invalid saved target response ID');
   if(room.pending?.targetResponse!==undefined&&!['undecided','allow'].includes(room.pending.targetResponse))throw Error('Invalid saved target response');
   if(room.pending?.targetChallenged!==undefined&&typeof room.pending.targetChallenged!=='boolean')throw Error('Invalid saved target challenge');
-  if(room.pending&&(!['claim','counterClaim','counterOffer','lose','information','informationShare','summon'].includes(room.pending.kind)))throw Error('Invalid pending decision');
+  if(room.pending&&(!['claim','counterClaim','counterOffer','lose','information','informationShare','summon','deckChoice','winterSummon','renounce','gossip','payment','inspect'].includes(room.pending.kind)))throw Error('Invalid pending decision');
 }
 class RoomStore{
   constructor(filename,{beforeCommit,onTransaction}={}){

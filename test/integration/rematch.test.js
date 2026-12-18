@@ -23,7 +23,9 @@ for(const treasury of [false,true])for(const factions of [false,true]){
   for(const field of ['deck','discard','revealedCards','sharedInvestigations','challengeLosses','cardMoves','stateTransitions'])assert.deepEqual(r[field],[]);
   assert.equal(r.pending,null);assert.equal(r.winner,null);assert.equal(r.turnNumber,0);assert.equal(r.roundNumber,0);assert.equal(r.players.find(p=>p.id==='host').commandSequence,1);
   const after=encode(r);assert(host.send('rematch',packet).duplicate);assert.equal(encode(r),after);assert(host.send('ready',{ready:true,expectedMatch:1}).error);assert.equal(encode(r),after);assert(host.send('startGame').error);
-  for(const c of [host,a,b])assert(c.send('ready',{ready:true,expectedMatch:2}).ok);assert(host.send('startGame',{expectedMatch:2}).ok);assert.equal(r.status,'playing');assert.equal(r.matchNumber,2);assert.equal(r.turnNumber,1);assert.equal(r.roundNumber,1);assert.equal(r.deck.length,12);assert(r.players.every(p=>p.influences.length===2));assert(game.treasuryInvariant(r));
+  for(const c of [host,a,b])assert(c.send('ready',{ready:true,expectedMatch:2}).ok);assert(host.send('startGame',{expectedMatch:2}).ok);assert.equal(r.status,'playing');assert.equal(r.matchNumber,2);
+  while(r.pending?.purpose==='draft')assert(({host,a,b})[r.pending.claimantId].send('chooseDeck',{faction:r.pending.options[0]}).ok);
+  assert.equal(r.turnNumber,1);assert.equal(r.roundNumber,1);assert.equal(r.deck.length,12);assert(r.players.every(p=>p.influences.length===2));assert(game.treasuryInvariant(r));
   const second=encode(r);assert(host.send('rematch',packet).duplicate);assert.equal(encode(r),second);assert(host.send('action',{action:'earn',expectedMatch:1,expectedTurn:1}).error);assert.equal(encode(r),second);
   const totals=engagement.report(h.store.db,0).totals;assert.equal(totals.roomsCreated,1);assert.equal(totals.playerSeatJoins,4);assert.equal(totals.started,2);assert.equal(totals.completed,1);assert.equal(totals.playerParticipations,7);
   // An explicit owner departure during play is resolved when the match ends.
@@ -48,6 +50,12 @@ async function live(){
   await ack(host,'setRoomDetails',{name:'Rematch room',visibility:'private'});await ack(host,'setTreasuryMode',{enabled:true,coinsPerPlayer:7});await ack(host,'setRevealFactions',{enabled:true});await ack(guest,'ready',{ready:true});assert((await ack(host,'startGame')).ok);assert((await ack(guest,'leaveRoom')).ok);await until(()=>host.state?.room.status==='finished','first result');
   const command={commandId:'rematch-live-once',commandSequence:1,expectedRoom:code,expectedMatch:1};assert((await ack(host,'rematch',command)).ok);await until(()=>host.state?.room.status==='lobby'&&viewer.state?.room.matchNumber===2,'same-room lobby broadcast');assert.equal(host.state.room.players.length,1);assert.equal(host.state.room.name,'Rematch room');assert.equal(viewer.state.you,null);assert.deepEqual(host.state.you.influences,[]);
   const newcomer=await server.connect(),newSeat=await ack(newcomer,'joinRoom',{code,nickname:'Next guest'});await ack(host,'ready',{ready:true});await ack(newcomer,'ready',{ready:true});assert((await ack(host,'startGame',{expectedMatch:2})).ok);await until(()=>host.state?.room.status==='playing'&&newcomer.state?.room.status==='playing','second deal');
+  for(let pick=0;pick<4;pick++){
+    const q=host.state.room.pending;
+    const c=host.state.you.id===q.claimantId?host:newcomer;
+    assert((await ack(c,'chooseDeck',{faction:q.options[0]})).ok);
+    await until(()=>host.state.room.drawPile.count===17-pick&&newcomer.state.room.drawPile.count===17-pick,'clockwise draft');
+  }
   const hand=[...host.state.you.influences],id=host.state.you.id;assert.equal(host.state.room.roundNumber,1);assert.equal(host.state.room.turnNumber,1);assert.equal(host.state.room.totalCoins,14);assert.equal(host.state.room.drawPile.count,14);assert(host.state.room.players.every(p=>!('influences' in p)));
   await server.stop('SIGKILL');server=await launch(filename);const resumed=await server.connect(),peer=await server.connect(),spectator=await server.connect();
   assert((await ack(resumed,'resumeSession',{code,token:made.resumeToken})).ok);assert((await ack(peer,'resumeSession',{code,token:newSeat.resumeToken})).ok);assert((await ack(spectator,'resumeSession',{code,token:watched.resumeToken})).ok);await until(()=>resumed.state?.room.matchNumber===2&&spectator.state?.room.status==='playing','second-match restart recovery');

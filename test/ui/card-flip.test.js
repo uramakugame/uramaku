@@ -28,17 +28,18 @@ const pass=(room,claimant)=>{for(const p of room.players)if(p.alive&&p.id!==clai
  assert.deepEqual(effects(before,after).flips,[{id:'b',kind:'reveal',slot:0,faction:'underworld'},{id:'b',kind:'reveal',slot:1,faction:'underworld'}]);
  assert.deepEqual(effects(observer,view(room,'c')).flips,[],'Private Intrigue flips only for its investigator');
  const ownerBefore=view(room,'b');assert.deepEqual(effects(ownerBefore,view(room,'b')).flips,[]);
- const spectatorBefore=view(room,'spectator');assert(game.sharePrivateIntel(room,'a','b',1).ok);
- assert.deepEqual(effects(spectatorBefore,view(room,'spectator')).flips,[{id:'b',kind:'reveal',slot:1,faction:'underworld'}]);
+ const spectatorBefore=view(room,'spectator');assert(!game.sharePrivateIntel(room,'a','b',1).ok);
+ assert.deepEqual(effects(spectatorBefore,view(room,'spectator')).flips,[]);
  assert.deepEqual(effects(after,view(room)).flips,[],'Sharing known information publicly is not a second reveal for the investigator');
 }
 {
  const room=fixture();room.players[1].influences=['courtesan','swordsman'];assert(game.performAction(room,'a','intrigue','b').ok);pass(room,'a');assert(game.chooseCounter(room,'b','courtesan').ok);
  const before=view(room),ownerBefore=view(room,'b');assert(game.challenge(room,'a').ok);
- assert.deepEqual(effects(before,view(room)).flips,[{id:'b',kind:'reveal',slot:1,faction:null}],'Gossip reveals the unchanged card immediately, keeping the new Courtesan replacement hidden');
+ assert.deepEqual(effects(before,view(room)).flips,[],'Proof is not itself a Gossip reveal');
  assert.deepEqual(effects(ownerBefore,view(room,'b')).flips.filter(f=>f.id==='b'),[{id:'b',kind:'replace',slot:0,fromRole:'courtesan'}],'The proof replacement is initially visible only to its owner');
  const pending=view(room),ownerPending=view(room,'b'),observerPending=view(room,'c');assert(game.loseInfluence(room,'a',1).ok);
  assert.deepEqual(effects(pending,view(room)).flips,[],'Settling the challenge loss never reveals the proof replacement');
+ assert(game.chooseCard(room,'b',1).ok);
  assert.deepEqual(view(room,'b')[1].privateInvestigations.a,{0:'courtesan'},'The defender learns only the surviving attacker influence');
  assert(!effects(ownerPending,view(room,'b')).flips.some(f=>f.id==='a'&&f.kind==='reveal'&&f.slot===1),'A removed influence slot must not animate as a held card');
  assert(!effects(observerPending,view(room,'c')).flips.some(f=>f.id==='b'&&f.kind==='reveal'),'The third player sees no private Gossip reveal');

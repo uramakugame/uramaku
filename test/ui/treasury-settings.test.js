@@ -9,6 +9,6 @@ for(const lang of ['en','jp'])for(const supply of [5,6,7])for(const owner of [fa
  if(owner){vm.runInContext(app.split('\n').find(line=>line.includes("getElementById('treasuryCoinsPerPlayer')?.addEventListener")),ctx);select.listeners.change[0]({target:{value:'7'}});assert.deepEqual(JSON.parse(JSON.stringify(sent)),[['setTreasuryMode',{coinsPerPlayer:7}]]);}
  state.treasuryMode=false;assert.equal(ctx.treasurySettingsMarkup(owner),'');
  assert(i18n.get('challengeDurationHint',lang).includes(lang==='jp'?'10〜60':'10–60'));assert.equal(i18n.translate('Treasury coin supply must be 5, 6 or 7 coins per player.',lang),i18n.get('treasurySupplyInvalid',lang));
- assert(i18n.get('treasuryModeHtml',lang).includes(lang==='jp'?'初期値6':'default 6'));
+ assert(i18n.get('treasuryModeHtml',lang).includes(lang==='jp'?'初期値5':'default 5'));
 }
 console.log('Bilingual Treasury selector: exact options, saved selection, owner-only disabled state, numeric socket command, hidden when off, matching 10–60s guide copy passed.');

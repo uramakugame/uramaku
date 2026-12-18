@@ -50,6 +50,7 @@ for (const directory of ['server', 'shared', 'scripts', 'public/js']) {
 }
 
 const expected = {
+  shrineMaiden: ['divinate','purify'],abbot:['curse','renounce'],
   lord: ['tax', 'authority'],
   courtesan: ['intrigue', 'gossip'],
   swordsman: ['hireBlade', 'hireGuard'],
@@ -62,7 +63,7 @@ for (const [roleId, [actionId, counterId]] of Object.entries(expected)) {
   assert.equal(roles[roleId].id, roleId);
   assert.equal(roles[roleId].actionId, actionId);
   assert.equal(roles[roleId].counterId, counterId);
-  assert.equal(artwork[actionId], `/assets/portraits/${roleId}.jpg`);
+  assert.equal(artwork[actionId], require('../../public/js/components/role-cards').portrait(roleId));
 }
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 assert.equal(packageJson.main, 'server/index.js');

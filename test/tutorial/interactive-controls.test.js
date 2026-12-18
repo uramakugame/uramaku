@@ -18,7 +18,7 @@ for(const lang of ['en','jp']){
    }
    case 'loss':h.click(`[data-lose="${expected.cardIndex}"]`);break;
    case 'challenge':h.click('[data-challenge]');break;
-   case 'share':h.click(`[data-share-private-target="${expected.targetId}"][data-share-private-slot="${expected.slot}"]`);break;
+   case 'choose':h.click(`[data-choose-card="${expected.cardIndex}"]`);break;
    case 'pass':h.click('[data-pass]');break;
    case 'counter':h.click(`[data-counter="${expected.counter}"]`);break;
    case 'decline':h.click('[data-decline]');break;

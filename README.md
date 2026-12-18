@@ -1,6 +1,8 @@
 # URAMAKU
 
-Multiplayer hidden-role card game with English and Japanese localization, a guided tutorial, optional visible factions, and Riot Mode.
+Uramaku is a multiplayer hidden-role card game with English and Japanese support, a guided Classic tutorial, Faction, Riot and the optional Shiki expansion.
+
+Start with the [physical-to-online comparison](docs/tabletop-parity.md), [current rules](docs/game-rules.md) and [playtest checklist](docs/playtest.md).
 
 ## Run locally
 
@@ -11,7 +13,7 @@ npm ci
 npm start
 ```
 
-Open http://localhost:3000. Create a room, browse public lobbies, or join a four-character code from another browser or tab. Mark every player ready, then start the match. The host can change faction, Riot Mode, room capacity and challenge-timer settings in the lobby. Treasury’s fixed supply can be 5, 6 or 7 coins per starting player (default 6), including each player’s initial 1 coin. The timer starts at 15 seconds and can be set to 10–60 seconds or disabled.
+Open http://localhost:3000. Create a room, browse public lobbies, or join a four-character code from another browser or tab. Mark every player ready, then start the match. The host sets capacity, Faction, Riot, Shiki and the challenge timer. Base Riot defaults to 5 coins per player including each starting coin. Shiki adds Shrine Maiden and Abbot, starts each player with 2 coins and 3 cards, and sets Riot supply to 7 per player. The host can change the cast, choose 2 cards or turn off Seasons. The timer starts at 15 seconds and can be set to 10–60 seconds or disabled.
 
 The server now saves rooms and reconnect credentials in SQLite at `data/uramaku.sqlite` by default. Restarting it restores the saved hands, deck, turn and pending decision. Keep the `data/` directory when updating the application. A browser tab's private token restores its original seat; language and sound preferences stay in browser storage. Recovery after closing the tab is not guaranteed. No database installation is needed with Node 26.
 
@@ -26,7 +28,7 @@ After replacing an older installation, restart the server and reload the browser
 | `public/js/` | Browser game, tutorial and audio code |
 | `public/js/components/` | Shared action/decision panels, influence cards, card dealing/exchanges, flips, tooltips and feedback |
 | `public/js/config/` | Action artwork catalog used by both pages |
-| `public/css/source/` | Ten ordered CSS source modules |
+| `public/css/source/` | Twelve ordered CSS source modules |
 | `public/css/` | Generated game stylesheet and tutorial-specific styles |
 | `public/assets/` | Role portraits, three approved card backs, interface icons, logo and lobby banner |
 | `test/` | Tests grouped by gameplay, economy, integration, localization, tutorial, UI and assets |
@@ -69,7 +71,7 @@ npm run test:economy-stress
 npm run test:load
 ```
 
-`npm test` discovers every regular test file in the grouped test directories and checks the generated stylesheet. The separate economy stress test runs 280 randomized matches. Focused commands include `test:gameplay`, `test:integration`, `test:ui`, `test:tutorial`, `test:localization`, `test:assets`, and `test:economy`.
+`npm test` discovers every regular test file in the grouped test directories and checks the generated stylesheet. The separate stress test runs 960 seeded matches. Set `SEED` to repeat a different sequence. Focused commands include `test:gameplay`, `test:integration`, `test:ui`, `test:tutorial`, `test:localization`, `test:assets`, and `test:economy`.
 
 `test:load` starts an isolated local server and real Socket.IO clients for 25/50/100/200 four-player rooms, with SQLite on disk and normal request limits. It takes several minutes and saves aggregate results in `load-results/`; it never targets a public server. See [load measurements](docs/load-test-report.md) for the method and limits.
 
@@ -81,9 +83,7 @@ Home now has a compact wordmark, Public beta badge, visible AI artwork disclosur
 
 This build includes Stage A correctness fixes, Stage B durable game state/reconnection, Stage C public room discovery, and Stage D disconnected-player controls, cleanup and abuse limits. Rooms start Private. The owner can name a lobby and change its visibility; public lobbies with available seats appear under **Browse rooms** on Home. Private invitation codes and spectator entry still work. The lobby language toggle sits beside Leave room, and Riot rules have their own guide tab.
 
-Earlier updates added the approved tutorial, reveal-before-discard sequencing, Extort payment after a final-influence failed challenge, and card sequencing. The current update adds independent failed-challenge penalties, immediate Enforce settlement, exchange-before-replacement Gossip and private Summon decisions on the board. The tutorial/deck follow-up merges the two replacement lesson pairs, aligns EN/JP wording with the displayed state, and puts the private flip on top of the deck with choices in Current Turn. See [tutorial and deck polish](docs/tutorial-deck-polish.md), [challenge timing and board Summon](docs/challenge-timing-and-board-summon.md) and the earlier [tutorial and card sequencing](docs/tutorial-and-card-sequencing.md).
-
-Keep `data/` for ordinary persistence and metrics. Use a fresh room to test rule-changing releases: there is no version-specific recovery or migration for an in-progress match. New rooms default to a 15-second challenge timer and a Treasury supply of 6 coins per player.
+Use fresh rooms after rule changes. Keep `data/` for ordinary persistence and metrics. There is no migration for an in-progress game from another rules version. Updates within a match use durable decision IDs and private, seat-specific snapshots.
 
 After a match, the owner can choose **Play again** in the result dialog or on the completed board. Everyone returns to the same lobby with the same code, settings and valid seats, including spectators. Every player marks ready again before a fresh deal; old hands and private information are cleared. Players who left or were kicked are not restored.
 
@@ -111,16 +111,16 @@ Stage E adds a Dockerfile, persistent-volume/origin checks, local load measureme
 
 Room creation, match starts/completions, four mode combinations and player participation are recorded as daily aggregates in SQLite. The optional password-protected EN/JP dashboard lives at `/admin/metrics`; set `METRICS_PASSWORD` in the Railway service to enable it. See [engagement-metrics](docs/engagement-metrics.md) for setup, exact definitions, privacy, migration and timing diagnostics.
 
-## Unified response update — local test build
+## Challenges and counters
 
-Targets of Intrigue, Assassinate and Extort can immediately challenge, allow, or counter. A target challenge forfeits their counter; a counter closes the original window and starts its own. Counter selection after expiry is untimed. Challenge-loss reveals precede new counter/concealment decisions and the extra Summon draw. The shared bilingual tutorial now has 43 lessons. See [the change and test guide](docs/unified-target-responses.md) and [LOCAL-TESTING.md](LOCAL-TESTING.md). Existing mid-action snapshots retain their old flow until the next action. This folder has not been deployed.
+Claims resolve before a target may counter. A player who challenges the original action gives up their counter. Each subsequent counter claim has a separate challenge window. Proof replacement, losses and private selections use separate steps. See [game decisions](docs/architecture.md#decisions-and-timers).
 
 ## Turn presentation and wealth targets
 
-Riot wealth victory is **10 / 12 / 14 coins for 2 / 3 / 4+ starting players**. The shared presentation queue shows action effects first, a 520 ms turn-border handoff second, and the next player’s Income last. Action controls become available as Income starts; its animation is nonblocking; reactions and leaving remain usable. See [turn presentation](docs/action-turn-presentation.md).
+Riot wealth victory is **10 / 12 / 14 coins** for 2 / 3 / 4+ starting players, or **12 / 14 / 16** with Shiki. The shared presentation queue shows action effects first, a 520 ms turn-border handoff second, and the next player’s Income last. Action controls become available as Income starts; its animation is nonblocking; reactions and leaving remain usable. See [turn presentation](docs/action-turn-presentation.md).
 
 ## Information feedback and reactions
 
-Private knowledge uses an eye/glow effect after its authorized reveal; making a card public uses a broadcast/ripple effect and an owner notice. React offers six short bilingual preset bubbles, with a four-second cooldown and no gameplay/SQLite changes. Both features share components with the tutorial. See [intel and reactions](docs/intel-and-reactions.md).
+A private look can be turned face down. Players can talk about information, but cannot share an authenticated reveal. React offers six short bilingual preset bubbles, with a four-second cooldown and no gameplay/SQLite changes. Both features share components with the tutorial. See [intel and reactions](docs/intel-and-reactions.md).
 
 The latest build caps matches at six players, with an owner-selected 2–6 lobby capacity (default 6). Six player cards share the existing board footprint with in-board match information and draw/discard piles. Free-form chat is disabled. Owner Kick buttons appear directly beside offline players and require confirmation; connected players cannot be kicked. The match has no public-beta footer. Riot Mode replaces the former mode name, with quiet Order/Chaos state cues and distinct Loot/Overthrow icons. See [local changes and playtest](docs/six-player-table-and-riot.md).

@@ -5,12 +5,12 @@ function fixture(){const r=game.createGame('DECK',person('a'));Object.assign(r,{
 const pile=r=>game.publicState(r).drawPile;
 const faction=role=>['lord','swordsman','magistrate'].includes(role)?'order':'underworld';
 for(let seats=2;seats<=6;seats++)for(const visible of [false,true]){
- const r=game.createGame('START',person('0',[]));r.players=Array.from({length:seats},(_,i)=>person(String(i),[]));r.revealFactions=visible;game.startGame(r);
- assert.equal(pile(r).count,18-seats*2);assert.equal(pile(r).topFaction,visible?faction(r.deck.at(-1)):null);assert.equal(pile(r).reshufflePending,false);
+ const r=game.createGame('START',person('0',[]));r.players=Array.from({length:seats},(_,i)=>person(String(i),[]));r.revealFactions=visible;game.startGame(r);while(r.pending?.purpose==="draft")assert(game.chooseDeck(r,r.pending.claimantId,r.pending.options[0]).ok);
+ assert.equal(pile(r).count,18-seats*2);assert.equal(pile(r).topFaction,null);assert.equal(pile(r).reshufflePending,false);
  assert.deepEqual(Object.keys(pile(r)).sort(),['count','reshufflePending','topFaction'],'Only count and public back metadata cross the wire');
 }
 for(const role of ['lord','swordsman','magistrate','courtesan','kingpin','assassin']){
- const r=fixture();r.deck=['lord',role];const before=JSON.stringify(r);assert.equal(pile(r).topFaction,faction(role));assert.equal(JSON.stringify(r),before,'Inspecting the deck never draws or shuffles');r.revealFactions=false;assert.deepEqual(pile(r),{count:2,topFaction:null,reshufflePending:false});
+ const r=fixture();r.deck=['lord',role];const before=JSON.stringify(r);assert.equal(pile(r).topFaction,null);assert.equal(JSON.stringify(r),before,'Inspecting the deck never draws or shuffles');r.revealFactions=false;assert.deepEqual(pile(r),{count:2,topFaction:null,reshufflePending:false});
 }
 // Both public piles expose backs only; reading or reconnecting does not draw.
 for(const role of ['lord','swordsman','magistrate','courtesan','kingpin','assassin'])for(const visible of [false,true]){
@@ -20,7 +20,7 @@ for(const role of ['lord','swordsman','magistrate','courtesan','kingpin','assass
  r.discard=[];assert.deepEqual(game.publicState(r).discardPile,{count:0,topFaction:null});
 }
 for(const choice of ['replace','discard']){
- const r=fixture();assert(game.performAction(r,'a','summon').ok);assert.equal(pile(r).count,3,'Claiming Summon does not draw during the challenge');const declared=game.publicState(r),oldYou=game.privateState(r,'a');assert(game.passChallenge(r,'b').ok);const drawn=feedback.changes(declared,game.publicState(r),oldYou,game.privateState(r,'a')).motions.find(m=>m.kind==='draw');assert.equal(drawn.faction,'underworld','The moving preview keeps the drawn card’s back, while the deck shows the next faction');assert.deepEqual(pile(r),{count:2,topFaction:'order',reshufflePending:false});
+ const r=fixture();assert(game.performAction(r,'a','summon').ok);assert.equal(pile(r).count,3,'Claiming Summon does not draw during the challenge');const declared=game.publicState(r),oldYou=game.privateState(r,'a');assert(game.passChallenge(r,'b').ok);assert(game.chooseDeck(r,'a','underworld').ok);const drawn=feedback.changes(declared,game.publicState(r),oldYou,game.privateState(r,'a')).motions.find(m=>m.kind==='draw');assert.equal(drawn.faction,'underworld','The moving preview keeps the drawn card’s back, while the deck shows the next faction');assert.deepEqual(pile(r),{count:2,topFaction:null,reshufflePending:false});
  assert.equal(game.privateState(r,'a').summonDrawnRole,'assassin');assert.equal(game.privateState(r,'b').summonDrawnRole,null);assert(!Object.hasOwn(game.publicState(r).pending,'drawnRole'));assert(!Object.values(pile(r)).includes('assassin'),'The next back must never disclose the previous private draw');
  const preview=game.publicState(r),ownerBefore=game.privateState(r,'a'),observerBefore=game.privateState(r,'b');
  assert(game.chooseSummon(r,'a',choice,choice==='replace'?1:undefined).ok);assert.equal(pile(r).count,2,'Choosing a Summon result does not count the preview or reusable discard as draw-pile cards');assert.equal(r.discard.length,1);
@@ -30,10 +30,10 @@ for(const choice of ['replace','discard']){
  else{assert.equal(owner.motions[0].faction,'underworld');assert.equal(observer.pileDiscard,true);assert.equal(observer.pileDiscardFaction,'underworld');assert.deepEqual(observer.motions,[],'An observer sees only the discarded back, never the rejected role');}
 }
 {
- const r=fixture();r.deck=['courtesan','swordsman','assassin'];assert(game.performAction(r,'a','summon').ok);assert(game.challenge(r,'b').ok);assert.equal(pile(r).count,2,'Only proof replacement happens before the penalty choice');assert.equal(pile(r).topFaction,'order');assert.equal(game.privateState(r,'a').summonDrawnRole,null);assert(game.loseInfluence(r,'b',0).ok);assert.equal(pile(r).count,1,'Resolving Summon then draws its separate preview');assert.equal(pile(r).topFaction,'underworld');assert.equal(game.privateState(r,'a').summonDrawnRole,'swordsman');
+ const r=fixture();r.deck=['courtesan','swordsman','assassin'];assert(game.performAction(r,'a','summon').ok);assert(game.challenge(r,'b').ok);assert(game.chooseDeck(r,'a','underworld').ok);assert.equal(pile(r).count,2,'Only proof replacement happens before the penalty choice');assert.equal(pile(r).topFaction,null);assert.equal(game.privateState(r,'a').summonDrawnRole,null);assert(game.loseInfluence(r,'b',0).ok);assert(game.chooseDeck(r,'a','order').ok);assert.equal(pile(r).count,1,'Resolving Summon then draws its separate preview');assert.equal(pile(r).topFaction,null);assert.equal(game.privateState(r,'a').summonDrawnRole,'swordsman');
 }
 {
- const r=fixture();r.deck=[];r.discard=['lord','courtesan'];const original=JSON.stringify(r);assert.deepEqual(pile(r),{count:0,topFaction:null,reshufflePending:true});assert.equal(JSON.stringify(r),original,'An empty-pile preview must not decide the shuffle early');assert(game.performAction(r,'a','summon').ok);assert(game.passChallenge(r,'b').ok);assert.equal(pile(r).count,1);assert.equal(pile(r).topFaction,faction(r.deck.at(-1)));assert.equal(pile(r).reshufflePending,false);assert.equal(r.discard.length,0);
+ const r=fixture();r.deck=[];r.discard=['lord','courtesan'];const original=JSON.stringify(r);assert.deepEqual(pile(r),{count:0,topFaction:null,reshufflePending:true});assert.equal(JSON.stringify(r),original,'An empty-pile preview must not decide the shuffle early');assert(game.performAction(r,'a','summon').ok);assert(game.passChallenge(r,'b').ok);assert(game.chooseDeck(r,'a','order').ok);assert.equal(pile(r).count,1);assert.equal(pile(r).topFaction,null);assert.equal(pile(r).reshufflePending,false);assert.equal(r.discard.length,0);
 }
 {
  const r=fixture();r.deck=[];assert.deepEqual(pile(r),{count:0,topFaction:null,reshufflePending:false});assert(game.performAction(r,'a','summon').ok);assert(game.passChallenge(r,'b').ok);assert.equal(r.pending,null);assert.equal(pile(r).count,0,'A fully exhausted deck invents no cards');

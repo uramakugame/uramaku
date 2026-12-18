@@ -1,5 +1,7 @@
 # Interface flow
 
+> Historical implementation notes. For the current rules and controls, use the [tabletop comparison](tabletop-parity.md) and [decision reference](architecture.md#decisions-and-timers). The previous combined challenge and counter window has been retired.
+
 The welcome screen offers Create room, Join room and the guided tutorial. The lobby lets the owner change match settings, manage guests and start after all players are ready.
 
 The game uses the shared Actions sidebar, Current Turn area, player board and log. Target selection highlights eligible player cards. Influence selection highlights the player's actual role cards. Action and counter challenge prompts show a countdown synchronized with the server deadline when the host enables the timer. The default is fifteen seconds, editable from 10–60 seconds in the lobby. Turning the timer off waits for everyone to challenge or pass.

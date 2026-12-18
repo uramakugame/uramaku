@@ -4,7 +4,7 @@ const h=harness({RATE_PACKETS_PER_SEC:'1000',RATE_IP_PACKETS_PER_SEC:'2000'});
 try{
  const clients=['a','b','c'].map(id=>h.client(id)),created=clients[0].send('createRoom',{nickname:'A'}),code=created.code;
  for(let n=1;n<clients.length;n++){clients[n].send('joinRoom',{code,nickname:clients[n].id.toUpperCase()});clients[n].send('ready',{ready:true});}
- clients[0].send('setTreasuryMode',{enabled:true});clients[0].send('setChallengeTimer',{enabled:false});clients[0].send('startGame');
+ clients[0].send('setTreasuryMode',{enabled:true,coinsPerPlayer:6});clients[0].send('setChallengeTimer',{enabled:false});clients[0].send('startGame');
  const room=h.rooms.get(code);room.treasuryCoins=0;room.players.forEach(p=>{p.coins=6;p.influences=['kingpin','magistrate'];});
  const current=()=>room.players.filter(p=>p.alive)[room.turn].id,actor=clients.find(p=>p.id===current()),other=clients.find(p=>p.id!==actor.id),target=room.players.find(p=>p.id!==actor.id);
  let before=JSON.stringify(room);assert(other.send('action',{action:'loot',targetId:actor.id}).error);assert.equal(JSON.stringify(room),before,'Forged off-turn Loot is rejected before any save, transfer or revision');

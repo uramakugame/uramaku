@@ -71,14 +71,14 @@ async function main(){
   const scripts=[
    [['b','passChallenge'],['c','passChallenge'],['d','passChallenge']],
    [['b','declineCounter']],
-   [['a','passChallenge'],['c','passChallenge'],['d','passChallenge']],
+   [['a','passChallenge'],['c','passChallenge'],['d','passChallenge'],['a','choosePayment',{pay:true}]],
    [['a','passChallenge'],['c','passChallenge'],['d','passChallenge'],['a','loseInfluence',{cardIndex:0}]],
    [['c','loseInfluence',{cardIndex:0}]],
    [['b','counter',{counter:'revealAll'}]],
    [['b','intrigueReveal',{cardIndex:0}]],
    [['a','summonChoice',{choice:'discard'}]],
    [['a','summonChoice',{choice:'replace',cardIndex:1}]],
-   [['c','loseInfluence',{cardIndex:0}]],
+   [['c','loseInfluence',{cardIndex:0}],['a','chooseCard',{cardIndex:0}],['b','chooseCard',{cardIndex:1}]],
    [['c','loseInfluence',{cardIndex:0}]],
    [['a','intrigueSharing',{share:false}]]
   ];
@@ -91,6 +91,8 @@ async function main(){
     let result;
     if(event==='passChallenge')result=g.passChallenge(comparison,code+'-'+id);
     if(event==='loseInfluence')result=g.loseInfluence(comparison,code+'-'+id,data.cardIndex);
+    if(event==='choosePayment')result=g.choosePayment(comparison,code+'-'+id,data.pay);
+    if(event==='chooseCard')result=g.chooseCard(comparison,code+'-'+id,data.cardIndex);
     if(event==='counter')result=g.chooseCounter(comparison,code+'-'+id,data.counter);
     if(event==='intrigueReveal')result=g.revealIntrigue(comparison,code+'-'+id,data.cardIndex);
     if(event==='summonChoice')result=g.chooseSummon(comparison,code+'-'+id,data.choice,data.cardIndex);

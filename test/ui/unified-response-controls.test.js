@@ -5,21 +5,20 @@ async function main(){
  for(const lang of ['en','jp'])for(const [action,role,counters] of [['intrigue','courtesan',['lord','courtesan']],['assassinate','assassin',['swordsman','assassin']],['extort','kingpin',['kingpin','magistrate']]]){
   const a=seat('a',[role,'lord']),b=seat('b',['lord','magistrate']),c=seat('c',['kingpin','assassin']),r=g.createGame('UI',a);Object.assign(r,{status:'playing',players:[a,b,c],challengeTimerEnabled:false,deck:['courtesan']});assert(g.performAction(r,'a',action,'b').ok);
   const view=g.publicState(r),target=panels.challenge({room:view,you:g.privateState(r,'b'),lang}),other=panels.challenge({room:view,you:g.privateState(r,'c'),lang});
-  assert(target.includes('data-challenge'));assert(target.includes('data-decline'));assert(!target.includes('data-pass'));for(const counter of counters)assert(target.includes(`data-counter="${counter}"`));assert(!target.includes('cannot counter afterward'));assert(!target.includes('後からカウンター'));assert(!target.includes('undefined'));
+  assert(target.includes('data-challenge'));assert(!target.includes('data-decline'));assert(target.includes('data-pass'));assert(!target.includes('data-counter'));
   assert(target.includes(i18n.get('challengeChoice',lang)));assert.equal(i18n.get('challengeChoice','en'),'Challenge claim');
-  for(const counter of counters){
-   const role=view.roles[counter],label=i18n.get('claimCounter',lang,{role:i18n.role(counter,lang),counter:lang==='jp'?role.counterJp:role.counter});assert(target.includes(label));
-   const tag=target.match(new RegExp('<button[^>]+data-counter="'+counter+'"[^>]*>'))[0];assert.equal(tag.includes(' held'),b.influences.includes(counter),'Only the viewer’s held counter receives a gold border');assert(target.indexOf('data-decline')>target.indexOf('data-counter="'+counter+'"'),'Allow action is last');
-  }
+  assert(g.passChallenge(r,'b').ok);assert(g.passChallenge(r,'c').ok);
+  assert.equal(r.pending.kind,'counterOffer');
+  assert.deepEqual(r.pending.options,counters);
   // An untimed post-window offer uses identical names, private held hints and order.
-  const offered=panels.counter({room:{...view,pending:{kind:'counterOffer',options:counters}},you:g.privateState(r,'b'),lang});
+  const offered=panels.counter({room:g.publicState(r),you:g.privateState(r,'b'),lang});
   for(const counter of counters){const tag=offered.match(new RegExp('<button[^>]+data-counter="'+counter+'"[^>]*>'))[0];assert.equal(tag.includes(' held'),b.influences.includes(counter));assert(offered.indexOf('data-decline')>offered.indexOf('data-counter="'+counter+'"'));}
   assert(!panels.counter({room:{...view,pending:{options:counters}},you:{influences:[]},lang}).includes('counter-choice held'),'Other players’ held roles never affect the hint');
   assert(other.includes('data-pass'));assert(!other.includes('data-counter='));assert(!other.includes('data-decline'));
  }
  for(const lang of ['en','jp']){
-  const h=harness(lang);h.click('#startTutorial');assert(h.app.querySelector('#languageToggle'));assert.equal(h.document.documentElement.lang,lang==='jp'?'ja':'en');h.value("while(tutorial.step.id!=='gossip')handle(tutorial.step.input)");assert.equal(h.state().room.pending.kind,'claim');assert(h.app.querySelector('[data-challenge]'));assert(h.app.querySelector('[data-counter="courtesan"]'));assert(h.app.querySelector('[data-decline]'));assert(!h.app.querySelector('[data-pass]'));
-  const before=h.state();h.click('[data-challenge]');assert.deepEqual(h.state(),before,'Guide rejects unrequested choices without advancing');h.click('[data-counter="courtesan"]');assert.equal(h.value('tutorial.step.id'),'gossip-result');
+  const h=harness(lang);h.click('#startTutorial');assert(h.app.querySelector('#languageToggle'));assert.equal(h.document.documentElement.lang,lang==='jp'?'ja':'en');h.value("while(tutorial.step.id!=='gossip')handle(tutorial.step.input)");assert.equal(h.state().room.pending.kind,'counterOffer');assert(!h.app.querySelector('[data-challenge]'));assert(h.app.querySelector('[data-counter="courtesan"]'));assert(h.app.querySelector('[data-decline]'));assert(!h.app.querySelector('[data-pass]'));
+  const before=h.state();h.click('[data-decline]');assert.deepEqual(h.state(),before,'Guide rejects unrequested choices without advancing');h.click('[data-counter="courtesan"]');h.click('[data-choose-card="0"]');assert.equal(h.value('tutorial.step.id'),'gossip-result');
  }
  const css=fs.readFileSync(require.resolve('../../public/css/source/03-game-components.css'),'utf8');assert.match(css,/\.action\.held,\s*\.game-shell \.decision-buttons \.counter-choice\.held\{\s*border:2px solid #d8a354!important/,'Actions and held counters share the approved gold-border rule');
  for(const lang of ['en','jp']){

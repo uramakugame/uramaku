@@ -20,9 +20,9 @@ for(let n=2;n<=6;n++){
  const host=player('p0',0,[]),r=g.createGame('ECON',host);
  r.players=Array.from({length:n},(_,i)=>player('p'+i,0,[]));r.treasuryMode=true;
  g.startGame(r);invariant(r);
- assert.equal(r.totalCoins,6*n);
+ assert.equal(r.totalCoins,5*n);
  assert.equal(r.economyWinThreshold,[10,12,14,14,14][n-2]);
- assert.equal(r.treasuryCoins,5*n-1,'First turn has already withdrawn passive Income');
+ assert.equal(r.treasuryCoins,4*n-1,'First turn has already withdrawn passive Income');
  assert.deepEqual(r.players.map(p=>p.coins).sort(),[...Array(n-1).fill(1),2].sort());
  const state=g.publicState(r);
  assert.equal(state.treasuryMode,true);assert.equal(state.riot,false);assert.equal(state.purgeCost,7);
@@ -90,14 +90,10 @@ for(let n=2;n<=6;n++){
  const r=fixture([3,3]);
  assert.match(g.performAction(r,'p0','loot','p1').error,/only available during Chaos/);
 }
-// Tax remains possible with 1 treasury coin (partial payout), but never during Chaos.
+// Character claims stay legal even when the treasury pays nothing.
 {
- const r=fixture([0,13,8]); // treasury empty; first player has a lawful Tax claim
- const snapshot=JSON.stringify(r);
- const rejected=g.performAction(r,'p0','tax');
- assert.equal(rejected.ok,false);
- assert.match(rejected.error,/unavailable during Chaos/);
- assert.equal(JSON.stringify(r),snapshot);
+ const r=fixture([0,13,8]);assert(g.performAction(r,'p0','tax').ok);mustPass(r,'p0');
+ assert.equal(r.players[0].coins,0);assert.equal(r.treasuryCoins,0);assert(r.log.some(x=>x.includes('collects 0 coins through Tax')));invariant(r);
 }
 // During Riot, Overthrow replaces Purge and deposits 5 coins, ending Riot.
 {
@@ -179,14 +175,14 @@ for(let n=2;n<=6;n++){
 {
  const r=fixture([2,8,1]), treasury=r.treasuryCoins;
  assert(g.performAction(r,'p0','extort','p1').ok);mustPass(r,'p0');
- assert(g.chooseCounter(r,'p1','magistrate').ok);mustPass(r,'p1');invariant(r);
+ assert(g.chooseCounter(r,'p1','magistrate').ok);mustPass(r,'p1');assert(g.choosePayment(r,'p0',true).ok);invariant(r);
  assert.equal(r.status,'playing');assert.equal(r.players[1].coins,11);
  assert.equal(r.treasuryCoins,treasury-1,'Only new-turn Income changes the treasury');
 }
 {
  const r=fixture([2,10,1]), treasury=r.treasuryCoins;
  assert(g.performAction(r,'p0','extort','p1').ok);mustPass(r,'p0');
- assert(g.chooseCounter(r,'p1','magistrate').ok);mustPass(r,'p1');invariant(r);
+ assert(g.chooseCounter(r,'p1','magistrate').ok);mustPass(r,'p1');assert(g.choosePayment(r,'p0',true).ok);invariant(r);
  assert.equal(r.status,'finished');assert.equal(r.winner,'p1');assert.equal(r.pending,null);
  assert.equal(r.players[1].coins,12);
  assert.equal(r.treasuryCoins,treasury,'Counter reaches the wealth goal before another turn begins');
