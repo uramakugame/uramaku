@@ -7,7 +7,7 @@
  const languageKey='uramaku-language';
  const STRINGS={
   actions:{
-   divinate:{en:'Divinate',jp:'占い'},purify:{en:'Purify',jp:'祓い'},
+   divinate:{en:'Divine',jp:'占い'},purify:{en:'Purify',jp:'祓い'},
    curse:{en:'Curse',jp:'呪詛'},renounce:{en:'Renounce',jp:'絶縁'},
    earn:{en:'Earn',jp:'稼ぎ'},loot:{en:'Loot',jp:'略奪'},tax:{en:'Tax',jp:'徴税'},intrigue:{en:'Intrigue',jp:'誘導'},
    hireBlade:{en:'Contract',jp:'契約'},assassinate:{en:'Assassinate',jp:'暗殺'},summon:{en:'Summon',jp:'召喚'},
@@ -70,6 +70,8 @@
    payment:{en:'Pay {count} coins or lose an influence.',jp:'{count}コイン支払うか、影響力を1枚失います。'},
    payBank:{en:'Pay the treasury',jp:'宝庫に支払う'},payOpponent:{en:'Pay {player}',jp:'{player}に支払う'},
    takeLoss:{en:'Lose an influence',jp:'影響力を1枚失う'},
+   gossipOne:{en:'Choose 1 card to show privately.',jp:'相手にだけ見せるカードを1枚選びます。'},
+   hideOne:{en:'Choose 1 card to keep hidden.',jp:'隠すカードを1枚選びます。'},
    gossipChoice:{en:'Choose {count} more to show privately from your hand.',jp:'自分の手札から相手にだけ見せるカードをあと{count}枚選びます。'},
    pickDiscard:{en:'Discard',jp:'捨てる'},showCard:{en:'Show privately',jp:'相手に見せる'},
    renounceChoice:{en:'Choose a card to discard publicly, then draw a replacement.',jp:'公開して捨てる手札を1枚選び、代わりに1枚引きます。'},
@@ -91,7 +93,8 @@
    noteGain:{en:'{action} earns {count} coins.',jp:'{action}で{count}コイン獲得。'},
    noteIntrigue:{en:'Intrigue must reveal at least {count} card privately.',jp:'誘導では最低{count}枚を非公開で見せます。'},
    noteGossip:{en:'Gossip shows {count} cards each, or 1 if only 1 remains.',jp:'噂話では互いに{count}枚、残り1枚なら1枚見せます。'},
-   noteDivinate:{en:'Inspect {count} cards. Reorder only within one deck.',jp:'占いは{count}枚確認。同じ山札なら順番を変更できます。'},
+   noteDivine:{en:'Inspect {count} cards and choose which goes on top.',jp:'占いは{count}枚を確認し、戻す順番を選びます。'},
+   noteDivineFactions:{en:'Inspect {count} cards. Reorder only within one deck.',jp:'占いは{count}枚確認。同じ山札なら順番を変更できます。'},
    notePayment:{en:'{action} requires {count} coins or 1 influence.',jp:'{action}は{count}コインか影響力1枚。'},
    noteRenounce:{en:'Renounce discards privately.',jp:'絶縁の捨て札は非公開です。'},
    noteCost:{en:'{action} costs {count} coins, 1 less than usual.',jp:'{action}は通常より1コイン安い{count}コイン。'},
@@ -104,7 +107,8 @@
    invalidAfford:{en:'You cannot afford this payment.',jp:'支払いに必要なコインが足りません。'},
    springIntrigue:{en:'The target must show you at least 1 card privately and pay you 1 coin for each card kept hidden.',jp:'対象は最低1枚をあなたにだけ見せる。隠すカード1枚につきあなたに1コイン支払う。'},
    springGossip:{en:'Block Intrigue. Each player chooses 2 cards to show privately, or 1 if only 1 remains.',jp:'誘導を阻止する。互いに手札2枚を選び、相手にだけ見せる。残り1枚なら1枚。'},
-   summerDivinate:{en:'Take 1 coin if available. Inspect 2 cards privately. Choose the order for a single deck.',jp:'宝庫にあれば1コインを得て2枚を確認。同じ山札なら順番を選んで戻す。'},
+   summerDivine:{en:'Take 1 coin if available. Privately inspect the top 2 cards and put them back in either order.',jp:'宝庫にあれば1コインを得て、上から2枚を確認し、好きな順番で戻します。'},
+   summerDivineFactions:{en:'Take 1 coin if available. Inspect 2 cards privately. Reorder only within one deck.',jp:'宝庫にあれば1コインを得て2枚を確認。同じ山札なら順番を選んで戻す。'},
    winterDraw:{en:'Draw 2 cards privately, then discard any 2 face down.',jp:'2枚引き、手札と合わせて好きな2枚を裏向きで捨てる。'},
    zeroTax:{en:'The treasury is empty. Tax pays 0.',jp:'宝庫が空のため、徴税は0コイン。'},
    winterLoot:{en:'Loot · General action\nTake up to 2 coins from one opponent. Cannot be challenged or countered.',jp:'略奪 · 基本アクション\n相手1人から最大2コインを奪う。チャレンジ・カウンター不可。'},
@@ -139,18 +143,18 @@
     en:`<div class="reference-howto"><h3>Shiki expansion</h3><p>Start with 3 cards and 2 coins per player. Add 3 Shrine Maidens to Order and 3 Abbots to Veil. Factions and Riot work with or without Shiki. Under advanced options you can adjust the cast or agree to use 2 cards.</p><h4>Seasons · optional</h4><p>Leave Seasons off to use the standard abilities all game. Turn it on to apply the changes below.</p>
     <p>All characters in the deck are available year-round. Start in Spring. Change season each round after all remaining players have acted. After Winter, return to Spring.</p>
     <ol class="howto-steps"><li><strong>Spring</strong> · Income 2, Tax 3. Show at least 1 card for Intrigue. Show 2 each for Gossip, or 1 if that’s all you have.</li>
-    <li><strong>Summer</strong> · Earn 2. Divinate gains 1 coin and inspects 2 cards. Choose their order if both came from one deck. Curse costs the target 3 coins or 1 influence. Renounce discards privately.</li>
+    <li><strong>Summer</strong> · Earn 2. Divine gains 1 coin and inspects 2 cards. Choose which card goes on top. Curse costs the target 3 coins or 1 influence. Renounce discards privately.</li>
     <li><strong>Fall</strong> · Purge 6, Overthrow 4, Contract 4, Assassinate 2 and Retaliate 4.</li>
     <li><strong>Winter</strong> · No Income. Loot up to 2. Summon draws 2. Discard any 2 from the combined cards. Extort takes up to 3. Enforce requires 3 coins or 1 influence.</li></ol>
-    <p>For two cards, pick one deck or split between them. If only one card remains, take it first and reshuffle before the second. Put inspected cards back face down on their own decks.</p></div>`,
+    <p>With Factions, pick one deck or split the draws. You may reorder only cards drawn from the same deck. If only one card remains, take it first and reshuffle before the second. Put inspected cards back face down on their own decks.</p></div>`,
     jp:`<div class="reference-howto"><h3>四季</h3><p>初期手札は3枚、所持金は2コイン。秩序に巫女、帳に住職を各3枚追加します。役職の入れ替え、手札2枚、季節なしの設定も可能です。陣営と動乱を併用できます。</p>
     <p>どの季節でも使用中の全役職を宣言できます。春から始め、生存者全員の手番が終わるたびに次の季節へ進み、冬の後は春に戻ります。</p>
     <ol class="howto-steps"><li><strong>春</strong>　収入2、徴税3。誘導では最低1枚、噂話では互いに2枚（残り1枚なら1枚）を見せます。</li>
-    <li><strong>夏</strong>　稼ぎ2。占いは1コインを得て2枚確認。同じ山札なら戻す順番を選べます。呪詛は3コインまたは影響力1枚。絶縁の捨て札は非公開。</li>
+    <li><strong>夏</strong>　稼ぎ2。占いは1コインを得て2枚確認。戻す順番を選べます。呪詛は3コインまたは影響力1枚。絶縁の捨て札は非公開。</li>
     <li><strong>秋</strong>　粛清6、下剋上4、契約4、暗殺2、反撃4コイン。</li>
     <li><strong>冬</strong>　収入なし。略奪は最大2。召喚は2枚引き、手札と合わせて好きな2枚を捨てます。恐喝は最大3。処罰は3コインまたは影響力1枚。</li></ol>
-    <p>2枚引くときは同じ山札からでも各1枚でも構いません。残りが合計1枚なら先に取り、捨て札を混ぜてから2枚目を取ります。占いで確認したカードはそれぞれ元の山札の上に裏向きで戻します。</p></div>`},
-   treasuryModeHtml:{en:`<div class="reference-howto"><h3>Riot</h3><p>Compete for a finite supply of wealth. When the treasury runs dry, order collapses, looting begins, and overthrowing your rivals becomes easier.</p><ol class="howto-steps treasury-steps"><li><strong>Shared coin supply.</strong> The room owner chooses 5, 6 or 7 coins per starting player (default 5), including each player's initial 1 coin. The total supply is fixed.</li><li><strong>Move coins.</strong> Income, Earn and Tax take only coins available in the treasury. Action and counter costs return to the treasury. Payments between players go directly to the recipient. Eliminated players return their remaining coins.</li><li><strong>Chaos begins.</strong> When the treasury reaches 0 coins, Earn is replaced by Loot and Purge is replaced by Overthrow (下剋上 / Gekokujō). The Chaos actions below apply until the treasury receives coins again.</li><li><strong>Order returns.</strong> As soon as coins return to the treasury, Earn and Purge become available again.</li><li><strong>Win by wealth.</strong> Reach 10 / 12 / 14 coins with 2 / 3 / 4+ starting players to win immediately. Riot Mode has no mandatory Purge.<span data-expansion> With Shiki, use 7 coins per player including the initial 2. Targets are 12 / 14 / 16.</span> Chaos skips Income<span data-expansion>, even in Spring</span>. Tax gives 0<span data-expansion> and Divinate still inspects</span>. Any treasury payment immediately restores Order. An Overthrow still resolves.</li></ol><h4 class="treasury-basic-heading">Basic actions (Chaos)</h4><div class="basic-rules treasury-basic-actions"><div><b>Loot</b><span>On your turn, take 1 coin from an opponent instead of Earn. Cannot be used while another decision is pending. Cannot be challenged or countered.</span></div><div><b>Overthrow</b><span>Replaces Purge. Pay 5 coins to eliminate one opponent influence. Cannot be challenged or countered.</span></div></div><p class="howto-note"><span data-expansion>In Fall, Purge costs 6 and Overthrow costs 4. In Winter, Loot takes up to 2 coins. </span>Lost influence cards stay face up and never reenter the deck.</p></div>`,jp:`<div class="reference-howto"><h3>動乱モード</h3><p>限られた財を奪い合え。宝庫が空になると秩序が崩壊し、略奪が始まり、敵を打倒しやすくなる。</p><ol class="howto-steps treasury-steps"><li><strong>コインの総数。</strong> ホストは開始時の1人あたりの総コインを5・6・7から選びます（初期値5）。各プレイヤーの初期1コインもこの総数に含まれます。</li><li><strong>コインの移動。</strong> 収入・稼ぎ・徴税で得られるのは宝庫に残っている分だけです。アクションとカウンターの費用、脱落者の残りのコインは宝庫へ戻ります。プレイヤー間の支払いは相手に直接渡します。</li><li><strong>混乱の開始。</strong> 宝庫が0コインになると、稼ぎは略奪に、粛清は下剋上（げこくじょう）に切り替わります。混乱中は以下の基本アクションを使います。</li><li><strong>秩序の回復。</strong> 宝庫にコインが戻ると混乱は終了し、稼ぎと粛清が再び使えるようになります。</li><li><strong>資産勝利。</strong> 開始人数が2人なら10、3人なら12、4人以上なら14コインに達すると即座に勝利します。動乱モードには強制粛清はありません。<span data-expansion>四季は初期の2コインを含め1人7コインで、目標は12・14・16です。</span>混乱中は<span data-expansion>春でも</span>収入がなく、徴税は0<span data-expansion>ですが占いの確認は可能</span>です。宝庫に支払うと直ちに秩序が戻り、宣言済みの下剋上も解決します。</li></ol><h4 class="treasury-basic-heading">基本アクション（混乱中）</h4><div class="basic-rules treasury-basic-actions"><div><b>略奪</b><span>混乱中、自分のターンに稼ぎの代わりに相手から1コイン奪えます。他の選択の解決中は使えません。召喚の解決中は略奪できません。チャレンジ・カウンター不可。</span></div><div><b>下剋上</b><span>粛清に代わります。5コインを支払い、相手の影響力カード1枚を排除します。チャレンジ・カウンター不可。</span></div></div><p class="howto-note"><span data-expansion>秋は粛清6、下剋上4コイン。冬の略奪は最大2コインです。</span>失った影響力カードは表向きのままゲームから除外されます。</p></div>`}
+    <p>陣営では2枚引くときは同じ山札からでも各1枚でも構いません。同じ山札のカードだけ並べ替えられます。残りが合計1枚なら先に取り、捨て札を混ぜてから2枚目を取ります。占いで確認したカードはそれぞれ元の山札の上に裏向きで戻します。</p></div>`},
+   treasuryModeHtml:{en:`<div class="reference-howto"><h3>Riot</h3><p>Compete for a finite supply of wealth. When the treasury runs dry, order collapses, looting begins, and overthrowing your rivals becomes easier.</p><ol class="howto-steps treasury-steps"><li><strong>Shared coin supply.</strong> The room owner chooses 5, 6 or 7 coins per starting player (default 5), including each player's initial 1 coin. The total supply is fixed.</li><li><strong>Move coins.</strong> Income, Earn and Tax take only coins available in the treasury. Action and counter costs return to the treasury. Payments between players go directly to the recipient. Eliminated players return their remaining coins.</li><li><strong>Chaos begins.</strong> When the treasury reaches 0 coins, Earn is replaced by Loot and Purge is replaced by Overthrow (下剋上 / Gekokujō). The Chaos actions below apply until the treasury receives coins again.</li><li><strong>Order returns.</strong> As soon as coins return to the treasury, Earn and Purge become available again.</li><li><strong>Win by wealth.</strong> Reach 10 / 12 / 14 coins with 2 / 3 / 4+ starting players to win immediately. Riot Mode has no mandatory Purge.<span data-expansion> With Shiki, use 7 coins per player including the initial 2. Targets are 12 / 14 / 16.</span> Chaos skips Income<span data-expansion>, even in Spring</span>. Tax gives 0<span data-expansion> and Divine still inspects</span>. Any treasury payment immediately restores Order. An Overthrow still resolves.</li></ol><h4 class="treasury-basic-heading">Basic actions (Chaos)</h4><div class="basic-rules treasury-basic-actions"><div><b>Loot</b><span>On your turn, take 1 coin from an opponent instead of Earn. Cannot be used while another decision is pending. Cannot be challenged or countered.</span></div><div><b>Overthrow</b><span>Replaces Purge. Pay 5 coins to eliminate one opponent influence. Cannot be challenged or countered.</span></div></div><p class="howto-note"><span data-expansion>In Fall, Purge costs 6 and Overthrow costs 4. In Winter, Loot takes up to 2 coins. </span>Lost influence cards stay face up and never reenter the deck.</p></div>`,jp:`<div class="reference-howto"><h3>動乱モード</h3><p>限られた財を奪い合え。宝庫が空になると秩序が崩壊し、略奪が始まり、敵を打倒しやすくなる。</p><ol class="howto-steps treasury-steps"><li><strong>コインの総数。</strong> ホストは開始時の1人あたりの総コインを5・6・7から選びます（初期値5）。各プレイヤーの初期1コインもこの総数に含まれます。</li><li><strong>コインの移動。</strong> 収入・稼ぎ・徴税で得られるのは宝庫に残っている分だけです。アクションとカウンターの費用、脱落者の残りのコインは宝庫へ戻ります。プレイヤー間の支払いは相手に直接渡します。</li><li><strong>混乱の開始。</strong> 宝庫が0コインになると、稼ぎは略奪に、粛清は下剋上（げこくじょう）に切り替わります。混乱中は以下の基本アクションを使います。</li><li><strong>秩序の回復。</strong> 宝庫にコインが戻ると混乱は終了し、稼ぎと粛清が再び使えるようになります。</li><li><strong>資産勝利。</strong> 開始人数が2人なら10、3人なら12、4人以上なら14コインに達すると即座に勝利します。動乱モードには強制粛清はありません。<span data-expansion>四季は初期の2コインを含め1人7コインで、目標は12・14・16です。</span>混乱中は<span data-expansion>春でも</span>収入がなく、徴税は0<span data-expansion>ですが占いの確認は可能</span>です。宝庫に支払うと直ちに秩序が戻り、宣言済みの下剋上も解決します。</li></ol><h4 class="treasury-basic-heading">基本アクション（混乱中）</h4><div class="basic-rules treasury-basic-actions"><div><b>略奪</b><span>混乱中、自分のターンに稼ぎの代わりに相手から1コイン奪えます。他の選択の解決中は使えません。召喚の解決中は略奪できません。チャレンジ・カウンター不可。</span></div><div><b>下剋上</b><span>粛清に代わります。5コインを支払い、相手の影響力カード1枚を排除します。チャレンジ・カウンター不可。</span></div></div><p class="howto-note"><span data-expansion>秋は粛清6、下剋上4コイン。冬の略奪は最大2コインです。</span>失った影響力カードは表向きのままゲームから除外されます。</p></div>`}
   },
   metrics:{
    "metricsTitle":{en:"Private metrics",jp:"管理者用の統計"},
@@ -517,7 +521,7 @@
   [/^(.+?)'s (\d+) (?:remaining )?coins return to the treasury\.$/,m=>`${m[1]}の${m[2]}コインが宝庫に戻りました。`],
   [/^(.+?)'s (.+?) has no remaining target\.$/,m=>`${m[1]}の${word(m[2])}は対象がいなくなりました。`],
   [/^(.+?) receives no Income in Winter\.$/,m=>`${m[1]}は冬のため収入がありません。`],
-  [/^(.+?) collects (\d+) coins? through Divinate\.$/,m=>`${m[1]}が占いで${m[2]}コインを得ました。`],
+  [/^(.+?) collects (\d+) coins? through Divine\.$/,m=>`${m[1]}が占いで${m[2]}コインを得ました。`],
   [/^(.+?) returns the inspected cards face down\.$/,m=>`${m[1]}が確認したカードを裏向きで戻しました。`],
   [/^(.+?) uses Renounce and publicly discards (.+?)\.$/,m=>`${m[1]}が絶縁で${word(m[2])}を公開して捨てました。`],
   [/^(.+?) uses Renounce and discards privately\.$/,m=>`${m[1]}が絶縁で非公開のまま捨てました。`],

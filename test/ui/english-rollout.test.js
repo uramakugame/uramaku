@@ -30,7 +30,7 @@ for(const enabled of [false,true,false]){
   assert.equal(!!tab,enabled);
   h.document.querySelector('[data-tab="treasury"]').click();
   const guide=h.document.querySelector('.rules-reference-body').textContent;
-  assert.equal(/Shiki|Divinate|Winter|Fall|Spring/.test(guide),enabled);
+  assert.equal(/Shiki|Divine|Winter|Fall|Spring/.test(guide),enabled);
   if(tab)tab.click();
   h.document.querySelector('#closeRules').click();
 }

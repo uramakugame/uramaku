@@ -2,6 +2,7 @@
 body {--chrome:152px;display:flex;flex-direction:column;min-height:100svh;background:
   radial-gradient(ellipse at 47% 0%,#30524a73,transparent 66%),#102320}
 body>main {flex:auto}
+body:has(#preview .table) {--chrome:104px}
 #tools.practice-tools {flex-direction:row;flex-wrap:wrap;min-height:58px;height:auto;gap:8px;padding:7px clamp(12px,3vw,48px);
   justify-content:space-between;background:#0d1918;border-bottom-color:#ffe3af2b}
 .practice-tools a {color:#f8dca4;text-decoration:none;font:600 14px var(--sans);padding-block:10px}
@@ -42,6 +43,7 @@ footer {background:#0d1918;color:#bed0c8}
 }
 @media(max-width:760px){
   body {--chrome:225px}
+  body:has(#preview .table) {--chrome:161px}
   #tools.practice-tools #practiceNav {order:3;width:100%}
   #tools.practice-tools #scene {flex:1;min-width:0;max-width:330px}
   #lessonCoach {font-size:13px;padding:9px 12px}

@@ -53,8 +53,8 @@
       spring:play('tax','Try Tax in Spring. The season changes once everyone has taken a turn.',
         'Tax gave you 3 coins. Spring also raises start-of-turn income to 2.',season('spring'),'Spring · Tax'),
       springIntrigue:respond('privacy','Spring · Intrigue','intrigue','Allow Intrigue and pay to keep two cards hidden, or choose Gossip to exchange two cards each.',season('spring')),
-      divinate:play('divinate','Use the Shrine Maiden’s Divinate. Summer lets you inspect two cards and choose which goes back on top.',
-        '',season('summer'),'Summer · Divinate'),
+      divinate:play('divinate','Select Divine or your Shrine Maiden. In Summer, you can inspect two cards and decide which goes on top.',
+        '',season('summer'),'Summer · Divine'),
       fall:play('purge','Use Purge at its Fall price. Attacks cost 1 coin less this round.',
         'You spent 6 coins and kept 1. This discount ends when Winter begins.',season('fall'),'Fall · Purge'),
       winter:play('summon','Try Summon in Winter. You get two draws to reshape your hand.',
@@ -85,8 +85,14 @@
     if(v.lessonResult)return v.lessonResult.passed?'Replay to try another choice, or move on.':item.goal;
     if(v.kind==='turn'){
       if(item.id==='riot'&&v.drawer)return 'Choose Back to hand to find Loot and Overthrow.';
+      if(layout==='table'&&item.id==='riot'&&v.action&&!['loot','overthrow'].includes(v.action))return 'Cancel and choose Loot or Overthrow to finish this scene.';
       if(v.action&&item.action&&v.action!==item.action)return 'You can explore this move. To finish this scene, cancel and choose '+i18n.action(item.action,'en')+'.';
       if(v.action&&v.needsTarget&&!v.target)return v.action==='curse'?'Choose an opponent with 5 or more coins.':'Select a highlighted opponent. You can change your target before confirming.';
+      if(layout==='table'&&v.action){
+        const role=Object.values(root.URAMAKU_ROLES).find(r=>r.actionId===v.action);
+        const who=v.room.players.find(p=>p.id===v.target)?.name;
+        return 'Select “'+(role?'Claim '+role.name:'Use '+i18n.action(v.action,'en'))+(who?' on '+who:'')+'” to play this action.';
+      }
       if(v.action)return 'Check the effect and confirm your choice. You can still cancel.';
       if(v.drawer&&item.action)return 'Choose '+i18n.action(item.action,'en')+' from the cast. You can claim a role even if it isn’t in your hand.';
       const extra=layout==='hand'&&item.action&&!['earn','purge'].includes(item.action)&&
@@ -94,6 +100,11 @@
       return item.goal+(extra?' Open “Claim any role” to find it.':'');
     }
     if(v.kind==='counterOffer'&&item.id==='defense')return 'False Trail blocks for free. Retaliate costs 5 coins and makes the attacker lose an influence.';
+    if(layout==='table'&&v.kind==='gossip')return v.room.pending.count===1?'Choose 1 card to show Mei privately. She will show you 1 in return.':
+      v.you.selectedSlots.length?'Choose 1 more card to show Mei. Your last card stays hidden.':'Choose 2 cards to show Mei privately. She will show you 2 in return.';
+    if(layout==='table'&&v.kind==='information'&&v.chooseCard)return v.room.pending.hideCount===1?'Choose 1 card to keep hidden from Mei.':
+      v.you.selectedSlots.length?'Choose 1 more card to keep hidden. Mei will see the remaining card.':'Choose 2 cards to keep hidden. Mei will see the remaining card.';
+    if(layout==='table'&&item.id==='springIntrigue'&&v.kind==='information')return 'Select “Pay 2 to hide 2”. In Spring you must show at least 1 card, even if you can afford to hide all 3.';
     if(item.id==='springIntrigue'&&v.kind==='gossip')return 'Select two different cards from your hand to show Mei privately.';
     if(item.id==='springIntrigue'&&v.kind==='information')return v.chooseCard?'Pick the cards to keep hidden. Mei will only see the rest.':'You can hide up to two cards. One must be shown even if you can afford all three.';
     if(v.kind==='information'&&v.chooseCard)return 'Select the card you want to keep hidden. Only Mei will see what you reveal.';
@@ -110,7 +121,7 @@
     };
     return hints[v.kind]||item.goal;
   }
-  function outcome(item,record,v){
+  function outcome(item,record,v,layout){
     const {action,counter,challenged,inspect}=record;
     if(item.action&&item.action!==action)return [false,'You used '+i18n.action(action,'en')+'. Replay and try '+i18n.action(item.action,'en')+' to finish this scene.'];
     if(item.scene==='deal'){
@@ -125,6 +136,9 @@
       [false,'That role still works during Chaos. Try Loot or Overthrow to see how the general actions change.'];
     if(item.id==='springIntrigue'){
       if(counter==='courtesan')return [true,'Gossip showed two cards each in Spring. You each kept your third card private.'];
+      if(layout==='table'&&record.concealment!=='keepTwo'){
+        return [false,'To finish the scene, choose Gossip or allow Intrigue and pay to hide 2 cards.'];
+      }
       if(counter==='lord')return [true,'Authority stopped Intrigue before its Spring rule could apply. Replay and allow Intrigue to try hiding cards.'];
       const hidden=7-v.you.coins;
       return [true,`You showed ${3-hidden} of your 3 cards privately. In Spring you must show at least 1.`];
@@ -151,17 +165,18 @@
     const model=root.URAMAKU_SCENES.create(item.scene,4,item.options);
     const record={};
     let lessonResult;
-    function dispatch(cmd,value){
+    function dispatch(cmd,value,layout){
       const before=model.snapshot();
       if(lessonResult)return;
       model.dispatch(cmd,value);
       const v=model.snapshot();
       if(cmd==='play')record.action=before.action;
       if(cmd==='counter'&&before.kind==='counterOffer')record.counter=value;
+      if(cmd==='counter'&&before.kind==='information')record.concealment=value;
       if(cmd==='challenge')record.challenged=true;
       if(cmd==='inspect')record.inspect=value;
       if(v.kind==='done'||(item.scene==='deal'&&v.kind==='turn')){
-        const [passed,detail]=outcome(item,record,v);
+        const [passed,detail]=outcome(item,record,v,layout);
         lessonResult={passed,detail,last};
         if(passed)try{root.localStorage.setItem(storageKey(item.id),'done');}catch{}
       }

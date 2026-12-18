@@ -14,14 +14,14 @@ An agreed base supply of 6 or 7 per player changes only the total. The base game
 
 ## Moving coins
 
-- Income, Earn, Tax and Divinate take only the available amount.
+- Income, Earn, Tax and Divine take only the available amount.
 - Paid action and counter costs, Curse payments and remaining coins on elimination or forfeit return to the treasury.
 - Intrigue concealment, Loot, Extort and Enforce transfer coins directly between players. Resolve a successful Extort against a target losing their final card before refunding the remainder.
 - The treasury plus players’ coins must equal the original supply after every transition. Wealth victory can happen on another player’s turn or during Income. Outstanding challenge penalties still resolve. There is no forced Purge in Riot.
 
 ## Chaos
 
-At zero treasury coins, skip Income, allow Tax for zero and retain Divinate's inspection. Loot replaces Earn and takes 1 coin from a player who has coins, up to 2 in Winter. Overthrow replaces Purge and costs 5, or 4 in Fall. Neither can interrupt a pending decision, be challenged or be countered.
+At zero treasury coins, skip Income, allow Tax for zero and retain Divine's inspection. Loot replaces Earn and takes 1 coin from a player who has coins, up to 2 in Winter. Overthrow replaces Purge and costs 5, or 4 in Fall. Neither can interrupt a pending decision, be challenged or be countered.
 
 A single coin entering the treasury restores Order. If Fall Overthrow pays 4 into an empty treasury, Order returns before the target chooses the lost card. Finish the declared Overthrow at its paid price. The next player takes normal seasonal Income up to the available balance.
 

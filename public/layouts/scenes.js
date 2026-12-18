@@ -10,7 +10,7 @@
     turn:'Your turn',deal:'Opening draw',target:'Choose a target',challenge:'Challenge a claim',counter:'Counter an attack',
     bluff:'Question a Tax',protect:'Defend against Extort',privacy:'Defend against Intrigue',
     loss:'Lose an influence',summon:'Summon',gossip:'Gossip',intrigue:'Hide a card',
-    divinate:'Divinate',curse:'Counter a Curse',chaos:'Empty treasury'
+    divinate:'Divine',curse:'Counter a Curse',chaos:'Empty treasury'
   };
   const seats=[
     ['You',7,'lord','courtesan','shrineMaiden'],['Mei',5,'assassin','courtesan','abbot'],
@@ -53,16 +53,21 @@
   // Skip the quiet turns only after the player requests it. beginTurn handles
   // each round boundary, its income, the treasury and the actual season.
   function nextTurn(room){
+    // Keep the public position before the last skipped turn. Table uses it
+    // to separate that action from the returning player's start-of-turn income.
+    let previous;
     for(let i=0;i<room.players.length;i++){
       const pub=game.publicState(room);
       const id=pub.turnPlayerId;
-      if(pub.status!=='playing'||id==='you'||pub.pending||!room.players[0].alive)return;
+      if(pub.status!=='playing'||id==='you'||pub.pending||!room.players[0].alive)break;
+      previous=pub;
       const opponents=pub.players.filter(p=>p.alive&&p.id!==id);
       const target=opponents.find(p=>p.coins>0)||opponents[0];
       const action=pub.mandatoryPurge?'purge':pub.riot&&target.coins?'loot':pub.riot?'overthrow':'earn';
       check(game.performAction(room,id,action,target.id));
       advanceOthers(room);
     }
+    return previous;
   }
   function create(scene='turn',count=4,options={}){
     const modes={shiki:!!(options.shiki||options.seasons),seasons:!!options.seasons,factions:!!options.factions,riot:!!options.riot};
@@ -161,9 +166,9 @@
         deal();advanceOthers(room);return;
       }
       if(cmd==='continue'&&view.kind==='done'&&view.you.alive&&view.room.status==='playing'){
-        nextTurn(room);
+        const previous=nextTurn(room);
         state.ended=false;
-        return;
+        return previous;
       }
       let result;
       if(cmd==='play'&&action&&(!view.needsTarget||view.eligible.includes(state.target)))result=game.performAction(room,'you',action,state.target);

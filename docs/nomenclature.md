@@ -10,7 +10,7 @@ Use the identifiers below throughout engine state, socket payloads, browser code
 | Assassin | `assassin` | くノ一 | Assassinate | `assassinate` | False Trail | `falseTrail` |
 | Magistrate | `magistrate` | 奉行 | Summon | `summon` | Enforce | `enforce` |
 | Kingpin | `kingpin` | 親分 | Extort | `extort` | Intimidate | `intimidate` |
-| Shrine Maiden | `shrineMaiden` | 巫女 | Divinate | `divinate` | Purify | `purify` |
+| Shrine Maiden | `shrineMaiden` | 巫女 | Divine | `divinate` | Purify | `purify` |
 | Abbot | `abbot` | 住職 | Curse | `curse` | Renounce | `renounce` |
 
 Order uses `order` and Veil uses `underworld`. These faction IDs and the two Swordsman ability IDs remain stable for protocol and asset compatibility. In Riot, `treasuryMode` enables the mode and `riot` indicates active Chaos.

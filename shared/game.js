@@ -213,7 +213,8 @@ function nextTurn(room) { const a=alive(room); if(a.length<2)return null; const 
 // Present a treasury crossing immediately after its explanatory coin/action
 // line. This formats public history only; payments and resolution stay in order.
 function publicLog(room){
-  const lines=room.log.slice(-32);
+  // Normalize old action text at the display boundary. Preserve player names and saved history.
+  const lines=room.log.slice(-32).map(line=>line.replace(/(claims Shrine Maiden and declares |collects \d+ coins? through )Divinate\.$/,'$1Divine.'));
   for(let i=0;i<lines.length-1;i++){
     if(!['The treasury is empty. Order has collapsed.','Order has been restored.'].includes(lines[i]))continue;
     if(/receives \d+ Income|takes Earn |collects \d+ coins? through Tax|uses (?:Purge|Overthrow) against|claims .+? and declares|claims Swordsman \(Retaliate\)|coins return to the treasury|remaining coins return to the treasury/.test(lines[i+1])){[lines[i],lines[i+1]]=[lines[i+1],lines[i]];i++;}
@@ -719,7 +720,7 @@ function resolveAction(room,q) {
   if(q.action==='curse')return offerPayment(room,'curse',p,t,p.id);
   if(q.action==='divinate'){
     const amount=treasuryWithdrawal(room,p,1);
-    room.log.push(`${p.name} collects ${amount} coin${amount===1?'':'s'} through Divinate.`);
+    room.log.push(`${p.name} collects ${amount} coin${amount===1?'':'s'} through ${ROLES.shrineMaiden.action}.`);
     if(room.status==='finished')return finishTurn(room,p.id);
     return startDraw(room,p,'divinate',rules(room).divinate);
   }

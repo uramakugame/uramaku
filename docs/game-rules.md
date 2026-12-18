@@ -31,7 +31,7 @@ Classic mixes the cards into one deck. Shiki can use a custom cast. Each include
 | Order | Lord | Tax collects 2 from the treasury. | Authority blocks Intrigue. |
 | Order | Swordsman | Contract costs 5 and removes 1 influence. It cannot be countered. | Retaliate costs 5, blocks Assassinate and removes 1 attacker influence. |
 | Order | Magistrate | Summon draws 1 privately. Discard the draw or replace a held card. | Enforce blocks Extort. The attacker chooses to pay the Magistrate 2 or lose 1 influence. Short funds force the loss. |
-| Order | Shrine Maiden | Divinate takes 1 if available, inspects the top card privately and returns it. | Purify blocks Curse. |
+| Order | Shrine Maiden | Divine takes 1 if available, inspects the top card privately and returns it. | Purify blocks Curse. |
 | Veil | Courtesan | Intrigue makes the target privately show each held card or pay the investigator 1 per card concealed. | Gossip blocks Intrigue. Each participant chooses 1 surviving card to show the other in private. No payment. |
 | Veil | Assassin | Assassinate costs 3 and removes 1 influence. | False Trail blocks Assassinate. |
 | Veil | Kingpin | Extort takes up to 2 coins from an opponent with coins. | Intimidate blocks Extort. |
@@ -54,7 +54,7 @@ Start in Spring and advance once per round, returning to Spring after Winter. Wi
 | Season | Effects |
 | --- | --- |
 | Spring | Income 2. Tax 3. Intrigue must show at least 1 card. Gossip shows 2 each, or 1 if that is all the player has. |
-| Summer | Earn 2. Divinate inspects 2 and still collects at most 1. Curse costs the target 3 or an influence. Renounce discards privately. |
+| Summer | Earn 2. Divine inspects 2 and still collects at most 1. Curse costs the target 3 or an influence. Renounce discards privately. |
 | Fall | Purge 6. Overthrow 4. Contract 4. Assassinate 2. Retaliate 4. |
 | Winter | No Income. Loot takes up to 2. Summon draws 2 and discards any 2 from the combined hand and draws. Extort takes up to 3. Enforce costs 3 or an influence. |
 

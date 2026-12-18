@@ -120,7 +120,8 @@ footer a:hover {text-decoration:underline}
 }
 .table h1 {color:var(--accent)}
 .oval {grid-area:oval;position:relative;min-height:0;display:grid;grid-template-columns:22% 1fr 22%;
-  grid-template-rows:minmax(0,1fr) auto minmax(0,1.2fr);padding-block:12px}
+  grid-template-rows:minmax(0,1fr) clamp(230px,32cqh,325px) minmax(0,1.2fr);padding-block:6px}
+.rivals {display:contents}
 .ring {position:absolute;inset:9% 7%;border-radius:50%;border:1px solid #cfb28055;
   box-shadow:0 0 0 6px #10212044,0 0 0 7px #cfb28030,0 0 0 14px #0c1c1b22,0 0 0 15px #d4bd781a,inset 0 0 60px #12221877;
   background:radial-gradient(ellipse,#36534766,#203f37aa);pointer-events:none}
@@ -132,8 +133,11 @@ footer a:hover {text-decoration:underline}
 .west,.east {grid-row:1/-1}
 .west {grid-column:1}
 .east {grid-column:3}
-.table .seat {--card:clamp(45px,min(13cqw,calc((100cqh - 46px)*.7333)),116px);--gap:6px}
-.table.fit .north .seat {--card:min(8.5cqw,calc((100cqh - 46px)*.7333),116px);--gap:3px}
+.table .seat {--card:clamp(42px,min(13cqw,calc((100cqh - 56px)*.7333)),116px);--gap:6px}
+.table .identity {min-height:22px}
+.table .north .seat {margin-bottom:14px;min-width:min(27%,154px)}
+.table .face:hover,.table .face:focus-visible {transform:none}
+.table.fit .north .seat {--card:min(8.5cqw,calc((100cqh - 56px)*.7333),116px);--gap:3px}
 .table :is(.west,.east) .seat {--card:min(36cqw,18cqh,125px)}
 .table.fit :is(.west,.east) .seat {--card:min(28cqw,18cqh,125px);--gap:3px}
 .table .south .seat {--card:min(33cqw,calc((100cqh - 53px)*.7333),182px);--gap:12px}
@@ -143,7 +147,55 @@ footer a:hover {text-decoration:underline}
 .table .cards>* {rotate:-4deg;transform-origin:bottom center}
 .table .cards>*:last-child {rotate:4deg}
 .table.fit .cards>*:nth-child(2) {rotate:0deg}
-.table .prompt {grid-column:2;grid-row:2;text-align:center;justify-content:center;justify-self:center;width:min(100%,660px);padding:10px 4px}
+/* A fixed track holds the prompt, its guidance and the action reference.
+   Both hands are sized by their own tracks, independent of the current text. */
+.table-center {grid-column:2;grid-row:2;justify-self:center;width:min(100%,690px);min-height:0;
+  display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);padding:15px 4px 3px;position:relative}
+.table .prompt,.table .move-reference {grid-area:1/1;align-self:stretch;min-height:0;min-width:0;
+  display:flex;flex-direction:column;justify-content:safe center;text-align:center;overflow-y:auto;padding:4px 7px}
+.table .prompt>* {flex-shrink:0}
+.table .prompt :is(.drawn,.buttons,.decision-buttons) {justify-content:center}
+.table .prompt>.buttons,.table .prompt>.decision-buttons {order:2}
+.table .prompt .season-note {order:1}
+.table .prompt .drawn {margin-block:0;--card:clamp(60px,11cqh,95px)}
+.table .prompt-look .kicker {margin-bottom:6px}
+.table .prompt .drawn button {margin-top:3px}
+.table .prompt .decision-buttons {align-content:center}
+.table .prompt:not(.prompt-look):has(.scene-guide) .kicker,
+.table .prompt:is(.prompt-inspect,.prompt-winterSummon) .kicker {display:none}
+.table .prompt:is(.prompt-inspect,.prompt-winterSummon) h2 {margin-top:0;font-size:clamp(22px,2.25cqw,30px)}
+.table .prompt-inspect .decision-buttons {gap:6px}
+.table .prompt-inspect .decision-buttons button {padding-inline:8px}
+.table .prompt:has(.scene-guide) h2,.table .prompt:has(.scene-guide) .decision-question {
+  font-size:clamp(23px,2.3cqw,35px);margin-top:0}
+.table .prompt:has(.scene-guide) .decision-buttons {margin-top:8px}
+.table .prompt :is(.private-draw,.drawn) .room-role-card {flex-shrink:0}
+.table .scene-guide {margin:9px auto 0;padding:10px 16px;width:fit-content;max-width:min(100%,590px);
+  display:flex;align-items:center;gap:13px;text-align:left;font:550 clamp(14px,1.13cqw,18px)/1.36 var(--sans);
+  color:#252119;background:linear-gradient(120deg,#fff6df,#f5e2bd);border-radius:7px;
+  border:1px solid #f3ce85;box-shadow:0 5px 18px #0e100e30}
+.table .scene-guide b {flex:none;color:#7e421e;font-size:11px;letter-spacing:.11em;text-transform:uppercase}
+.table .scene-guide span {padding-left:13px;border-left:1px solid #b59465a6;text-wrap:pretty}
+.table .move-slot {display:grid;min-width:0;min-height:0;border-radius:6px;cursor:help}
+.table .move-slot:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.table .move-slot .move {width:100%;pointer-events:none}
+.table .move-slot:is(:hover,:focus-visible) .move {opacity:.83;border-color:var(--accent)}
+.table .move-reference[hidden] {display:none}
+.table-center.reading-move .prompt {opacity:0;pointer-events:none}
+.table-center .move-reference {padding:10px clamp(14px,1.8cqw,28px);margin:auto 0;max-height:100%;position:relative;z-index:2;
+  border-radius:10px;box-shadow:0 6px 24px #0003,inset 0 0 0 3px #ffffff04;
+  background:var(--deep);border:1px solid var(--rule);pointer-events:none}
+.reference-head {display:flex;align-items:center;gap:14px;font:600 clamp(15px,1.3cqw,21px)/1.2 var(--serif);color:var(--ink)}
+.reference-head:before,.reference-head:after {content:"";flex:1;border-top:1px solid var(--rule)}
+.reference-effects {display:flex;gap:16px;text-align:left;margin-top:10px}
+.reference-effect {flex:1;min-width:0}
+.reference-effect:only-child {text-align:center}
+.reference-effect+.reference-effect {padding-left:16px;border-left:1px solid var(--rule)}
+.reference-effect>div {font:700 11px/1.35 var(--sans);color:var(--accent);letter-spacing:.13em;text-transform:uppercase}
+.reference-effect small {font-size:11px;margin-left:9px;letter-spacing:0;color:var(--ink);text-transform:none}
+.reference-effect h3 {font:500 clamp(22px,2.05cqw,34px)/1.1 var(--serif);margin:3px 0 5px}
+.reference-effect p {font:450 clamp(14px,min(1.15cqw,2.1cqh),19px)/1.35 var(--sans);color:var(--ink);text-wrap:pretty}
+.reference-reason {margin-top:8px;color:var(--accent);font-weight:600;font-size:13px}
 .table .kicker {display:flex;align-items:center;justify-content:center;gap:12px}
 .table .kicker:before,.table .kicker:after {content:"";width:30px;height:1px;background:var(--rule)}
 .table .prompt h2,.table .decision-question {font-size:clamp(22px,2.5cqw,40px);margin-top:6px}
@@ -294,8 +346,8 @@ footer a:hover {text-decoration:underline}
   .table .dock {padding-bottom:10px}
 }
 @container board (min-width:571px) and (max-width:900px){
-  .table:is(.n5,.n6) .oval :is(.north,.west,.east) .seat {--card:75px}
-  .table.fit:is(.n5,.n6) .oval :is(.north,.west,.east) .seat {--card:min(8cqw,66px)}
+  .table:is(.n5,.n6) .oval :is(.north,.west,.east) .seat {--card:43px}
+  .table.fit:is(.n5,.n6) .oval :is(.north,.west,.east) .seat {--card:min(8cqw,43px)}
 }
 @container board (max-width:900px){
   .stage {--edge:3cqw;font-size:14px}
@@ -315,14 +367,24 @@ footer a:hover {text-decoration:underline}
   .select-seat span {font-size:10px;padding:4px 6px}
 
   .table {grid-template-rows:50px minmax(0,1fr) 154px}
-  .oval {display:flex;flex-wrap:wrap;align-content:space-evenly;justify-content:center;align-items:center;gap:9px 3.1cqw}
+  .oval {grid-template-columns:100%;grid-template-rows:minmax(0,1fr) clamp(282px,34cqh,337px) minmax(0,1.05fr)}
+  .table:is(.n5,.n6) .oval {grid-template-rows:minmax(0,1.45fr) clamp(298px,33cqh,337px) minmax(0,1fr)}
+  .rivals {grid-column:1;grid-row:1;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;align-items:center;gap:6px 3.1cqw}
+  .table .rivals .seat {margin-bottom:30px}
+  .table .south {grid-column:1;grid-row:3;container-type:normal}
+  .table-center {grid-column:1;width:100%;padding:4px 0}
+  .table .scene-guide {font-size:14px;padding:9px 12px;gap:9px}
+  .table .scene-guide span {padding-left:9px}
+  .table .reference-effects {gap:12px}
+  .table .reference-effect+.reference-effect {padding-left:12px}
   .ring {inset:7% 3%}
-  .north,.south,.west,.east {display:contents;container-type:normal}
+  .north,.west,.east {display:contents;container-type:normal}
   .west .seat {order:-1}
-  .table .oval :is(.north,.west,.east) .seat {--card:min(11.7cqw,90px);--gap:4px;width:27cqw}
-  .table.fit .oval :is(.north,.west,.east) .seat {--card:min(8cqw,67px)}
-  .table .oval .south .self {order:3;width:100%;--card:min(25.5cqw,126px)}
-  .table .prompt {order:2;width:100%;flex-basis:100%;padding:11px 5px;background:var(--base);border:1px solid var(--rule);border-radius:6px}
+  .table .oval :is(.north,.west,.east) .seat {--card:min(11.7cqw,65px);--gap:4px;width:27cqw}
+  .table.fit .oval :is(.north,.west,.east) .seat {--card:min(8cqw,65px)}
+  .table .oval .south .self {width:100%;--card:min(25.5cqw,11cqh,123px)}
+  .table:is(.n5,.n6) .oval .south .self {--card:min(25cqw,10cqh,112px)}
+  .table .prompt {width:100%;padding:8px 6px;background:var(--base);border:1px solid var(--rule);border-radius:6px}
   .table .dock {padding:10px 0}
   .table .moves {grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 6px}
   .table .move img {width:32px}
@@ -379,9 +441,19 @@ footer a:hover {text-decoration:underline}
   .table .decision-buttons .counter-choice {flex-basis:100%;padding:6px;font-size:12px}
   .table .decision-buttons button {min-height:32px}
   .table .identity {font-size:12px;gap:4px}
-  .table .oval .south .self {--card:min(25cqw,112px)}
-  .table:is(.n5,.n6) .oval :is(.north,.west,.east) .seat {--card:min(11.7cqw,57px)}
-  .table.fit:is(.n5,.n6) .oval :is(.north,.west,.east) .seat {--card:min(8cqw,52px)}
+  .table .oval .south .self {--card:min(25cqw,11cqh,112px)}
+  .table .reference-effects {gap:9px}
+  .table .reference-effect+.reference-effect {padding-left:9px}
+  .table-center .move-reference {padding:12px 10px}
+  .table .reference-effect h3 {font-size:20px}
+  .table .reference-effect p {font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+  .table .scene-guide {display:block;padding:7px 11px;text-align:center}
+  .table .scene-guide b {display:block;font-size:10px;margin-bottom:3px}
+  .table .scene-guide span {padding:0;border:none}
+  .table .prompt .private-draw {--card:56px}
+  .table .prompt .drawn {--card:min(21cqw,78px);gap:8px}
+  .table:is(.n5,.n6) .oval :is(.north,.west,.east) .seat {--card:min(11.7cqw,43px)}
+  .table.fit:is(.n5,.n6) .oval :is(.north,.west,.east) .seat {--card:min(8cqw,43px)}
   .gallery:is(.n5,.n6) {grid-template-rows:50px 48% minmax(0,1fr)}
   .gallery:is(.n5,.n6) .spread {grid-template-columns:repeat(2,minmax(0,1fr))}
   .gallery .move {gap:7px}
@@ -568,9 +640,7 @@ footer .sound-controls>.sound-toggle,footer .sound-controls>.sound-settings-butt
 
 /* The target caption has its own space underneath the selectable area. */
 .select-seat span{line-height:1.1;white-space:nowrap}
-.seat.targetable{margin-bottom:38px}
-.table .north .targetable{--card:min(13cqw,calc((100cqh - 87px)*.7333),116px)}
-.table.fit .north .targetable{--card:min(8.5cqw,calc((100cqh - 87px)*.7333),116px)}
+.stage:not(.table) .seat.targetable{margin-bottom:38px}
 .hand .opponents:has(.targetable){gap:8px}
 .hand .opponents .seat.targetable{--card:min(6.6cqw,calc((27cqh - 82px)*.7333),113px)}
 .hand.fit .opponents .seat.targetable{--card:min(4.96cqw,calc((27cqh - 82px)*.7333),110px)}
@@ -580,15 +650,10 @@ footer .sound-controls>.sound-toggle,footer .sound-controls>.sound-settings-butt
 #tools #modes [data-mode=shiki][aria-pressed=true]{background:#15554a;border-color:#75b8a4;color:#fff8e9}
 #tools #modes [data-mode=seasons]:disabled{cursor:help}
 @container board (max-width:900px){
-  .seat.targetable{margin-bottom:31px}
-  .oval:has(.targetable){row-gap:13px}
+  .stage:not(.table) .seat.targetable{margin-bottom:31px}
   .hand .opponents .seat.targetable{--card:min(7.6cqw,calc((21cqh - 70px)*.7333),76px)}
   .hand.fit .opponents .seat.targetable{--card:min(5.3cqw,calc((21cqh - 70px)*.7333),70px)}
   .hand .opponents .seat.targetable{margin-bottom:31px}
-  .table .oval .north .targetable{--card:min(11.7cqw,76px)}
-  .table.fit .oval .north .targetable{--card:min(8cqw,63px)}
-  .table:is(.n5,.n6) .oval:has(.targetable) :is(.north,.west,.east) .seat{--card:min(10.6cqw,57px)}
-  .table.fit:is(.n5,.n6) .oval:has(.targetable) :is(.north,.west,.east) .seat{--card:min(7.9cqw,54px)}
 }
 @container board (max-width:570px){
   .hand:is(.n5,.n6):has(.targetable){grid-template-rows:52px 28% minmax(0,1fr)}
@@ -599,8 +664,6 @@ footer .sound-controls>.sound-toggle,footer .sound-controls>.sound-settings-butt
   .hand.fit .opponents .seat.targetable{--card:min(7.8cqw,61px)}
   .table .prompt-inspect .private-draw{width:100%;margin-block:2px}
   .table .prompt-inspect .decision-buttons{gap:5px}
-  .table:is(.n5,.n6) .oval:has(.targetable) :is(.north,.west,.east) .seat{--card:min(10.6cqw,50px)}
-  .table.fit:is(.n5,.n6) .oval:has(.targetable) :is(.north,.west,.east) .seat{--card:min(7.9cqw,48px)}
 }
 @media(min-width:1031px) and (max-width:1200px){
   #tools button,#tools select,#tools #modes button,#tools #season {font-size:12px;padding-inline:5px}

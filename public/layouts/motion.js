@@ -16,6 +16,24 @@
     locked=false;
     preview.removeAttribute('aria-busy');
   }
+  // Split only completed turns. This preserves gross changes when the
+  // incoming seat just paid coins or was the target of Extort.
+  function handoff(outgoing,oldYou,after){
+    if(!outgoing.turnNumber||outgoing.turnNumber+1!==after.room.turnNumber||
+       root.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return null;
+    const frames=root.URAMAKU_FEEDBACK.timeline(outgoing,after.room,oldYou,after.you);
+    if(!frames[1]?.turn)return null;
+    const next=after.room.players.find(p=>p.id===after.room.turnPlayerId);
+    return {...after,...frames[0],kind:'handoff',action:null,eligible:[],target:null,chooseCard:false,
+      lessonResult:null,nextPlayer:next.id===after.you.id?'You':next.name};
+  }
+  function pause(preview,finish){
+    locked=true;
+    preview.setAttribute('aria-busy','true');
+    preview.querySelector('.stage').inert=true;
+    // clear() cancels this alongside the other effects on reset or layout change.
+    later(850,finish);
+  }
   function capture(preview){
     return preview.querySelector('.drawn .room-role-card,.private-draw .room-role-card')?.getBoundingClientRect();
   }
@@ -112,7 +130,7 @@
     if(cmd==='challenge')sound('challenge');
     if(cmd==='counter')sound(old.kind==='information'?'intrigue':'counter');
     if(cmd==='inspect'||cmd==='close')sound('discard');
-    if(cmd==='continue'&&old.room.season===room.season)sound('turn');
+    if((cmd==='income'||cmd==='continue'&&v.kind!=='handoff')&&old.room.season===room.season)sound('turn');
     if(cmd==='card'&&['information','gossip'].includes(old.kind))sound('intrigue');
     if(cmd==='deck'&&v.kind==='deckChoice')sound('draw');
     if(['inspect','summon','winterSummon','look'].includes(v.kind)&&(cmd==='reset'||old?.kind!==v.kind)){
@@ -176,5 +194,5 @@
     }
     if(room.status==='finished')sound(room.winner==='You'?'victory':'defeat');
   }
-  root.URAMAKU_STUDY_MOTION={show,clear,capture,busy:()=>locked};
+  root.URAMAKU_STUDY_MOTION={show,clear,capture,handoff,pause,busy:()=>locked};
 })(window);

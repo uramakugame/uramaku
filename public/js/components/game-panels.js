@@ -17,7 +17,7 @@
   if(!room.season||!r)return '';
   const changes={
    spring:{income:'SpringIncome',tax:'Gain',intrigue:'Intrigue',gossip:'Gossip'},
-   summer:{earn:'Gain',divinate:'Divinate',curse:'Payment',renounce:'Renounce'},
+   summer:{earn:'Gain',divinate:room.revealFactions?'DivineFactions':'Divine',curse:'Payment',renounce:'Renounce'},
    fall:{purge:'Cost',overthrow:'Cost',hireBlade:'Cost',assassinate:'Cost',hireGuard:'Cost'},
    winter:{income:'WinterIncome',loot:'Take',extort:'Take',enforce:'Payment',summon:'Summon'}
   };
@@ -49,7 +49,7 @@
   const key=id+(type==='counter'?'Counter':'Action');
   const special={
    spring:{courtesanAction:'springIntrigue',courtesanCounter:'springGossip'},
-   summer:{shrineMaidenAction:'summerDivinate',abbotCounter:'summerBlock'},
+   summer:{shrineMaidenAction:room.revealFactions?'summerDivineFactions':'summerDivine',abbotCounter:'summerBlock'},
    winter:{magistrateAction:'winterDraw'}
   }[room.season]?.[key];
   if(id==='lord'&&type==='action'&&room.riot)return word('zeroTax',lang);

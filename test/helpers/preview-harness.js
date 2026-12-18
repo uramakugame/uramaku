@@ -8,6 +8,11 @@ module.exports=function preview(search,enabled=true,animate=false,page=html){
   const scripts=Array.from(page.matchAll(/<script src="([^"]+)"/g),m=>m[1]);
   const timers=new Map(),sounds=[];
   let serial=0;
+  function fire(delay){
+    const [id,job]=Array.from(timers).find(([,t])=>t.delay===delay)||[];
+    assert(job,'Missing timer at '+delay+'ms');
+    timers.delete(id);job.fn();
+  }
   function drain(){
     for(let n=0;n<500&&timers.size;n++){
       const [id,job]=Array.from(timers).sort((a,b)=>a[1].delay-b[1].delay)[0];
@@ -51,5 +56,5 @@ module.exports=function preview(search,enabled=true,animate=false,page=html){
   const find=selector=>document.querySelector(selector);
   const click=selector=>{const el=find(selector);assert(el,'Missing '+selector);el.click();};
   const select=(selector,value)=>{const el=find(selector);el.value=value;el.onchange();};
-  return {window,find,click,select,sounds,drain,scene:name=>select('#scene',name)};
+  return {window,find,click,select,sounds,drain,fire,dispatchDocument:h.dispatchDocument,scene:name=>select('#scene',name)};
 };

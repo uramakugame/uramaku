@@ -15,6 +15,7 @@ const practice=(search='',enabled=true,animate=false)=>preview(search,enabled,an
   h.click('[data-lesson="tax"]');
   h.click('.move[data-value="earn"]');h.click('[data-do="play"]');
   assert.equal(h.find('.prompt-done h2').textContent,'Try again');
+  assert(!h.find('[data-do="next"]'));
   h.click('[data-do="reset"]');
   h.click('.face[data-value="tax"]');h.click('[data-view="hand"]');
   assert.equal(h.find('[data-do="play"]').textContent,'Claim Lord');
@@ -28,6 +29,28 @@ const practice=(search='',enabled=true,animate=false)=>preview(search,enabled,an
   assert(h.find('.complete[data-lesson="tax"]'));
   assert(!h.find('.complete[data-lesson="bluff"]'));
   assert(h.find('#preview').hidden);
+}
+{
+  const h=practice('?layout=table&lesson=springIntrigue');
+  h.click('[data-counter="lord"]');
+  assert.equal(h.find('.prompt-done h2').textContent,'Try again');
+  assert(!h.find('[data-do="next"]'));
+  h.click('[data-do="reset"]');
+  h.click('[data-decline]');
+  assert.match(h.find('#tableGuide').textContent,/Pay 2 to hide 2/);
+  h.click('[data-counter="keepOne"]');
+  assert.match(h.find('#tableGuide').textContent,/Choose 1 card/);
+  h.click('[data-do="card"][data-value="0"]');
+  assert(!h.find('[data-do="next"]'));
+  h.click('[data-do="reset"]');
+  h.click('[data-counter="courtesan"]');
+  h.click('[data-do="card"][data-value="0"]');
+  assert.match(h.find('#tableGuide').textContent,/1 more card/);
+  h.click('[data-do="card"][data-value="1"]');
+  h.click('[data-do="close"]');
+  assert(h.find('[data-do="next"]'));
+  h.click('[data-do="reset"]');
+  assert(!h.find('[data-do="next"]'));
 }
 for(const layout of ['table','hand']){
   const h=practice('?layout='+layout);
@@ -68,12 +91,16 @@ for(const layout of ['table','hand']){
   for(const tile of tiles){
     const id=tile.dataset.lesson;
     h.click('[data-lesson="'+id+'"]');
-    assert(h.window.location.search.includes('lesson='+id));
+    assert(h.window.location.search.includes('lesson='+(id==='divinate'?'divine':id)));
     assert(h.find('.'+layout+'.n4'));
-    assert(h.find('#lessonCoach').textContent.length>12);
+    assert.equal(h.find('#lessonCoach').hidden,layout==='table');
+    const guide=h.find(layout==='table'?'.table-center .scene-guide':'#lessonCoach');
+    assert(guide?.textContent.length>12,id);
+    assert(!h.find('[data-do="next"]'));
     steps[id]();
     assert.equal(h.find('.prompt-done h2')?.textContent,'Scene complete',id);
     assert(!h.find('[data-do="continue"]'));
+    assert(h.find('[data-do="next"]'),id);
     assert(!/undefined|\bnull\b|NaN/.test(h.find('#preview').innerHTML),id);
     if(id==='winter')cmd('next');
     else h.click('#allLessons');

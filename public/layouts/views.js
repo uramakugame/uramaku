@@ -29,6 +29,7 @@
   const coin=n=>`<span class="coin" aria-label="${n} coins"><i aria-hidden="true"></i>${n}</span>`;
   const cmd=(id,name,value='',cl='')=>`<button class="cmd ${cl}" data-do="${id}" data-value="${value}">${name}</button>`;
   const roleCard=(role,slot,status='')=>cards.revealed({role,slot,name:game.ROLES[role].name,status});
+  const escape=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const effect=text=>text.split('\n').at(-1).replace(/; /g,'. ');
 
   function masthead(v){
@@ -59,7 +60,7 @@
     const reason=select?'':feedback.unavailableReason(v.room,v.you,role.actionId,'en');
     const label=reason||(select?choice+' '+role.name:role.name+' · '+role.action+' / '+role.counter);
     return `<button class="face ${select?'pick':''} ${v.action===role.actionId?'marked':''}" data-do="${select?'card':'action'}"
-      ${reason?'disabled':''} aria-label="${label}" data-value="${select?i:role.actionId}" title="${label}">${art}</button>`;
+      ${reason?'disabled':''} aria-label="${escape(label)}" data-value="${select?i:role.actionId}"${v.layout==='table'?'':` title="${escape(label)}"`}>${art}</button>`;
   }
   function seat(v,p,index){
     const {room,you}=v,own=p.id===you.id,active=p.id===room.turnPlayerId&&room.status==='playing';
@@ -76,23 +77,48 @@
       ${target?`<button class="select-seat" data-do="target" data-value="${p.id}" aria-pressed="${chosen}" aria-label="Target ${p.name}"><span>${chosen?'Selected':'Target'}</span></button>`:''}
     </article>`;
   }
+  // The Table reference uses the same seasonal effects and costs as a claim.
+  // It only reads public role metadata and the viewer's own requirements.
+  function reference(v,action){
+    const {room,you}=v,role=byAction(action);
+    const entry=(type,id,name,description)=>{
+      const changed=panels.change(room,id,'en');
+      const season=changed?`<small>${i18n.get(room.season,'en')}</small>`:'';
+      return `<div class="reference-effect"><div>${type}${season}</div>
+        <h3>${escape(name)}</h3><p>${escape(effect(description))}</p></div>`;
+    };
+    const main=entry('Action',action,i18n.action(action,'en'),role?panels.ability(room,role.id,'action'):panels.generalHint(room,action,'en'));
+    const counter=role?entry('Counter',role.counterId,role.counter,panels.ability(room,role.id,'counter')):'';
+    const heading=role?role.name+(room.revealFactions?' · '+i18n.get(role.factionId,'en'):''):'General action';
+    const reason=feedback.requirementReason(room,you,action,'en');
+    return `<div class="reference-head">${escape(heading)}</div><div class="reference-effects">${main}${counter}</div>
+      ${reason?`<div class="reference-reason">${escape(reason)}</div>`:''}`;
+  }
   function actions(v,group='all'){
     const {room,you}=v;
     const list=panels.actions({room,you,renderAction({action,role,classes,disabled,name,portrait}){
       if((group==='general'&&role)||(group==='roles'&&!role))return '';
       const cost=room.rules.costs[action];
       const who=role?room.roles[role].name:'General';
-      const desc=effect(role?panels.ability(room,role,'action'):panels.generalHint(room,action,'en'));
-      const counter=role?' · '+room.roles[role].counter+' · '+effect(panels.ability(room,role,'counter')):'';
       const price=cost?coin(cost):'';
-      const change=panels.change(room,action,'en');
-      const changed=change?' · '+i18n.get(room.season,'en')+' · '+change:'';
-      const reason=disabled&&v.kind==='turn'?feedback.unavailableReason(room,you,action,'en'):'';
-      return `<button class="move ${classes}" data-do="action" data-value="${action}" ${disabled||v.kind!=='turn'?'disabled':''}
-          aria-pressed="${v.action===action}" title="${reason||who+' · '+desc+counter+changed}">
+      const table=v.layout==='table',unavailable=disabled||v.kind!=='turn';
+      const inspect=`data-reference="${action}"`;
+      let help=unavailable?'':inspect;
+      if(!table){
+        const desc=effect(role?panels.ability(room,role,'action'):panels.generalHint(room,action,'en'));
+        const counter=role?' · '+room.roles[role].counter+' · '+effect(panels.ability(room,role,'counter')):'';
+        const change=panels.change(room,action,'en');
+        const changed=change?' · '+i18n.get(room.season,'en')+' · '+change:'';
+        const reason=disabled&&v.kind==='turn'?feedback.unavailableReason(room,you,action,'en'):'';
+        help=`title="${escape(reason||who+' · '+desc+counter+changed)}"`;
+      }
+      const button=`<button class="move ${classes}" data-do="action" data-value="${action}" ${unavailable?'disabled':''}
+          aria-pressed="${v.action===action}" ${help}>
         <img src="${portrait}" alt="">
         <span class="move-label"><b>${name}</b><small>${who}</small></span>${price}
       </button>`;
+      // Disabled buttons do not consistently receive pointer or keyboard events.
+      return table&&unavailable?`<div class="move-slot" tabindex="0" aria-label="${escape(name)}" ${inspect}>${button}</div>`:button;
     }});
     return `<div class="moves ${group}" aria-label="Actions">${list}</div>`;
   }
@@ -109,7 +135,7 @@
     const play=ready?cmd('play',(role?'Claim '+role.name:'Use '+name)+(who?' on '+who.name:''),'','primary'):'';
     return `<div class="kicker">Your turn · ${caption}</div><h2>${name}</h2><p>${desc}</p>
       ${layout==='table'?'':reactive}
-      ${needsTarget&&!who?'<strong class="instruction">Choose an opponent</strong>':''}
+      ${needsTarget&&!who&&!v.coach?'<strong class="instruction">Choose an opponent</strong>':''}
       ${targets}<div class="buttons">${cmd('back','Cancel')}${play}</div>`;
   }
   function decision(v){
@@ -117,18 +143,22 @@
     const active=room.players.find(p=>p.id===room.turnPlayerId);
     const turn=active?.id===you.id?'Your turn':active?.name+'’s turn';
     const title=(label,description='')=>`<h2>${label}</h2>${description?`<p>${description}</p>`:''}`;
-    let top=`<div class="kicker">${turn}</div>`;
+    const top=`<div class="kicker">${turn}</div>`;
+    if(kind==='handoff')return top+title('Turn complete',v.nextPlayer==='You'?'You play next.':v.nextPlayer+' plays next.');
     if(kind==='ready')return '<div class="kicker">Opening draw</div>'+title('Deal the cards',
-      room.revealFactions?'Choose Order or Veil on each pass.':'Everyone draws '+room.handSize+' cards, one per pass.')+
+      v.coach?'':room.revealFactions?'Choose Order or Veil on each pass.':'Everyone draws '+room.handSize+' cards, one per pass.')+
       '<div class="buttons">'+cmd('deal','Start deal','','primary')+'</div>';
     if(['deckChoice','payment','inspect','winterSummon','renounce','gossip'].includes(kind)){
       const part=panels.decision({room,you});
       const draft=room.pending.purpose==='draft';
+      if(layout==='table'&&kind==='gossip'&&room.pending.count===1)part.message=i18n.get('gossipOne','en');
+      if(v.coach&&['inspect','winterSummon','renounce','gossip','deckChoice'].includes(kind))part.message='';
       return (draft?`<div class="kicker">Pass ${you.influences.length+1} of ${room.handSize}</div>`:top)+
         title(part.title,part.message)+(part.controls?`<div class="decision-buttons">${part.controls}</div>`:'');
     }
     if(kind==='turn'){
       if(v.action)return picked(v);
+      if(v.coach)return top+title(escape(v.lessonLabel));
       if(layout==='hand'&&v.drawer)return top+title('Claim a role','Choose any role, including one you don’t hold.')+actions(v,'roles')+cmd('back','Back to hand');
       const help={
         table:'Choose an action below or select one of your cards.',
@@ -143,13 +173,14 @@
     }
     if(kind==='claim'||kind==='counterClaim')return top+panels.challenge({room,you});
     if(kind==='counterOffer')return top+title(room.pending.claimantName+' targets you with '+i18n.action(room.pending.action,'en'))+panels.counter({room,you});
-    if(kind==='lose')return top+title('Lose an influence','Select one of your cards to turn face up permanently.');
+    if(kind==='lose')return top+title('Lose an influence',v.coach?'':'Select one of your cards to turn face up permanently.');
     if(kind==='summon')return top+`<div class="drawn">${roleCard(you.summonDrawnRole,2)}
-      <div>${title('Summon','Select a card in your hand to replace.') }${cmd('discard','Discard draw')}</div></div>`;
+      <div>${title('Summon',v.coach?'':'Select a card in your hand to replace.') }${cmd('discard','Discard draw')}</div></div>`;
     if(kind==='information'){
       const remaining=(room.pending.hideCount||1)-you.selectedSlots.length;
-      return top+(v.chooseCard?title('Intrigue',i18n.get('selectHidden','en',{count:remaining})):
-        title('Intrigue','Mei wants to see your cards. Pay 1 coin for each card you hide.')+panels.information({room,you}));
+      const key=layout==='table'&&room.pending.hideCount===1?'hideOne':'selectHidden';
+      return top+(v.chooseCard?title('Intrigue',v.coach?'':i18n.get(key,'en',{count:remaining})):
+        title('Intrigue',v.coach?'':'Mei wants to see your cards. Pay 1 coin for each card you hide.')+panels.information({room,you}));
     }
     if(kind==='look'){
       const intel=you.investigated;
@@ -160,7 +191,7 @@
       const {passed,detail,last}=v.lessonResult;
       return title(passed?'Scene complete':'Try again',detail)+`<div class="buttons">
         ${cmd('reset','Replay','',passed?'':'primary')}
-        ${cmd('next',last?'All scenes':'Next scene','',passed?'primary':'')}</div>`;
+        ${passed||layout!=='table'?cmd('next',last?'All scenes':'Next scene','',passed?'primary':''):''}</div>`;
     }
     const label=room.winner?room.winner+' wins':you.alive?'Turn complete':'You’re out';
     const canContinue=you.alive&&room.status==='playing';
@@ -170,15 +201,18 @@
   function render(view,layout){
     const v={...view,layout};
     const [me,...others]=v.room.players.map((p,i)=>seat(v,p,i));
-    const note=['done','look','lose'].includes(v.kind)||v.drawer?'':panels.seasonNote(v.room,v.action);
-    const prompt=`<section class="prompt prompt-${v.kind} ${v.action?'picked':''}" tabindex="-1" aria-live="polite">${decision(v)}${note}</section>`;
+    const redundant=layout==='table'&&v.kind==='inspect'&&!v.room.revealFactions;
+    const note=redundant||['done','look','lose','handoff'].includes(v.kind)||v.drawer?'':panels.seasonNote(v.room,v.action);
+    const guide=v.coach?`<aside class="scene-guide" id="tableGuide"><b>${v.lessonStart?'Your goal':'Next step'}</b><span>${escape(v.coach)}</span></aside>`:'';
+    const prompt=`<section class="prompt prompt-${v.kind} ${v.action?'picked':''}" tabindex="-1" aria-live="polite">${decision(v)}${guide}${note}</section>`;
     let body;
     if(layout==='table'){
       const sides=others.length>2;
       const west=sides?others.shift():'',east=sides?others.pop():'';
       body=`<div class="oval"><div class="ring"></div>
-        <div class="north">${others.join('')}</div>
-        <div class="west">${west}</div>${prompt}<div class="east">${east}</div>
+        <div class="rivals"><div class="north">${others.join('')}</div>
+          <div class="west">${west}</div><div class="east">${east}</div></div>
+        <div class="table-center">${prompt}<aside class="move-reference" role="tooltip" hidden></aside></div>
         <div class="south">${me}</div></div>
       <div class="dock">${actions(v)}</div>`;
     }else if(layout==='gallery'){
@@ -197,7 +231,7 @@
         <div class="frame"><div inert>${render(view,key)}</div></div>
         <h2>${d.title}</h2><p>${d.text}</p><p>${d.trade}</p></article>`).join('')}</div></div>`;
   }
-  const api={render,compare,designs};
+  const api={render,compare,designs,reference};
   if(node)module.exports=api;
   else root.URAMAKU_VIEWS=api;
 })(typeof window==='undefined'?null:window);

@@ -7,11 +7,15 @@
 | [Table](https://uramaku-development.up.railway.app/layouts/?layout=table) | Choose an action below the board or select a card in your hand. | Select the target directly on the table. Claims and responses appear in the center. |
 | [Hand](https://uramaku-development.up.railway.app/layouts/?layout=hand) | Select either held role or open **Claim any role** for the full cast. | Choose a target from the list or from the opponent strip. Respond beside your cards. |
 
+In Table, hover over an action or focus it with the keyboard to read the effect and the role’s counter. This works even when you cannot play the action. Move away or press Escape to see your current choice again. Selecting a role still shows the effect before you confirm.
+
+The center reserves space for decisions so the hands stay in place. At the end of a turn, Table shows the action’s result for 850 ms before the next seat becomes active and receives income. Reduced motion skips the pause.
+
 ## Try a round
 
 1. Open [Opening draw with six players](https://uramaku-development.up.railway.app/layouts/?layout=table&scene=deal&seats=6&modes=seasons,factions,riot). Select **Start deal**. With Factions active, pick Order or Veil each pass. Watch the remaining counts change as the cards arrive.
 2. Select **Your turn** and choose Tax. The confirmation reads **Claim Lord**. Try Summon and check **Claim Magistrate**. Select **Next turn** after resolving an action to let the other seats act and advance the game.
-3. In [Hand during Summer](https://uramaku-development.up.railway.app/layouts/?layout=hand&scene=divinate&seats=4&modes=seasons,factions&season=summer), inspect two cards. Try both from one deck and one from each. Reordering is available only when both return to the same deck.
+3. In [Hand during Summer](https://uramaku-development.up.railway.app/layouts/?layout=hand&scene=divine&seats=4&modes=seasons,factions&season=summer), inspect two cards. Try both from one deck and one from each. Reordering is available only when both return to the same deck.
 4. In [Winter](https://uramaku-development.up.railway.app/layouts/?layout=table&scene=summon&seats=6&modes=seasons,factions&season=winter), use Summon. Discard any two cards from your hand and the private draw.
 5. In [Riot with an empty treasury](https://uramaku-development.up.railway.app/layouts/?layout=hand&scene=chaos&modes=riot), try Loot and Overthrow. Returning coins to the treasury ends Chaos.
 6. In [Spring Intrigue](https://uramaku-development.up.railway.app/layouts/?layout=table&scene=privacy&modes=shiki,seasons&season=spring), compare the Intrigue and Gossip notes. Allow Intrigue, pay 2 and choose the two cards to hide. Replay to try Gossip instead.
