@@ -292,6 +292,9 @@ function copyRoomCode(button){
 }
 // Room and player-board rendering
 function render(){
+ const currentSeason=state?.status==='playing'?state.season:null;
+ if(currentSeason)document.body.setAttribute('data-season',currentSeason);
+ else document.body.removeAttribute('data-season');
  window.URAMAKU_PROJECT.bind(app);reactionSession.sync();window.URAMAKU_RIOT_STATE?.sync(app,{room:state,lang:referenceLanguage});window.URAMAKU_INTEL?.sync(app,{code:state?.code??null,lang:referenceLanguage});
  window.URAMAKU_PRESENTATION?.sync(app,{code:state?.code??null,lang:referenceLanguage});
  const movingCards=window.URAMAKU_CARD_MOTION?.capture(app)||[];

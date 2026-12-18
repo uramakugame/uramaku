@@ -144,6 +144,42 @@
         701
       ],
       "assetSHA256": "f1fe853508a9b5584797e7c7ca27afec5a9219ea7e711fe0dcc1022e650d2c47"
+    },
+    {
+      "roleId": "shrineMaiden",
+      "role": "Shrine Maiden",
+      "sourceFile": "Shrine Maiden[face,3].png",
+      "sourceSHA256": "fe46128283b0b90a38ae6928641c8c433edaf1f717b7cffc0eb42538d8b0330c",
+      "crop": "Original supplied card PNG. The portrait area is framed by CSS.",
+      "asset": "/assets/portraits/shrineMaiden.png",
+      "dimensionsPx": [
+        825,
+        1125
+      ],
+      "bytes": 1233354,
+      "sourceDimensionsPx": [
+        825,
+        1125
+      ],
+      "assetSHA256": "fe46128283b0b90a38ae6928641c8c433edaf1f717b7cffc0eb42538d8b0330c"
+    },
+    {
+      "roleId": "abbot",
+      "role": "Abbot",
+      "sourceFile": "Abbot[face,3].png",
+      "sourceSHA256": "1eaf200d06237f9915fc528bbc3fce5a2e41875740eb8fbb9e91c9fe69dad3ce",
+      "crop": "Original supplied card PNG. The portrait area is framed by CSS.",
+      "asset": "/assets/portraits/abbot.png",
+      "dimensionsPx": [
+        825,
+        1125
+      ],
+      "bytes": 1268819,
+      "sourceDimensionsPx": [
+        825,
+        1125
+      ],
+      "assetSHA256": "1eaf200d06237f9915fc528bbc3fce5a2e41875740eb8fbb9e91c9fe69dad3ce"
     }
   ],
   "banner": {

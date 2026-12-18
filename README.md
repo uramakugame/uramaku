@@ -1,6 +1,6 @@
 # URAMAKU
 
-Uramaku is a multiplayer hidden-role card game with Classic, Faction, Riot and the optional Shiki expansion. The current build opens in English. Japanese translations, artwork and stored preferences remain available for a later release.
+Uramaku is a multiplayer hidden-role card game with a Classic setup and three combinable modes, Seasons, Factions and Riot. The current build opens in English. Japanese translations, artwork and stored preferences remain available for a later release.
 
 Start with the [physical-to-online comparison](docs/tabletop-parity.md), [current rules](docs/game-rules.md) and [playtest checklist](docs/playtest.md).
 
@@ -13,7 +13,7 @@ npm ci
 npm start
 ```
 
-Open http://localhost:3000. Create a room, browse public lobbies, or join a four-character code from another browser or tab. Mark every player ready, then start the match. The host sets capacity, Faction, Riot and the challenge timer. The Shiki setting appears when the server enables it. Base Riot defaults to 5 coins per player including each starting coin. Shiki adds Shrine Maiden and Abbot, starts each player with 2 coins and 3 cards, and sets Riot supply to 7 per player. The host can change the cast, choose 2 cards or turn off Seasons. The timer starts at 15 seconds and can be set to 10–60 seconds or disabled.
+Open http://localhost:3000. Create a room, browse public lobbies, or join a four-character code from another browser or tab. Mark every player ready, then start the match. The host sets capacity, Factions, Riot and the challenge timer. The Seasons setting appears when the server enables it. Base Riot defaults to 5 coins per player including each starting coin. Seasons adds Shrine Maiden and Abbot, starts each player with 2 coins and 3 cards, and sets Riot supply to 7 per player. The host can change the cast, choose 2 cards or turn off Seasons. The timer starts at 15 seconds and can be set to 10–60 seconds or disabled.
 
 The server now saves rooms and reconnect credentials in SQLite at `data/uramaku.sqlite` by default. Restarting it restores the saved hands, deck, turn and pending decision. Keep the `data/` directory when updating the application. A browser tab's private token restores its original seat; language and sound preferences stay in browser storage. Recovery after closing the tab is not guaranteed. No database installation is needed with Node 26.
 
@@ -21,15 +21,15 @@ After replacing an older installation, restart the server and reload the browser
 
 ## Availability
 
-Shiki is hidden by default. Set `SHIKI_ENABLED=true` in the Railway service variables for the desired environment and redeploy. Locally, run `SHIKI_ENABLED=true npm start`. The server reads the variable at startup. Set it to `false` or remove it and restart to hide the setup, expansion guide and seasonal Riot notes. Only `true` and `1` opt in.
+Seasons is hidden by default. Its internal flag retains the original expansion name. Set `SHIKI_ENABLED=true` in the Railway service variables for the desired environment and redeploy. Locally, run `SHIKI_ENABLED=true npm start`. The server reads the variable at startup. Set it to `false` or remove it and restart to hide the setup, expansion guide and seasonal Riot notes. Only `true` and `1` opt in.
 
 When disabled, the server rejects expansion setup requests, including from older clients. Restored waiting rooms and rematches return to six roles and two cards. A match already in play retains its original hand size and pending decisions until completion. This setting controls gameplay access. The shared client still includes expansion logic.
 
 The language switch is controlled by `languageToggleEnabled` in `shared/i18n.js`. The English build leaves the stored preference intact. Bilingual tests exercise both languages separately.
 
-## Review the three Classic layouts
+## Review Table and Hand
 
-Open [the comparison](https://uramaku-development.up.railway.app/layouts/?layout=compare) or `/layouts/` locally. These one-turn examples share the game engine, role artwork, action catalog and prompts. They have no socket connection or saved room. They are separate from multiplayer and the tutorial. See the [review guide](docs/classic-layouts.md).
+Open [the comparison](https://uramaku-development.up.railway.app/layouts/?layout=compare) or `/layouts/` locally. The practice boards use the shared game rules, audio, artwork, and card animations. Try the opening deal or start in a specific decision, combine modes, then select **Next turn** to advance. The examples never join a room. See the [review guide](docs/classic-layouts.md).
 
 ## Project map
 
@@ -129,7 +129,7 @@ Claims resolve before a target may counter. A player who challenges the original
 
 ## Turn presentation and wealth targets
 
-Riot wealth victory is **10 / 12 / 14 coins** for 2 / 3 / 4+ starting players, or **12 / 14 / 16** with Shiki. The shared presentation queue shows action effects first, a 520 ms turn-border handoff second, and the next player’s Income last. Action controls become available as Income starts; its animation is nonblocking; reactions and leaving remain usable. See [turn presentation](docs/action-turn-presentation.md).
+Riot wealth victory is **10 / 12 / 14 coins** for 2 / 3 / 4+ starting players, or **12 / 14 / 16** with Seasons. The shared presentation queue shows action effects first, a 520 ms turn-border handoff second, and the next player’s Income last. Action controls become available as Income starts; its animation is nonblocking; reactions and leaving remain usable. See [turn presentation](docs/action-turn-presentation.md).
 
 ## Information feedback and reactions
 

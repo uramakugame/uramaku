@@ -4,7 +4,7 @@ Focus on following turns before adding more visual effects. Play one Classic mat
 
 ## Current development build
 
-Verify that English opens even with a saved Japanese preference. The language buttons stay hidden. The regular multiplayer board uses the former log and outcome space for players and Current Turn. Check the [three layout studies](classic-layouts.md) separately.
+Verify that English opens even with a saved Japanese preference. The language buttons stay hidden. The regular multiplayer board uses the former log and outcome space for players and Current Turn. Check the [Table and Hand studies](classic-layouts.md) separately.
 
 Start with `SHIKI_ENABLED` unset and verify that a Classic lobby, Guide and Riot notes omit the expansion. For the Shiki cases below, use a test environment with `SHIKI_ENABLED=true`. After disabling the expansion, check restored lobbies, active hands and rematches. Automated bilingual coverage still exercises the retained Japanese interface.
 

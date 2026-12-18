@@ -1,26 +1,26 @@
-# Classic layout review
+# Table and Hand
 
-[Compare the three boards](https://uramaku-development.up.railway.app/layouts/?layout=compare). Open a board to try one turn. Switch views at any step to see precisely the same cards and pending choice. Change the scene or seat count to restart the example. The reset arrow replays it.
+[Compare both layouts](https://uramaku-development.up.railway.app/layouts/?layout=compare). Both use the same cards, roles, turn and pending choice. Switching between them preserves the decision. Gallery remains accessible in the footer.
 
-| View | Actions and cards | Current turn and prompts | Watch for |
-| --- | --- | --- | --- |
-| [Table](https://uramaku-development.up.railway.app/layouts/?layout=table) | All eight actions sit below the fanned hand. Choose an action and select a seat on the table. | The center shows the current decision, then confirmation. | Can players find a target and read its coin count with six people around the oval? |
-| [Gallery](https://uramaku-development.up.railway.app/layouts/?layout=gallery) | Seats keep a stable grid. Select a row or a held card for its effect, counter and price. Choose a target on the board or from the list. | The right column changes from actions to the pending decision. On phones it sits below the board. | Can players keep track of the attacker when the choices change? |
-| [Hand](https://uramaku-development.up.railway.app/layouts/?layout=hand) | Your two cards are the primary controls. Earn and Purge are direct choices. Claim any role opens all six, including bluffs. | Opponents sit in a strip above the hand. The prompt replaces the adjacent controls. | Does the extra tap discourage bluffing? Are opponents easy to compare? |
+| Layout | Your turn | Decisions |
+| --- | --- | --- |
+| [Table](https://uramaku-development.up.railway.app/layouts/?layout=table) | Choose an action below the board or select a card in your hand. | Select the target directly on the table. Claims and responses appear in the center. |
+| [Hand](https://uramaku-development.up.railway.app/layouts/?layout=hand) | Select either held role or open **Claim any role** for the full cast. | Choose a target from the list or from the opponent strip. Respond beside your cards. |
 
-## A short review route
+## Try a round
 
-1. Start in **Your turn**. Preview Tax from the Lord in your hand, cancel, then claim Extort, which you do not hold. Select a target. Switch views before confirming.
-2. Open [the six-seat challenge](https://uramaku-development.up.railway.app/layouts/?layout=table&scene=challenge&seats=6). Pass, then decide whether to claim a counter. Replay and challenge instead. Mei holds the Assassin, so a failed challenge and the attack cost both of your cards.
-3. In **Gossip**, select one of your cards and turn the private information back down. In **Summon**, replace an influence or discard the draw. In **Hide a card**, pay one coin and choose the card to keep hidden.
-4. Open [the six-seat fit check](https://uramaku-development.up.railway.app/layouts/?layout=compare&seats=6&fit=1). Each seat has a third sample card. The header reserves space for Order and Veil. This is a static spacing test. Return to Classic to resume the two-card decision.
+1. Open [Opening draw with six players](https://uramaku-development.up.railway.app/layouts/?layout=table&scene=deal&seats=6&modes=seasons,factions,riot). Select **Start deal**. With Factions active, pick Order or Veil each pass. Watch the remaining counts change as the cards arrive.
+2. Select **Your turn** and choose Tax. The confirmation reads **Claim Lord**. Try Summon and check **Claim Magistrate**. Select **Next turn** after resolving an action to let the other seats act and advance the game.
+3. In [Hand during Summer](https://uramaku-development.up.railway.app/layouts/?layout=hand&scene=divinate&seats=4&modes=seasons,factions&season=summer), inspect two cards. Try both from one deck and one from each. Reordering is available only when both return to the same deck.
+4. In [Winter](https://uramaku-development.up.railway.app/layouts/?layout=table&scene=summon&seats=6&modes=seasons,factions&season=winter), use Summon. Discard any two cards from your hand and the private draw.
+5. In [Riot with an empty treasury](https://uramaku-development.up.railway.app/layouts/?layout=hand&scene=chaos&modes=riot), try Loot and Overthrow. Returning coins to the treasury ends Chaos.
 
-## Recommendation
+## Controls and scope
 
-Try Gallery first with six players. It gives the extra card a predictable slot, keeps the two deck counts away from the hands, and has space for readable decisions. Keep Table as the alternative if pointing to a seat feels more natural. Hand is useful for testing whether larger artwork helps players learn their roles at the expense of bluff discovery.
+Classic clears the optional modes. Combine Seasons, Factions and Riot in any order. Changing the mode, scene, season or number of seats resets the sample position. The opening deal always starts in Spring when Seasons is active. The season selector jumps to a midgame example. The current round controls prices and income.
 
-## Scope
+The preview reads Seasons availability from the same `SHIKI_ENABLED` flag as multiplayer. No browser setting overrides that flag. Sound and mute preferences use the shared controls. Reduced motion suppresses card flights and decorative weather.
 
-These studies never join a room. Other seats pass challenges, decline counters, reveal requested cards and give up the first influence when needed. The challenge timer is off. The shared engine resolves costs, information, replacements and losses. Multiplayer timing, sound, animations, reconnection and the tutorial remain in the regular game. No study has been selected as the new design.
+These examples use a fixed seat order with **You** first. Opening hands come from a shuffled deck. The other scenes have repeatable hands for comparison. Scripted opponents pass challenges, decline counters, show requested cards, pay when possible and lose their first influence. Between turns they Earn, Loot during Chaos or Purge when required. The practice board does not join or save a live room.
 
-Run `node test/ui/classic-layouts.test.js` for all eight scenes, three layouts and five seat counts. Use `node test/ui/english-rollout.test.js` and `node test/integration/expansion-visibility.test.js` for language and expansion availability.
+Run `node test/ui/classic-layouts.test.js` to exercise the layouts, mode choices, private decisions, deal, sounds and cleanup.

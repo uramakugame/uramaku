@@ -1,8 +1,7 @@
 /* One shared asset catalog for live-game and guided-tutorial action cards. */
 const URAMAKU_ACTION_ART = Object.freeze({
-  // Use existing faction emblems until dedicated online portraits are approved.
-  divinate:'/assets/icons/order-emblem.svg',
-  curse:'/assets/icons/underworld-emblem.svg',
+  divinate:'/assets/portraits/shrineMaiden.png',
+  curse:'/assets/portraits/abbot.png',
   earn:'/assets/icons/earn-coins.svg',
   loot:'/assets/icons/chaos-loot.svg',
   tax:'/assets/portraits/lord.jpg',

@@ -34,7 +34,7 @@ See the [rules and season table](game-rules.md) for each action, trigger and exc
 - **Room size.** A custom cast must leave at least two cards after the maximum table is dealt. For a six-character swap with six seats, choose two cards per seat. For three cards per seat with six characters, reduce capacity to five. This keeps a two-card draw possible without recycling a loss.
 - **Private looks.** The viewer turns cards down using the on-card control. A new look replaces the old one. Exchanging or losing a card clears the corresponding knowledge. No public reveal command can authorize proof of a private look.
 - **Timing.** Keep the existing optional online timer for challenges only. When a single deck is available the engine draws from it automatically. Two-card draws reserve the first pick without exposing its role until both picks are committed.
-- **Art.** All existing portraits and backs are untouched. The two new roles use existing faction emblems until dedicated online portraits are approved. The visual redesign remains separate.
+- **Art.** The base portraits remain untouched. The approved Shrine Maiden and Abbot faces and all three 300 dpi backs are now in use. See [artwork](artwork.md). The two interactive designs remain separate from the live room.
 - **Saved rooms.** Use fresh rooms for this change. There is no conversion of an in-progress match from the old challenge, investigation or single-pile rules. Rematches preserve settings and clear all hands, draws and observations.
 
 ## Validation and release
