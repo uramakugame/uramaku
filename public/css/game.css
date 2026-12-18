@@ -1514,6 +1514,11 @@ img[src*="/assets/portraits/swordsman.jpg"]{object-position:75% 12%!important}
     row-gap:10px;
     overflow-x:visible;
   }
+  /* Only the live room gives the whole second column to the current turn
+     and board. The existing tutorial retains its independent reading rail. */
+  .game-shell .game-layout.live-layout{
+    grid-template-columns:clamp(170px,17vw,260px) minmax(0,1fr);
+  }
   .game-shell .game-layout>.game-actions-sidebar,
   .game-shell .game-layout>.game-main{display:contents}
   .game-shell .game-layout .game-room-code{grid-column:1;grid-row:1;min-width:0}

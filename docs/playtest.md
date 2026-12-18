@@ -2,13 +2,19 @@
 
 Focus on following turns before adding more visual effects. Play one Classic match and one Riot match with 3–4 people, including someone unfamiliar with the interface. Then use a two-player room for fast edge-case checks.
 
+## Current development build
+
+Verify that English opens even with a saved Japanese preference. The language buttons stay hidden. The regular multiplayer board uses the former log and outcome space for players and Current Turn. Check the [three layout studies](classic-layouts.md) separately.
+
+Start with `SHIKI_ENABLED` unset and verify that a Classic lobby, Guide and Riot notes omit the expansion. For the Shiki cases below, use a test environment with `SHIKI_ENABLED=true`. After disabling the expansion, check restored lobbies, active hands and rematches. Automated bilingual coverage still exercises the retained Japanese interface.
+
 ## Tabletop parity checks
 
 Use fresh rooms and the [current rules](game-rules.md). The [comparison](tabletop-parity.md) explains the baseline. Run the following on development before releasing to the production branch.
 
 | Check | Expected result |
 | --- | --- |
-| English and Japanese tutorial | Complete 45 steps and replay with Back. Pass before countering, choose one card for Gossip, lose an influence when unable to pay Enforce and challenge the final bluff. |
+| English tutorial and bilingual regression tests | Complete 45 steps and replay with Back. Pass before countering, choose one card for Gossip, lose an influence when unable to pay Enforce and challenge the final bluff. |
 | Base with three players | A target cannot counter during another player's challenge opportunity. A target who challenged cannot counter later. A separate counter claim admits challenges. |
 | Intrigue and Gossip | Only the intended viewer receives the selected cards. Close a look, refresh and try the same target again. Check that spectators receive neither hand. No public proof button. |
 | Faction with six players | Two clockwise passes, or three in Shiki. Empty one deck and use the other. After both empty, check separate replenishment. A proof never draws itself. |

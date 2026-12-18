@@ -1,6 +1,6 @@
 # URAMAKU
 
-Uramaku is a multiplayer hidden-role card game with English and Japanese support, a guided Classic tutorial, Faction, Riot and the optional Shiki expansion.
+Uramaku is a multiplayer hidden-role card game with Classic, Faction, Riot and the optional Shiki expansion. The current build opens in English. Japanese translations, artwork and stored preferences remain available for a later release.
 
 Start with the [physical-to-online comparison](docs/tabletop-parity.md), [current rules](docs/game-rules.md) and [playtest checklist](docs/playtest.md).
 
@@ -13,11 +13,23 @@ npm ci
 npm start
 ```
 
-Open http://localhost:3000. Create a room, browse public lobbies, or join a four-character code from another browser or tab. Mark every player ready, then start the match. The host sets capacity, Faction, Riot, Shiki and the challenge timer. Base Riot defaults to 5 coins per player including each starting coin. Shiki adds Shrine Maiden and Abbot, starts each player with 2 coins and 3 cards, and sets Riot supply to 7 per player. The host can change the cast, choose 2 cards or turn off Seasons. The timer starts at 15 seconds and can be set to 10–60 seconds or disabled.
+Open http://localhost:3000. Create a room, browse public lobbies, or join a four-character code from another browser or tab. Mark every player ready, then start the match. The host sets capacity, Faction, Riot and the challenge timer. The Shiki setting appears when the server enables it. Base Riot defaults to 5 coins per player including each starting coin. Shiki adds Shrine Maiden and Abbot, starts each player with 2 coins and 3 cards, and sets Riot supply to 7 per player. The host can change the cast, choose 2 cards or turn off Seasons. The timer starts at 15 seconds and can be set to 10–60 seconds or disabled.
 
 The server now saves rooms and reconnect credentials in SQLite at `data/uramaku.sqlite` by default. Restarting it restores the saved hands, deck, turn and pending decision. Keep the `data/` directory when updating the application. A browser tab's private token restores its original seat; language and sound preferences stay in browser storage. Recovery after closing the tab is not guaranteed. No database installation is needed with Node 26.
 
 After replacing an older installation, restart the server and reload the browser tabs to load the English identifiers and new asset paths.
+
+## Availability
+
+Shiki is hidden by default. Set `SHIKI_ENABLED=true` in the Railway service variables for the desired environment and redeploy. Locally, run `SHIKI_ENABLED=true npm start`. The server reads the variable at startup. Set it to `false` or remove it and restart to hide the setup, expansion guide and seasonal Riot notes. Only `true` and `1` opt in.
+
+When disabled, the server rejects expansion setup requests, including from older clients. Restored waiting rooms and rematches return to six roles and two cards. A match already in play retains its original hand size and pending decisions until completion. This setting controls gameplay access. The shared client still includes expansion logic.
+
+The language switch is controlled by `languageToggleEnabled` in `shared/i18n.js`. The English build leaves the stored preference intact. Bilingual tests exercise both languages separately.
+
+## Review the three Classic layouts
+
+Open [the comparison](https://uramaku-development.up.railway.app/layouts/?layout=compare) or `/layouts/` locally. These one-turn examples share the game engine, role artwork, action catalog and prompts. They have no socket connection or saved room. They are separate from multiplayer and the tutorial. See the [review guide](docs/classic-layouts.md).
 
 ## Project map
 

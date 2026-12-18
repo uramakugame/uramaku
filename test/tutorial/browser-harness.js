@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'../..');
 const decode=s=>String(s).replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
-function harness(language='en',beforeScripts=()=>{}){
+function harness(language='en',beforeScripts=()=>{},languageToggleEnabled=true){
  const storage=new Map([['uramaku-language',language]]),sounds=[];
  function simple(el,selector){
   const tag=selector.match(/^[a-z][\w-]*/i)?.[0];if(tag&&el.tagName!==tag.toLowerCase())return false;
@@ -37,12 +37,16 @@ function harness(language='en',beforeScripts=()=>{}){
  }
  const body=new Element('body'),app=new Element('main',{id:'tutorial-app'});body.appendChild(app);
  const documentListeners={};
- const document={body,documentElement:{lang:language==='jp'?'ja':'en'},createElement:tag=>new Element(tag),getElementById:id=>body.querySelector('#'+id),querySelector:s=>body.querySelector(s),querySelectorAll:s=>body.querySelectorAll(s),addEventListener(type,fn){(documentListeners[type]||=[]).push(fn)}};
+ const document={body,documentElement:{lang:language==='jp'?'ja':'en'},createElement:tag=>new Element(tag),getElementById:id=>body.querySelector('#'+id),querySelector:s=>body.querySelector(s),querySelectorAll:s=>body.querySelectorAll(s),addEventListener(type,fn){(documentListeners[type]||=[]).push(fn)},removeEventListener(type,fn){documentListeners[type]=(documentListeners[type]||[]).filter(cb=>cb!==fn)}};
  const window={document,innerWidth:1440,innerHeight:900,scrollTo(){},addEventListener(){},matchMedia:()=>({matches:true}),UramakuAudio:{play:kind=>sounds.push(kind),gameEvent:()=>null,renderToggle(){}}};
  const context={window,document,console,structuredClone,setTimeout(){},clearTimeout(){},localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)}};
  vm.createContext(context);
  beforeScripts({window,context,Element});
- for(const file of ['shared/i18n.js','shared/roles.js','shared/game.js','shared/tutorial.js','public/js/config/action-assets.js','public/js/components/presentation-flow.js','public/js/components/intel-effects.js','public/js/components/riot-state.js','public/js/components/game-feedback.js','public/js/components/role-cards.js','public/js/components/card-flip.js','public/js/components/card-motion.js','public/js/components/game-panels.js','shared/reactions.js','public/js/components/player-reactions.js','public/js/components/project-info.js','public/js/components/role-tooltips.js','public/js/tutorial.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context,{filename:file});
+ for(const file of ['shared/i18n.js','shared/roles.js','shared/game.js','shared/tutorial.js','public/js/config/action-assets.js','public/js/components/presentation-flow.js','public/js/components/intel-effects.js','public/js/components/riot-state.js','public/js/components/game-feedback.js','public/js/components/role-cards.js','public/js/components/card-flip.js','public/js/components/card-motion.js','public/js/components/game-panels.js','shared/reactions.js','public/js/components/player-reactions.js','public/js/components/project-info.js','public/js/components/role-tooltips.js','public/js/tutorial.js']){
+  vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context,{filename:file});
+  // Exercise the dormant Japanese UI too. Shipping-default tests pass false.
+  if(file==='shared/i18n.js')window.URAMAKU_I18N.languageToggleEnabled=languageToggleEnabled;
+ }
  return{app,document,window,context,sounds,dispatchDocument(type,event){for(const fn of documentListeners[type]||[])fn(event)},value:expr=>vm.runInContext(expr,context),setLanguage(lang){vm.runInContext('tutorialLanguage='+JSON.stringify(lang)+";I18N.setLanguage(tutorialLanguage);render()",context);},click(selector){const el=app.querySelector(selector);if(!el)throw Error('Missing control '+selector);el.click();},state(){return JSON.parse(vm.runInContext('JSON.stringify(tutorial.view())',context))}};
 }
 module.exports={harness};

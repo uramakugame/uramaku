@@ -1,0 +1,46 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const {harness}=require('../tutorial/browser-harness'),browser=require('../helpers/browser-room-harness');
+const game=require('../../server/game'),i18n=require('../../shared/i18n');
+// Simulate a returning player who selected Japanese before English-only review.
+const tutorial=harness('jp',undefined,false);
+assert.equal(tutorial.document.documentElement.lang,'en');
+assert.equal(tutorial.value("localStorage.getItem('uramaku-language')"),'jp');
+assert(!tutorial.app.querySelector('#languageToggle'));
+assert.equal(tutorial.window.URAMAKU_I18N.role('lord','jp'),'大名');
+assert.equal(i18n.languageToggleEnabled,false);
+assert(!require('../../public/js/components/project-info').about().includes('languageToggle'));
+const about=tutorial.document.createElement('div');about.id='about-app';tutorial.document.body.appendChild(about);
+vm.runInContext(fs.readFileSync(require.resolve('../../public/js/about'),'utf8'),tutorial.context);
+assert(!about.querySelector('#languageToggle'));
+assert.equal(tutorial.document.documentElement.lang,'en');
+const h=browser('jp',false);
+h.value('state=null;me=null;render()');
+assert(!h.app.querySelector('#languageToggle'));
+const seat=id=>({name:id,id,coins:0,influences:[],ready:true,alive:true,connected:true});
+const r=game.createGame('ROOM',seat('host'));r.players.push(seat('guest'));
+for(const enabled of [false,true,false]){
+  const pub={...game.publicState(r),shikiAvailable:enabled};
+  h.paint(pub,game.privateState(r,'host'));
+  assert.equal(!!h.app.querySelector('#shiki'),enabled);
+  assert(!h.app.querySelector('#languageToggle'));
+  h.click('#lobbyRulesButton');
+  assert(!h.document.querySelector('[data-lang]'));
+  const tab=h.document.querySelector('[data-tab="shiki"]');
+  assert.equal(!!tab,enabled);
+  h.document.querySelector('[data-tab="treasury"]').click();
+  const guide=h.document.querySelector('.rules-reference-body').textContent;
+  assert.equal(/Shiki|Divinate|Winter|Fall|Spring/.test(guide),enabled);
+  if(tab)tab.click();
+  h.document.querySelector('#closeRules').click();
+}
+game.startGame(r);
+h.paint(game.publicState(r),game.privateState(r,'host'));
+assert(!h.app.querySelector('#languageToggle'));
+assert.equal(h.document.documentElement.lang,'en');
+assert.equal(h.app.querySelectorAll('[data-action]').length,8);
+assert(!h.app.querySelector('.game-sidebar'));
+assert(!h.app.querySelector('.game-log-panel'));
+assert(!h.app.querySelector('.game-outcome-panel'));
+assert(h.app.querySelector('.action-flow'));
+console.log('Returning user sees English with preference retained. Shiki setup and guide follow server access, Classic has a wider board.');

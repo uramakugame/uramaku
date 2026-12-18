@@ -76,6 +76,7 @@
    zeroTax:{en:'The treasury is empty. Tax pays 0.',jp:'宝庫が空のため、徴税は0コイン。'},
    winterLoot:{en:'Loot · General action\nTake up to 2 coins from one opponent. Cannot be challenged or countered.',jp:'略奪 · 基本アクション\n相手1人から最大2コインを奪う。チャレンジ・カウンター不可。'},
    closeLook:{en:'Turn cards face down',jp:'カードを裏向きに戻す'},
+   settingUnavailable:{en:'This setting is unavailable.',jp:'この設定は現在利用できません。'},
    invalidShiki:{en:'Invalid Shiki setup.',jp:'四季の設定を確認してください。'},
    invalidPrivate:{en:'Private cards cannot be shown publicly.',jp:'個別に確認したカードは公開できません。'},
    invalidDeck:{en:'Choose an available deck.',jp:'残りのある山札を選んでください。'},
@@ -116,7 +117,7 @@
     <li><strong>秋</strong>　粛清6、下剋上4、契約4、暗殺2、反撃4コイン。</li>
     <li><strong>冬</strong>　収入なし。略奪は最大2。召喚は2枚引き、手札と合わせて好きな2枚を捨てます。恐喝は最大3。処罰は3コインまたは影響力1枚。</li></ol>
     <p>2枚引くときは同じ山札からでも各1枚でも構いません。残りが合計1枚なら先に取り、捨て札を混ぜてから2枚目を取ります。占いで確認したカードはそれぞれ元の山札の上に裏向きで戻します。</p></div>`},
-   treasuryModeHtml:{en:`<div class="reference-howto"><h3>Riot Mode</h3><p>Compete for a finite supply of wealth. When the treasury runs dry, order collapses, looting begins, and overthrowing your rivals becomes easier.</p><ol class="howto-steps treasury-steps"><li><strong>Shared coin supply.</strong> The room owner chooses 5, 6 or 7 coins per starting player (default 5), including each player's initial 1 coin. The total supply is fixed.</li><li><strong>Move coins.</strong> Income, Earn and Tax take only coins available in the treasury. Action and counter costs return to the treasury. Payments between players go directly to the recipient. Eliminated players return their remaining coins.</li><li><strong>Chaos begins.</strong> When the treasury reaches 0 coins, Earn is replaced by Loot and Purge is replaced by Overthrow (下剋上 / Gekokujō). The Chaos actions below apply until the treasury receives coins again.</li><li><strong>Order returns.</strong> As soon as coins return to the treasury, Earn and Purge become available again.</li><li><strong>Win by wealth.</strong> Reach 10 / 12 / 14 coins with 2 / 3 / 4+ starting players to win immediately. Riot Mode has no mandatory Purge. In Shiki, use 7 coins per player including the initial 2. Targets are 12 / 14 / 16. Chaos skips Income, even in Spring. Tax gives 0 and Divinate still inspects. Any treasury payment immediately restores Order. An Overthrow still resolves.</li></ol><h4 class="treasury-basic-heading">Basic actions (Chaos)</h4><div class="basic-rules treasury-basic-actions"><div><b>Loot</b><span>On your turn, take 1 coin from an opponent instead of Earn. Cannot be used while another decision is pending. Cannot be challenged or countered.</span></div><div><b>Overthrow</b><span>Replaces Purge. Pay 5 coins to eliminate one opponent influence. Cannot be challenged or countered.</span></div></div><p class="howto-note">In Fall, Purge costs 6 and Overthrow costs 4. In Winter, Loot takes up to 2 coins. Lost influence cards stay face up and never reenter the deck.</p></div>`,jp:`<div class="reference-howto"><h3>動乱モード</h3><p>限られた財を奪い合え。宝庫が空になると秩序が崩壊し、略奪が始まり、敵を打倒しやすくなる。</p><ol class="howto-steps treasury-steps"><li><strong>コインの総数。</strong> ホストは開始時の1人あたりの総コインを5・6・7から選びます（初期値5）。各プレイヤーの初期1コインもこの総数に含まれます。</li><li><strong>コインの移動。</strong> 収入・稼ぎ・徴税で得られるのは宝庫に残っている分だけです。アクションとカウンターの費用、脱落者の残りのコインは宝庫へ戻ります。プレイヤー間の支払いは相手に直接渡します。</li><li><strong>混乱の開始。</strong> 宝庫が0コインになると、稼ぎは略奪に、粛清は下剋上（げこくじょう）に切り替わります。混乱中は以下の基本アクションを使います。</li><li><strong>秩序の回復。</strong> 宝庫にコインが戻ると混乱は終了し、稼ぎと粛清が再び使えるようになります。</li><li><strong>資産勝利。</strong> 開始人数が2人なら10、3人なら12、4人以上なら14コインに達すると即座に勝利します。動乱モードには強制粛清はありません。四季は初期の2コインを含め1人7コインで、目標は12・14・16です。混乱中は春でも収入がなく、徴税は0ですが占いの確認は可能です。宝庫に支払うと直ちに秩序が戻り、宣言済みの下剋上も解決します。</li></ol><h4 class="treasury-basic-heading">基本アクション（混乱中）</h4><div class="basic-rules treasury-basic-actions"><div><b>略奪</b><span>混乱中、自分のターンに稼ぎの代わりに相手から1コイン奪えます。他の選択の解決中は使えません。召喚の解決中は略奪できません。チャレンジ・カウンター不可。</span></div><div><b>下剋上</b><span>粛清に代わります。5コインを支払い、相手の影響力カード1枚を排除します。チャレンジ・カウンター不可。</span></div></div><p class="howto-note">秋は粛清6、下剋上4コイン。冬の略奪は最大2コインです。失った影響力カードは表向きのままゲームから除外されます。</p></div>`}
+   treasuryModeHtml:{en:`<div class="reference-howto"><h3>Riot Mode</h3><p>Compete for a finite supply of wealth. When the treasury runs dry, order collapses, looting begins, and overthrowing your rivals becomes easier.</p><ol class="howto-steps treasury-steps"><li><strong>Shared coin supply.</strong> The room owner chooses 5, 6 or 7 coins per starting player (default 5), including each player's initial 1 coin. The total supply is fixed.</li><li><strong>Move coins.</strong> Income, Earn and Tax take only coins available in the treasury. Action and counter costs return to the treasury. Payments between players go directly to the recipient. Eliminated players return their remaining coins.</li><li><strong>Chaos begins.</strong> When the treasury reaches 0 coins, Earn is replaced by Loot and Purge is replaced by Overthrow (下剋上 / Gekokujō). The Chaos actions below apply until the treasury receives coins again.</li><li><strong>Order returns.</strong> As soon as coins return to the treasury, Earn and Purge become available again.</li><li><strong>Win by wealth.</strong> Reach 10 / 12 / 14 coins with 2 / 3 / 4+ starting players to win immediately. Riot Mode has no mandatory Purge.<span data-expansion> In Shiki, use 7 coins per player including the initial 2. Targets are 12 / 14 / 16.</span> Chaos skips Income<span data-expansion>, even in Spring</span>. Tax gives 0<span data-expansion> and Divinate still inspects</span>. Any treasury payment immediately restores Order. An Overthrow still resolves.</li></ol><h4 class="treasury-basic-heading">Basic actions (Chaos)</h4><div class="basic-rules treasury-basic-actions"><div><b>Loot</b><span>On your turn, take 1 coin from an opponent instead of Earn. Cannot be used while another decision is pending. Cannot be challenged or countered.</span></div><div><b>Overthrow</b><span>Replaces Purge. Pay 5 coins to eliminate one opponent influence. Cannot be challenged or countered.</span></div></div><p class="howto-note"><span data-expansion>In Fall, Purge costs 6 and Overthrow costs 4. In Winter, Loot takes up to 2 coins. </span>Lost influence cards stay face up and never reenter the deck.</p></div>`,jp:`<div class="reference-howto"><h3>動乱モード</h3><p>限られた財を奪い合え。宝庫が空になると秩序が崩壊し、略奪が始まり、敵を打倒しやすくなる。</p><ol class="howto-steps treasury-steps"><li><strong>コインの総数。</strong> ホストは開始時の1人あたりの総コインを5・6・7から選びます（初期値5）。各プレイヤーの初期1コインもこの総数に含まれます。</li><li><strong>コインの移動。</strong> 収入・稼ぎ・徴税で得られるのは宝庫に残っている分だけです。アクションとカウンターの費用、脱落者の残りのコインは宝庫へ戻ります。プレイヤー間の支払いは相手に直接渡します。</li><li><strong>混乱の開始。</strong> 宝庫が0コインになると、稼ぎは略奪に、粛清は下剋上（げこくじょう）に切り替わります。混乱中は以下の基本アクションを使います。</li><li><strong>秩序の回復。</strong> 宝庫にコインが戻ると混乱は終了し、稼ぎと粛清が再び使えるようになります。</li><li><strong>資産勝利。</strong> 開始人数が2人なら10、3人なら12、4人以上なら14コインに達すると即座に勝利します。動乱モードには強制粛清はありません。<span data-expansion>四季は初期の2コインを含め1人7コインで、目標は12・14・16です。</span>混乱中は<span data-expansion>春でも</span>収入がなく、徴税は0<span data-expansion>ですが占いの確認は可能</span>です。宝庫に支払うと直ちに秩序が戻り、宣言済みの下剋上も解決します。</li></ol><h4 class="treasury-basic-heading">基本アクション（混乱中）</h4><div class="basic-rules treasury-basic-actions"><div><b>略奪</b><span>混乱中、自分のターンに稼ぎの代わりに相手から1コイン奪えます。他の選択の解決中は使えません。召喚の解決中は略奪できません。チャレンジ・カウンター不可。</span></div><div><b>下剋上</b><span>粛清に代わります。5コインを支払い、相手の影響力カード1枚を排除します。チャレンジ・カウンター不可。</span></div></div><p class="howto-note"><span data-expansion>秋は粛清6、下剋上4コイン。冬の略奪は最大2コインです。</span>失った影響力カードは表向きのままゲームから除外されます。</p></div>`}
   },
   metrics:{
    "metricsTitle":{en:"Private metrics",jp:"管理者用の統計"},
@@ -611,7 +612,9 @@
  function get(key,lang='en',params={}){
   const entry=Object.values(STRINGS).map(dict=>dict[key]).find(Boolean);
   const str=entry?(lang==='jp'?entry.jp:entry.en):key;
-  return str.replace(/\{(\w+)\}/g,(_,param)=>String(params[param]??''));
+  const visible=key==='treasuryModeHtml'&&params.shiki===false
+    ?str.replace(/<span data-expansion>[^<]*<\/span>/g,''):str;
+  return visible.replace(/\{(\w+)\}/g,(_,param)=>String(params[param]??''));
  }
  // Counter copy references stable role IDs, not literal names. Render-time expansion
  // keeps both plain-text metadata and bold Game Guide role mentions in sync.
@@ -632,7 +635,8 @@
  }
  function role(id,lang='en'){return STRINGS.roles[id]?.[lang==='jp'?'jp':'en']||id;}
  function action(id,lang='en'){return STRINGS.actions[id]?.[lang==='jp'?'jp':'en']||id;}
- function getLanguage(){try{return localStorage.getItem(languageKey)==='jp'?'jp':'en'}catch{return'en';}}
+ // Keep stored preferences and all dictionaries for the next bilingual release.
+ function getLanguage(){if(!api.languageToggleEnabled)return 'en';try{return localStorage.getItem(languageKey)==='jp'?'jp':'en'}catch{return'en';}}
  function setLanguage(lang){try{localStorage.setItem(languageKey,lang==='jp'?'jp':'en')}catch{}}
  function apply(rootNode,lang='en'){
    if(!rootNode||lang!=='jp')return;
@@ -650,7 +654,7 @@
      }
    }
  }
- const api={STRINGS,exact,get,translate,role,roleEffect,action,getLanguage,setLanguage,apply};
+ const api={languageToggleEnabled:false,STRINGS,exact,get,translate,role,roleEffect,action,getLanguage,setLanguage,apply};
  if(root)root.URAMAKU_I18N=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:null);

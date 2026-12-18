@@ -41,6 +41,7 @@ function configureShiki(room,id,settings={}) {
 }
 const ROLE_ACTIONS = Object.fromEntries(Object.values(ROLES).map(role => [role.actionId, role.id]));
 const TARGETED_ACTIONS = new Set(['intrigue','assassinate','hireBlade','extort','purge','overthrow','loot','curse']);
+function requiresTarget(action){return TARGETED_ACTIONS.has(action);}
 const COUNTER_ROLES = {intrigue:['lord','courtesan'],assassinate:['swordsman','assassin'],extort:['kingpin','magistrate'],curse:['shrineMaiden','abbot']};
 const MAX_PLAYERS = 6;
 const CHALLENGE_WINDOW_MS = 15000;
@@ -322,7 +323,7 @@ function performLoot(room,p,target) {
 function performAction(room,id,action,targetId) {
   const p=player(room,id);
   if(!p?.alive||room.status!=='playing'||!activeTurn(room,id))return{ok:false,error:'It is not your turn or another decision is pending.'};
-  const needsTarget=TARGETED_ACTIONS.has(action);
+  const needsTarget=requiresTarget(action);
   const target=needsTarget?player(room,targetId):null;
   if(needsTarget&&(!target?.alive||target.id===id))return{ok:false,error:'Choose an opponent who has not been eliminated.'};
   if(action==='loot')return performLoot(room,p,target);
@@ -1037,7 +1038,7 @@ function addSpectator(room, id, name) {
   if(room.players.some(p=>p.name.toLowerCase()===clean.toLowerCase())||(room.spectators||[]).some(p=>p.name.toLowerCase()===clean.toLowerCase()))return{ok:false,error:'That nickname is already in use.'};
   room.spectators ||= []; room.spectators.push({id,name:clean,connected:true}); room.log.push(`${clean} joined as a spectator.`); return{ok:true};
 }
-const api={MAX_PLAYERS,BASE_ROLES,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
+const api={MAX_PLAYERS,BASE_ROLES,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
 
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.URAMAKU_GAME=api;

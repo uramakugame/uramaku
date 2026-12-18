@@ -30,9 +30,20 @@ const transitions=new RoomTransitions(store,rooms);
 let shuttingDown=false;
 const browserSubscribers=new Set();
 let directorySignature='',directoryTimer=null,cleanupTimer=null;
+// Do not rewrite a dealt hand or a pending expansion decision on a rollout.
+function applyLobbyFeatures(room){
+  if(!runtime.shikiEnabled&&room.status==='lobby'&&room.shiki){
+    return game.configureShiki(room,room.hostId,{enabled:false});
+  }
+  return {ok:true};
+}
 for(const room of store.loadAll()){
   for(const p of [...room.players,...(room.spectators||[])])p.connected=false;
   rooms.set(room.code,room);
+  if(room.status==='lobby'&&room.shiki&&!runtime.shikiEnabled){
+    const reset=transitions.run(room.code,null,'disableShiki',{},applyLobbyFeatures);
+    if(!reset.ok)throw Error(reset.error);
+  }
 }
 require('./metrics-dashboard').installDashboard(app,{env:process.env,store,rooms,abuse,runtime:metricRuntime});
 app.use(express.static(path.join(__dirname,'..','public')));
@@ -83,6 +94,7 @@ function emitRoom(code){
   const room=rooms.get(code);if(!room)return;
   syncChallengeTimer(room);
   const publicRoom=game.publicState(room),serverNow=Date.now();
+  publicRoom.shikiAvailable=runtime.shikiEnabled||!!room.shiki;
   for(const p of [...room.players,...(room.spectators||[])]){
     const socket=socketsByPlayer.get(p.id);
     if(socket&&socket.data.room===code&&socket.data.playerId===p.id)socket.emit('state',{room:publicRoom,you:game.privateState(room,p.id),serverNow});
@@ -288,12 +300,18 @@ io.on('connection',socket=>{
     }
   });
   on('setRevealFactions',(data,cb)=>run(socket,'setRevealFactions',data,(room,id)=>{const valid=ownerSettings(room,id);if(valid.ok)room.revealFactions=data.enabled;return valid;},cb));
-  on('setShiki',(data,cb)=>run(socket,'setShiki',data,(room,id)=>game.configureShiki(room,id,data),cb));
+  on('setShiki',(data,cb)=>{
+    if(!runtime.shikiEnabled)return reply(socket,cb,{ok:false,error:'This setting is unavailable.'});
+    run(socket,'setShiki',data,(room,id)=>game.configureShiki(room,id,data),cb);
+  });
   on('setTreasuryMode',(data,cb)=>run(socket,'setTreasuryMode',data,(room,id)=>game.configureTreasuryMode(room,id,data),cb));
   on('setMaxPlayers',(data,cb)=>run(socket,'setMaxPlayers',data,(room,id)=>game.configureMaxPlayers(room,id,data.maxPlayers),cb));
   on('setChallengeTimer',(data,cb)=>run(socket,'setChallengeTimer',data,(room,id)=>game.configureChallengeTimer(room,id,data),cb));
   on('ready',(data,cb)=>run(socket,'ready',data,(room,id)=>{const p=room.players.find(p=>p.id===id);if(!p||room.status!=='lobby')return {ok:false,error:'Only lobby players can change readiness.'};p.ready=data.ready;return {ok:true};},cb));
-  on('rematch',(data,cb)=>run(socket,'rematch',data,(room,id)=>require('./rematch').returnToLobby(room,id),cb));
+  on('rematch',(data,cb)=>run(socket,'rematch',data,(room,id)=>{
+    const result=require('./rematch').returnToLobby(room,id);
+    return result.ok?applyLobbyFeatures(room):result;
+  },cb));
   on('startGame',(data,cb)=>run(socket,'startGame',data,(room,id)=>{
     if(room.hostId!==id)return {ok:false,error:'Only the host can start the game.'};
     if(room.status!=='lobby')return {ok:false,error:'This match has already started.'};
@@ -301,6 +319,7 @@ io.on('connection',socket=>{
     if(room.players.length>Math.min(game.MAX_PLAYERS,room.maxPlayers??game.MAX_PLAYERS))return {ok:false,error:'Room capacity exceeded.'};
     if(room.players.some(p=>p.connected===false))return {ok:false,error:'Everyone must be connected to start.'};
     if(room.players.some(p=>!p.ready))return {ok:false,error:'Everyone must be ready.'};
+    if(room.shiki&&!runtime.shikiEnabled)return {ok:false,error:'This setting is unavailable.'};
     game.startGame(room);return {ok:true};
   },cb));
   const actions={

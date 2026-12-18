@@ -15,7 +15,9 @@ function runtimeConfig(env={}){
   if(!['http:','https:'].includes(url.protocol)||(production&&url.protocol!=='https:')||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('Invalid ALLOWED_ORIGINS. Use HTTPS origins without paths in production.');
   return url.origin;
  }):null;
- return {production,filename,port,host:env.HOST||'0.0.0.0',allowedOrigins};
+ // Expansion access is opt-in. An absent or unrecognized value keeps it off.
+ const shikiEnabled=/^(true|1)$/i.test(String(env.SHIKI_ENABLED??'').trim());
+ return {production,filename,port,host:env.HOST||'0.0.0.0',allowedOrigins,shikiEnabled};
 }
 function allowOrigin(request,config){
  const origin=request.headers?.origin;if(!origin)return true; // CLI/native clients still pass seat/rate validation.

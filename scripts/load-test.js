@@ -52,7 +52,7 @@ async function runCase(roomCount,{duration=30,thinkMs=300,seed=20261124}={}){
   // Exercise leaving/rejoining a waiting lobby before the first match.
   if(first){const guest=crew[3];await send(guest,'leaveRoom');guest.state=null;await enter(guest,'join',code);stats.departures++;}
   await send(crew[0],'setRoomDetails',{name:'Benchmark '+index,visibility:index%2?'private':'public'});
-  if(index%6>=3)await send(crew[0],'setShiki',{enabled:true});
+  if(index%6>=3&&crew[0].state.room.shikiAvailable)await send(crew[0],'setShiki',{enabled:true});
   if(index%3===1)await send(crew[0],'setRevealFactions',{enabled:true});
   if(index%3===2)await send(crew[0],'setTreasuryMode',{enabled:true});
   const listing=await send(crew[0],'listRooms',{query:code},false);if(index%2===0&&!listing.rooms.some(r=>r.code===code))throw Error('Public discovery missing room');stats.discovery++;

@@ -7,8 +7,9 @@ const old = fs.readFileSync(path.join(__dirname,'../../public/css/source/04-comp
 assert(layout.includes('grid-template-columns:repeat(4,minmax(0,1fr))!important'));
 assert(layout.includes('grid-template-rows:repeat(2,minmax('), 'Board must reserve two player rows even in small games');
 assert(layout.includes('grid-template-rows:repeat(8,minmax(32px,1fr))!important'),'Actions should scale to board height');
-assert(layout.includes('.game-sidebar>.game-outcome-panel{\n    grid-column:3;grid-row:1'),'Latest outcome must occupy the Current Turn row');
-assert(layout.includes('grid-column:3;grid-row:2;align-self:stretch'),'Game Log must align to the player board row');
+assert(layout.includes('.game-sidebar>.game-outcome-panel{\n    grid-column:3;grid-row:1'),'Tutorial retains its previous-action panel');
+assert(layout.includes('grid-column:3;grid-row:2;align-self:stretch'),'Tutorial log remains aligned with the board');
+assert(layout.includes('.game-layout.live-layout{\n    grid-template-columns:clamp(170px,17vw,260px) minmax(0,1fr);'),'Live room frees the third column');
 assert(layout.includes('min-width:0!important'),'Board must be allowed to shrink without 700px scroll floor');
 assert(!old.includes('min-height:clamp(480px'),'Board height must not be pinned to old desktop floor');
 const start=app.indexOf('if(targetSelectionAction){');

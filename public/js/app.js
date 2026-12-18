@@ -7,7 +7,7 @@ const t=(key,params)=>i18n.get(key,referenceLanguage,params);
 const tl=(string)=>i18n.translate(string,referenceLanguage);
 const roleName=(id)=>i18n.role(id,referenceLanguage);
 const roleAction=(id)=>i18n.action(id,referenceLanguage);
-function languageToggleMarkup(){return `<button id="languageToggle" class="language-toggle small" type="button" aria-label="${t('languageToggleAria')}" title="${t('languageToggleAria')}"><span class="language-option ${referenceLanguage==='en'?'is-active':''}">EN</span><span class="language-switch-arrow" aria-hidden="true">⇄</span><span class="language-option ${referenceLanguage==='jp'?'is-active':''}">JP</span></button>`;}
+function languageToggleMarkup(){if(!i18n.languageToggleEnabled)return '';return `<button id="languageToggle" class="language-toggle small" type="button" aria-label="${t('languageToggleAria')}" title="${t('languageToggleAria')}"><span class="language-option ${referenceLanguage==='en'?'is-active':''}">EN</span><span class="language-switch-arrow" aria-hidden="true">⇄</span><span class="language-option ${referenceLanguage==='jp'?'is-active':''}">JP</span></button>`;}
 function localizeRoom(root=document.body){i18n.apply(root,referenceLanguage);document.documentElement.lang=referenceLanguage==='jp'?'ja':'en';}
 function changeLanguage(lang){referenceLanguage=lang==='jp'?'jp':'en';i18n.setLanguage(referenceLanguage);const overlay=document.getElementById('rulesReferenceOverlay');if(overlay)overlay.remove();render();window.UramakuAudio?.renderToggle();if(overlay)showRules();const stack=document.getElementById('actionAnnouncements');if(stack)for(const toast of stack.children){if(toast.dataset.originalMessage)toast.textContent=tl(toast.dataset.originalMessage);}}
 function bindLanguageToggle(){document.getElementById('languageToggle')?.addEventListener('click',()=>changeLanguage(referenceLanguage==='en'?'jp':'en'));}
@@ -215,7 +215,9 @@ function treasurySettingsMarkup(owner){
 }
 function setupOptions(owner){
  const toggle=(id,key,details,checked)=>`<label class="lobby-option"><input id="${id}" type="checkbox" ${checked?'checked':''} ${owner?'':'disabled'}><span><strong>${esc(t(key))}</strong><small>${esc(t(details))}</small></span></label>`;
- let html=toggle('revealFactions','modeFaction','draftDetails',state.revealFactions)+toggle('shiki','shiki','shikiDetails',state.shiki);
+ let html=toggle('revealFactions','modeFaction','draftDetails',state.revealFactions);
+ if(!state.shikiAvailable&&!state.shiki)return html;
+ html+=toggle('shiki','shiki','shikiDetails',state.shiki);
  if(!state.shiki)return html;
  html+=toggle('seasons','seasons','seasonsDetails',state.seasons);
  const min=size=>Math.ceil(((state.maxPlayers||6)*size+2)/3);
@@ -396,26 +398,23 @@ function render(){
   bindKickControls();
   return;
  }
- const lobby='';
- let game=''; if(state.status==='playing'||state.status==='finished') game=`
- <section class="panel game-actions-panel"><div class="row" style="justify-content:space-between"><div class="section-title">Actions</div></div><div class="actions">${window.URAMAKU_PANELS.actions({room:state,you:me,lang:referenceLanguage})}</div><button id="rulesButton" class="small actions-rules-bottom">Actions | How to play</button></section>`;
- app.innerHTML=shell(`${state.status==='lobby'?'':'<div class="game-layout"><div class="game-main">'+renderActionFlow()}<section class="panel game-players-panel"><div class="game-board-header${state.treasuryMode?' has-treasury':''}"><div class="section-title">Players & Influences</div>${window.URAMAKU_PANELS.boardTreasury({room:state,lang:referenceLanguage})}<div class="row game-board-controls">${state.status==='lobby'?'':`${rematchButtonMarkup()}${languageToggleMarkup()}${window.URAMAKU_PLAYER_REACTIONS.controls({room:state,you:me,lang:referenceLanguage})}`}</div></div>${mandatoryPurgeExplainer()}${window.URAMAKU_PANELS.board({room:state,you:me,lang:referenceLanguage,players})}${state.spectators?.length?`<div class="spectator-list"><b>Spectators:</b> ${state.spectators.map(s=>`${esc(s.name)}${s.connected?'':' (disconnected)'}`).join(' · ')}</div>`:''}</section>${lobby}${game}${state.status==='lobby'?'':'</div><aside class="game-sidebar">'}${state.status==='lobby'?'':window.URAMAKU_PANELS.outcome({room:state,lang:referenceLanguage})}<section class="panel game-log-panel">${state.status==='lobby'?'':`<div class="game-room-code"><div class="room-code-heading"><span class="section-title">ROOM CODE</span><strong class="room-code-value" aria-label="Room code">${esc(state.code)}</strong></div><div class="room-code-controls"><button id="copy" class="small" type="button">Copy code</button><button id="exitRoom" class="small" type="button">Leave room</button></div></div>`}<div class="section-title">Game log · Recent events</div><div class="log" aria-live="polite">${state.log.slice().reverse().map((x,i)=>`<div class="${i===0?'log-latest':''}">${esc(x)}</div>`).join('')}</div></section>${state.status==='lobby'?'':'</aside></div>'}`);
- if(state.status!=='lobby'){
-   const layout=$('.game-layout'), actions=$('.game-actions-panel');
-   if(layout&&actions){
-     const main=layout.querySelector('.game-main');
-     const log=layout.querySelector('.game-sidebar');
-     const flow=main?.querySelector('.action-flow');
-     const playersPanel=main?.querySelector('.game-players-panel');
-     const roomCode=log?.querySelector('.game-room-code');
-     const aside=document.createElement('aside');
-     aside.className='game-actions-sidebar';
-     layout.insertBefore(aside,layout.firstChild);
-     if(roomCode){roomCode.classList.add('panel');aside.appendChild(roomCode);}
-     aside.appendChild(actions);
-     if(flow)main.insertBefore(flow,main.firstChild);
-     if(playersPanel && flow)main.insertBefore(playersPanel,flow.nextSibling);
-     if(flow && state.status==='playing' && !targetSelectionAction){const penaltyMarkup=window.URAMAKU_PANELS.challengeLoss({room:state,you:me,lang:referenceLanguage});if(penaltyMarkup)flow.querySelector('.flow-status')?.insertAdjacentHTML('beforeend',penaltyMarkup);const decisionMarkup=renderPending(isTurn);if(decisionMarkup){flow.classList.add('has-decision');flow.insertAdjacentHTML('beforeend',decisionMarkup);}}
+ // Live rooms use the entire remaining width for Current Turn and the table.
+ // Keep the event stream in the snapshots for announcements and animations.
+ const roomControls=`<div class="game-room-code panel"><div class="room-code-heading"><span class="section-title">ROOM CODE</span><strong class="room-code-value" aria-label="Room code">${esc(state.code)}</strong></div><div class="room-code-controls"><button id="copy" class="small" type="button">Copy code</button><button id="exitRoom" class="small" type="button">Leave room</button></div></div>`;
+ const actions=`<section class="panel game-actions-panel"><div class="row" style="justify-content:space-between"><div class="section-title">Actions</div></div><div class="actions">${window.URAMAKU_PANELS.actions({room:state,you:me,lang:referenceLanguage})}</div><button id="rulesButton" class="small actions-rules-bottom">Actions | How to play</button></section>`;
+ const board=`<section class="panel game-players-panel"><div class="game-board-header${state.treasuryMode?' has-treasury':''}"><div class="section-title">Players & Influences</div>${window.URAMAKU_PANELS.boardTreasury({room:state,lang:referenceLanguage})}<div class="row game-board-controls">${rematchButtonMarkup()}${languageToggleMarkup()}${window.URAMAKU_PLAYER_REACTIONS.controls({room:state,you:me,lang:referenceLanguage})}</div></div>${mandatoryPurgeExplainer()}${window.URAMAKU_PANELS.board({room:state,you:me,lang:referenceLanguage,players})}${state.spectators?.length?`<div class="spectator-list"><b>Spectators:</b> ${state.spectators.map(s=>`${esc(s.name)}${s.connected?'':' (disconnected)'}`).join(' · ')}</div>`:''}</section>`;
+ app.innerHTML=shell(`<div class="game-layout live-layout">
+   <aside class="game-actions-sidebar">${roomControls}${actions}</aside>
+   <div class="game-main">${renderActionFlow()}${board}</div>
+ </div>`);
+ if(state.status==='playing'&&!targetSelectionAction){
+   const flow=app.querySelector('.game-layout .action-flow');
+   const penaltyMarkup=window.URAMAKU_PANELS.challengeLoss({room:state,you:me,lang:referenceLanguage});
+   if(penaltyMarkup)flow.querySelector('.flow-status')?.insertAdjacentHTML('beforeend',penaltyMarkup);
+   const decisionMarkup=renderPending(isTurn);
+   if(decisionMarkup){
+     flow.classList.add('has-decision');
+     flow.insertAdjacentHTML('beforeend',decisionMarkup);
    }
  }
  bindKickControls();
@@ -642,9 +641,11 @@ let referenceTab='rules';
 function showRules(){
  const old=document.getElementById('rulesReferenceOverlay');
  if(old){old.remove();return;}
+ const showShiki=!!(state.shikiAvailable||state.shiki);
+ if(!showShiki&&referenceTab==='shiki')referenceTab='rules';
  const overlay=document.createElement('div');
  overlay.id='rulesReferenceOverlay';overlay.className='rules-reference-overlay';
- overlay.innerHTML=`<section class="rules-reference-modal panel" role="dialog" aria-modal="true" aria-label="Game guide"><header class="rules-reference-header"><h2 id="referenceTitle">Game guide</h2><div class="reference-header-controls"><div class="reference-language" role="group" aria-label="Reference language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="jp">JP</button></div><button id="closeRules" type="button" aria-label="Close reference">✕</button></div></header><nav class="reference-tabs" aria-label="Guide sections"><button type="button" data-tab="rules">Actions</button><button type="button" data-tab="howto">How to Play</button><button type="button" data-tab="treasury">Riot Mode</button><button type="button" data-tab="shiki">${esc(t("shiki"))}</button></nav><div class="rules-reference-body"></div></section>`;
+ overlay.innerHTML=`<section class="rules-reference-modal panel" role="dialog" aria-modal="true" aria-label="Game guide"><header class="rules-reference-header"><h2 id="referenceTitle">Game guide</h2><div class="reference-header-controls">${i18n.languageToggleEnabled?`<div class="reference-language" role="group" aria-label="Reference language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="jp">JP</button></div>`:''}<button id="closeRules" type="button" aria-label="Close reference">✕</button></div></header><nav class="reference-tabs" aria-label="Guide sections"><button type="button" data-tab="rules">Actions</button><button type="button" data-tab="howto">How to Play</button><button type="button" data-tab="treasury">Riot Mode</button>${showShiki?`<button type="button" data-tab="shiki">${esc(t("shiki"))}</button>`:''}</nav><div class="rules-reference-body"></div></section>`;
  document.body.appendChild(overlay);
  const body=overlay.querySelector('.rules-reference-body');
  const renderReference=()=>{
@@ -653,11 +654,11 @@ function showRules(){
    overlay.querySelector('[data-tab="rules"]').textContent=t('actions');
    overlay.querySelector('[data-tab="howto"]').textContent=t('howTo');
    overlay.querySelector('[data-tab="treasury"]').textContent=t('treasuryGuide');
-   overlay.querySelector('[data-tab="shiki"]').textContent=t('shiki');
-   if(referenceTab==='shiki'){
+   if(showShiki)overlay.querySelector('[data-tab="shiki"]').textContent=t('shiki');
+   if(showShiki&&referenceTab==='shiki'){
      body.innerHTML=t('shikiHtml');
    }else if(referenceTab==='treasury'){
-     body.innerHTML=i18n.get('treasuryModeHtml',referenceLanguage);
+     body.innerHTML=i18n.get('treasuryModeHtml',referenceLanguage,{shiki:showShiki});
    }else if(referenceTab==='howto'){
      body.innerHTML=i18n.get('howToHtml',referenceLanguage);
    }else{

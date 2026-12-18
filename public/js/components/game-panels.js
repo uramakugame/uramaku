@@ -92,12 +92,13 @@
   const item=latestOutcome(room,lang);
   return `<section class="panel game-outcome-panel" aria-label="${esc(word('lastOutcome',lang))}"><div class="section-title">${esc(word('lastOutcome',lang))}</div>${item?`<div class="outcome-body">${item.action?`<img class="outcome-icon" src="${esc(art[item.action]||art.hireBlade)}" alt="">`:''}<div><strong>${esc(item.title)}</strong>${item.detail?`<p>${esc(item.detail)}</p>`:''}</div></div>`:`<p class="muted">${esc(word('noOutcome',lang))}</p>`}</section>`;
  }
- function actions({room,you,lang='en',allowedAction=null}){
+ function actions({room,you,lang='en',allowedAction=null,renderAction=null}){
   const actions=Object.keys(roleMap).filter(action=>room.cast?room.cast.includes(roleMap[action]):room.shiki||!['divinate','curse'].includes(action));
   return [room.riot?'loot':'earn',...actions,room.riot?'overthrow':'purge'].map(action=>{
    const role=roleMap[action],hint=role?roleHint(room,role,lang):generalHint(room,action,lang);
    const classes=role?(you?.influences||[]).includes(role)?'held':'bluff':'neutral';
    const disabled=allowedAction===null?!!feedback.unavailableReason(room,you,action,lang):action!==allowedAction;
+   if(renderAction)return renderAction({action,role,hint,classes,disabled,name:i18n.action(action,lang),portrait:art[action]});
    return `<button type="button" class="action ${classes}${action==='loot'?' riot-loot':action==='overthrow'?' riot-overthrow':''}${action==='purge'&&room.mandatoryPurge?' forced-purge':''}" data-action="${action}" data-tooltip="${esc(hint)}" ${disabled?'disabled':''}><img src="${art[action]}" alt="" class="action-portrait ${role?'portrait-'+role:'action-general-art'}"><b>${esc(i18n.action(action,lang))}</b></button>`;
   }).join('');
  }

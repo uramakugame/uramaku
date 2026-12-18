@@ -2,7 +2,7 @@
 // The production handlers and SQLite store run in process. Only network I/O is stubbed.
 const assert=require('node:assert/strict');
 const g=require('../../server/game');
-const h=require('../helpers/server-harness')({RATE_PACKETS_PER_SEC:'1000',RATE_IP_PACKETS_PER_SEC:'2000'});
+const h=require('../helpers/server-harness')({SHIKI_ENABLED:'true',RATE_PACKETS_PER_SEC:'1000',RATE_IP_PACKETS_PER_SEC:'2000'});
 const send=(sock,event,data={})=>{
   const result=sock.send(event,data);
   assert(result?.ok,event+' failed: '+result?.error);
