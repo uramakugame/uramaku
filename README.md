@@ -13,7 +13,7 @@ npm ci
 npm start
 ```
 
-Open http://localhost:3000. Create a room, browse public lobbies, or join a four-character code from another browser or tab. Mark every player ready, then start the match. The host sets capacity, Factions, Riot and the challenge timer. The Seasons setting appears when the server enables it. Base Riot defaults to 5 coins per player including each starting coin. Seasons adds Shrine Maiden and Abbot, starts each player with 2 coins and 3 cards, and sets Riot supply to 7 per player. The host can change the cast, choose 2 cards or turn off Seasons. The timer starts at 15 seconds and can be set to 10–60 seconds or disabled.
+Open http://localhost:3000. Create a room, browse public lobbies, or join a four-character code from another browser or tab. Mark every player ready, then start the match. The host chooses the deck before selecting optional modes. The base game starts with 2 cards and 1 coin. Shiki adds Shrine Maiden and Abbot and starts with 3 cards and 2 coins. Seasons is off by default and available with Shiki. Factions and Riot work with either deck. Riot supplies 5 coins per player by default, or 7 with Shiki, including starting coins. Room options control capacity and visibility. Advanced settings hold the challenge timer, custom cast and agreed two-card Shiki variant. The timer starts at 15 seconds and can be set to 10–60 seconds or disabled.
 
 The server now saves rooms and reconnect credentials in SQLite at `data/uramaku.sqlite` by default. Restarting it restores the saved hands, deck, turn and pending decision. Keep the `data/` directory when updating the application. A browser tab's private token restores its original seat; language and sound preferences stay in browser storage. Recovery after closing the tab is not guaranteed. No database installation is needed with Node 26.
 
@@ -21,11 +21,15 @@ After replacing an older installation, restart the server and reload the browser
 
 ## Availability
 
-Seasons is hidden by default. Its internal flag retains the original expansion name. Set `SHIKI_ENABLED=true` in the Railway service variables for the desired environment and redeploy. Locally, run `SHIKI_ENABLED=true npm start`. The server reads the variable at startup. Set it to `false` or remove it and restart to hide the setup, expansion guide and seasonal Riot notes. Only `true` and `1` opt in.
+Shiki and Seasons are hidden by default. Set `SHIKI_ENABLED=true` in the Railway service variables for the desired environment and redeploy. Locally, run `SHIKI_ENABLED=true npm start`. The server reads the variable at startup. Set it to `false` or remove it and restart to hide the setup, expansion guide and seasonal Riot notes. Only `true` and `1` opt in.
 
 When disabled, the server rejects expansion setup requests, including from older clients. Restored waiting rooms and rematches return to six roles and two cards. A match already in play retains its original hand size and pending decisions until completion. This setting controls gameplay access. The shared client still includes expansion logic.
 
 The language switch is controlled by `languageToggleEnabled` in `shared/i18n.js`. The English build leaves the stored preference intact. Bilingual tests exercise both languages separately.
+
+## Practice scenes
+
+Open [Practice scenes](https://uramaku-development.up.railway.app/tutorial.html) or select **Practice scenes** from the lobby. Pick any ability or decision and play it on Table or Hand. A scene ends with feedback, replay and navigation controls. The browser keeps completion marks locally. No multiplayer room is created. See [scene coverage](docs/tutorial.md).
 
 ## Review Table and Hand
 
@@ -65,8 +69,8 @@ Open [the comparison](https://uramaku-development.up.railway.app/layouts/?layout
 | Change deal/discard/arrival animation | `public/js/components/card-motion.js` and `public/js/components/game-feedback.js` |
 | Change card-turn animation | `public/js/components/card-flip.js` and `public/css/source/10-turn-feedback.css` |
 | Change role/action tooltip layout or events | `public/js/components/role-tooltips.js` |
-| Change the guided tutorial's behavior | `public/js/tutorial.js` |
-| Change the tutorial's story, route or scripted opponents | `shared/tutorial.js` |
+| Change practice goals or feedback | `public/layouts/lessons.js` |
+| Change the practice boards and scripted opponents | `public/layouts/views.js` and `public/layouts/scenes.js` |
 | Change deck panel and its count/back display | `public/js/components/game-panels.js` (`deck`), `shared/game.js` (`publicState`) |
 | Change shared action/decision markup | `public/js/components/game-panels.js` |
 | Replace a character portrait | `public/assets/portraits/`, then update `artwork-manifest.json` |
@@ -114,7 +118,7 @@ Stage E adds a Dockerfile, persistent-volume/origin checks, local load measureme
 - [CSS maintenance](docs/styling.md)
 - [Artwork and source provenance](docs/artwork.md)
 - [Review and reorganization notes](docs/review.md)
-- [Guided tutorial route and controls](docs/tutorial.md)
+- [Practice scenes and controls](docs/tutorial.md)
 - [Current playtest priorities](docs/playtest.md)
 - [Elimination action feedback](docs/attack-feedback.md)
 - [Historical release notes](docs/history/README.md)
@@ -129,7 +133,7 @@ Claims resolve before a target may counter. A player who challenges the original
 
 ## Turn presentation and wealth targets
 
-Riot wealth victory is **10 / 12 / 14 coins** for 2 / 3 / 4+ starting players, or **12 / 14 / 16** with Seasons. The shared presentation queue shows action effects first, a 520 ms turn-border handoff second, and the next player’s Income last. Action controls become available as Income starts; its animation is nonblocking; reactions and leaving remain usable. See [turn presentation](docs/action-turn-presentation.md).
+Riot wealth victory is **10 / 12 / 14 coins** for 2 / 3 / 4+ starting players, or **12 / 14 / 16** with Shiki. The shared presentation queue shows action effects first, a 520 ms turn-border handoff second, and the next player’s Income last. Action controls become available as Income starts; its animation is nonblocking; reactions and leaving remain usable. See [turn presentation](docs/action-turn-presentation.md).
 
 ## Information feedback and reactions
 

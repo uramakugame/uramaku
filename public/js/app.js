@@ -162,7 +162,8 @@ function updateChallengeCountdown(){
 }
 // Current Turn status and private decision summaries
 function renderActionFlow(){
- const flow=(stage,headline,subline='',attention=false)=>`<section class="action-flow ${attention?'flow-attention':''}" aria-label="Current action status" aria-live="polite"><div class="flow-status"><div class="flow-kicker">${esc(stage)}</div><div class="flow-chain"><strong>${esc(headline)}</strong></div>${subline?`<p class="flow-summary">${esc(subline)}</p>`:''}${state.status==='playing'&&['claim','counterClaim'].includes(state.pending?.kind)&&state.pending.stage==='challenge'&&Number.isFinite(state.pending.challengeDeadline)?'<div class="challenge-clock" data-challenge-clock><p class="flow-summary" data-challenge-countdown></p><div class="challenge-progress" aria-hidden="true"><span data-challenge-progress></span></div></div>':''}</div></section>`;
+ const seasonNote=state.season&&!state.presentationPhase?window.URAMAKU_PANELS.seasonNote(state,targetSelectionAction,referenceLanguage):'';
+ const flow=(stage,headline,subline='',attention=false)=>`<section class="action-flow ${attention?'flow-attention':''}" aria-label="Current action status" aria-live="polite"><div class="flow-status"><div class="flow-kicker">${esc(stage)}</div><div class="flow-chain"><strong>${esc(headline)}</strong></div>${subline?`<p class="flow-summary">${esc(subline)}</p>`:''}${seasonNote}${state.status==='playing'&&['claim','counterClaim'].includes(state.pending?.kind)&&state.pending.stage==='challenge'&&Number.isFinite(state.pending.challengeDeadline)?'<div class="challenge-clock" data-challenge-clock><p class="flow-summary" data-challenge-countdown></p><div class="challenge-progress" aria-hidden="true"><span data-challenge-progress></span></div></div>':''}</div></section>`;
  if(state.presentationPhase==='action')return flow(t('resolvingStage'),t('resolvingAction'));
  if(state.presentationPhase==='turn')return flow(t('nextTurnStage'),t('playerTurnBegins',{player:state.players.find(p=>p.id===state.turnPlayerId)?.name||''}));
  if(state.presentationPhase==='income')return flow(t('incomeStage'),t(state.presentationIncome===0?(state.season==='winter'?'winterNoIncome':'playerReceivesNoIncome'):'playerReceivesIncome',{player:state.players.find(p=>p.id===state.turnPlayerId)?.name||''}));
@@ -214,20 +215,49 @@ function treasurySettingsMarkup(owner){
  return `<label class="lobby-setting-value" for="treasuryCoinsPerPlayer"><span>${esc(t('treasurySupplyLabel'))}</span><select id="treasuryCoinsPerPlayer" ${owner?'':'disabled'}>${[5,6,7].map(count=>`<option value="${count}" ${supply===count?'selected':''}>${count}</option>`).join('')}</select><small>${esc(t('treasurySupplyHelp'))}</small></label>`;
 }
 function setupOptions(owner){
- const toggle=(id,key,details,checked)=>`<label class="lobby-option"><input id="${id}" type="checkbox" ${checked?'checked':''} ${owner?'':'disabled'}><span><strong>${esc(t(key))}</strong><small>${esc(t(details))}</small></span></label>`;
- let html=toggle('revealFactions','modeFaction','draftDetails',state.revealFactions);
- if(!state.shikiAvailable&&!state.shiki)return html;
- html+=toggle('shiki','shiki','shikiDetails',state.shiki);
- if(!state.shiki)return html;
- html+=toggle('seasons','seasons','seasonsDetails',state.seasons);
+ const hasExpansion=!!(state.shikiAvailable||state.shiki);
+ const edition=(id,label,details,roles,selected)=>{
+   const images=roles.map(role=>`<img class="portrait-${role}" alt="" src="${esc(window.URAMAKU_ROLE_CARDS.portrait(role))}">`).join('');
+   const caption=id==='shiki'?state.shiki&&state.cast.length!==8?t('castSize',{count:state.cast.length}):t('addedRoles'):t('baseRoles');
+   return `<label class="deck-tile ${selected?'chosen':''}">
+     <span class="deck-sample" aria-hidden="true">${images}</span>
+     <span><strong>${esc(t(label))}</strong><b>${esc(details)}</b><small>${esc(caption)}</small></span>
+     ${hasExpansion?`<input type="radio" id="${id}" name="edition" ${selected?'checked':''} ${owner?'':'disabled'}>`:''}
+   </label>`;
+ };
+ const mode=(id,key,details,checked,locked=false)=>`<label class="mode-choice ${checked?'chosen':''} ${locked?'locked':''}">
+   <input id="${id}" type="checkbox" ${checked?'checked':''} ${owner&&!locked?'':'disabled'}>
+   <span><strong>${esc(t(key))}</strong><small>${esc(t(details))}</small></span>
+   <i aria-hidden="true"></i>
+ </label>`;
+ return `<section class="edition-picker">
+   <h2>${esc(t(owner?'deckSetup':'deckView'))}</h2>
+   <div class="deck-tiles">
+     ${edition('baseDeck','baseGame',t('baseDeal'),['lord','courtesan'],!state.shiki)}
+     ${hasExpansion?edition('shiki','shiki',t('expandedDeal',{count:state.shiki?state.handSize:3}),['shrineMaiden','abbot'],state.shiki):''}
+   </div>
+ </section>
+ <section class="mode-picker">
+   <h2>${esc(t('addModes'))}</h2>
+   <p class="lobby-detail">${esc(t(owner?'optionalModes':'hostSettings'))}</p>
+   <div class="mode-choices">
+     ${hasExpansion?mode('seasons','seasons',state.shiki?'seasonsDetails':'requiresShiki',state.seasons,!state.shiki):''}
+     ${mode('revealFactions','modeFaction','draftDetails',state.revealFactions)}
+     ${mode('treasuryMode','treasuryMode','riotSetup',state.treasuryMode)}
+   </div>
+   ${treasurySettingsMarkup(owner)}
+ </section>`;
+}
+function castOptions(owner){
+ if(!state.shiki)return '';
  const min=size=>Math.ceil(((state.maxPlayers||6)*size+2)/3);
  const size=state.handSize,cast=state.cast;
- html+=`<label class="lobby-setting-value">${esc(t('startingHand'))}<select id="handSize" ${owner?'':'disabled'}>${[2,3].map(n=>`<option value="${n}" ${size===n?'selected':''} ${min(n)>cast.length?'disabled':''}>${n}</option>`).join('')}</select></label>`;
  const boxes=Object.keys(i18n.STRINGS.roles).map(id=>{
    const checked=cast.includes(id);
    return `<label><input type="checkbox" data-cast="${id}" ${checked?'checked':''} ${!owner||checked&&cast.length<=min(size)?'disabled':''}> ${esc(roleName(id))}</label>`;
  });
- return html+`<details class="cast-options" ${cast.length<8?'open':''}><summary>${esc(t('customCast'))} · ${cast.length}</summary><div>${boxes.join('')}</div><small>${esc(t('castHelp'))}</small></details>`;
+ return `<label class="lobby-setting-value"><span>${esc(t('startingHand'))}</span><select id="handSize" ${owner?'':'disabled'}>${[2,3].map(n=>`<option value="${n}" ${size===n?'selected':''} ${min(n)>cast.length?'disabled':''}>${n}</option>`).join('')}</select></label>
+   <div class="cast-options"><strong>${esc(t('customCast'))} · ${cast.length}</strong><div>${boxes.join('')}</div><small>${esc(t('castHelp'))}</small></div>`;
 }
 function kickEligible(p){return state?.hostId===me?.id&&p.id!==me.id&&(state.status==='lobby'||state.status==='playing'&&p.connected===false&&p.alive&&(p.influenceCount>0||state.pending?.purpose==='draft'));}
 function capacityMarkup(owner){
@@ -301,7 +331,7 @@ function render(){
  roleTooltips.hide();
  clearTimeout(challengeCountdownTimer);
  if(!state?.presentationPhase)syncMandatoryPurgeTargeting();else targetSelectionAction=null; if(!state){
- app.innerHTML=shell(`<div class="lobby-welcome"><div class="lobby-welcome-intro"><span class="lobby-eyebrow">HIDDEN ROLES · OPEN STRATEGY</span><h1>Choose your next move.</h1><p>${esc(t('publicWelcome'))}</p>${window.URAMAKU_PROJECT.disclosure({lang:referenceLanguage})}</div><div class="lobby-entry-actions"><div class="lobby-entry-buttons"><button id="create" class="primary">Create room</button><button id="join">Join room</button><button id="browseRooms">${esc(t('browseRooms'))}</button></div><div class="lobby-entry-language">${languageToggleMarkup()}</div></div><a class="lobby-tutorial-link" href="/tutorial.html"><strong>New to URAMAKU?</strong> Try the guided tutorial <span aria-hidden="true">→</span></a>${window.URAMAKU_PROJECT.campaign({lang:referenceLanguage})}</div>`);
+ app.innerHTML=shell(`<div class="lobby-welcome"><div class="lobby-welcome-intro"><span class="lobby-eyebrow">HIDDEN ROLES · OPEN STRATEGY</span><h1>Choose your next move.</h1><p>${esc(t('publicWelcome'))}</p>${window.URAMAKU_PROJECT.disclosure({lang:referenceLanguage})}</div><div class="lobby-entry-actions"><div class="lobby-entry-buttons"><button id="create" class="primary">Create room</button><button id="join">Join room</button><button id="browseRooms">${esc(t('browseRooms'))}</button></div><div class="lobby-entry-language">${languageToggleMarkup()}</div></div><a class="lobby-tutorial-link" href="/tutorial.html"><strong>New to URAMAKU?</strong> Choose a practice scene <span aria-hidden="true">→</span></a>${window.URAMAKU_PROJECT.campaign({lang:referenceLanguage})}</div>`);
  $('#create').onclick=()=>openEntryDialog('create');
  $('#join').onclick=()=>openEntryDialog('join');
  $('#browseRooms').onclick=event=>window.URAMAKU_ROOM_BROWSER_SESSION.open(event.currentTarget);
@@ -376,7 +406,41 @@ function render(){
   if(!owner||roomNameDraft?.code!==state.code||!roomNameDraft.dirty||roomNameDraft.value.trim()===state.name)roomNameDraft={code:state.code,value:state.name||'',dirty:false};
 
   const lobbyRoster=state.players.map(p=>`<div class="lobby-seat ${p.ready?'is-ready':'is-waiting'}"><div class="lobby-seat-monogram">${esc(p.name.slice(0,1).toUpperCase())}</div><div class="lobby-seat-detail"><strong>${esc(p.name)}${p.id===meId?' <span class="lobby-you">(you)</span>':''}</strong><small>${p.id===state.hostId?'Host · ':''}${p.connected?'Connected':'Offline'}</small></div><span class="lobby-seat-status">${p.ready?'Ready':'Not ready'}</span>${!kickPendingId&&kickEligible(p)?`<button class="lobby-kick" type="button" data-kick-id="${esc(p.id)}" data-kick-name="${esc(p.name)}" aria-label="Kick ${esc(p.name)}">Kick</button>`:''}</div>`).join('');
-  app.innerHTML=shell(`<div class="lobby-dashboard"><div class="lobby-intro"><div><span class="lobby-eyebrow">${esc(t(state.visibility==='public'?'publicMatch':'privateMatch'))}</span><h1>Gather your players</h1><p>Share your room code, choose your rule variant, and start when everyone is ready.</p></div><div class="lobby-intro-tools">${languageToggleMarkup()}<button id="exitRoom" type="button" class="lobby-exit">Leave room</button></div></div><div class="lobby-panels"><section class="panel lobby-room-panel"><div class="section-title">Room Code</div><div class="lobby-code-box"><span class="lobby-code" aria-label="Room code">${esc(state.code)}</span><button id="copy" type="button">Copy code</button></div><p class="lobby-detail">Send this code to friends so they can join from their devices.</p><form class="lobby-room-settings" id="roomDetails"><label for="roomName">${esc(t('roomNameLabel'))}</label><div class="lobby-room-name-input"><input id="roomName" type="text" maxlength="40" required value="${esc(roomNameDraft.value)}" ${owner?'':'disabled'}>${owner?`<button type="submit" class="small">${esc(t('roomDetailsSave'))}</button>`:''}</div><label for="roomVisibility">${esc(t('roomVisibilityLabel'))}</label><select id="roomVisibility" ${owner?'':'disabled'}><option value="private" ${state.visibility!=='public'?'selected':''}>${esc(t('roomPrivate'))}</option><option value="public" ${state.visibility==='public'?'selected':''}>${esc(t('roomPublic'))}</option></select><small>${esc(t('roomVisibilityHelp'))}</small></form><div class="section-title">Match settings</div>${capacityMarkup(owner)}${setupOptions(owner)}<label class="lobby-option"><input id="treasuryMode" type="checkbox" ${state.treasuryMode?'checked':''} ${!owner?'disabled':''}><span><strong>${esc(t('treasuryMode'))}</strong><small>${esc(t('treasuryDetail'))}${owner?'':esc(t('showFactionHost'))}</small></span></label>${treasurySettingsMarkup(owner)}<label class="lobby-option"><input id="challengeTimerEnabled" type="checkbox" ${state.challengeTimerEnabled!==false?'checked':''} ${!owner?'disabled':''}><span><strong>${esc(t('challengeTimerSetting'))}</strong><small>${esc(t('challengeTimerHelp'))}</small></span></label><label class="lobby-setting-value lobby-timer-duration" for="challengeDurationSeconds"><span>${esc(t('challengeDurationLabel'))}</span><input id="challengeDurationSeconds" type="number" inputmode="numeric" min="10" max="60" step="1" value="${state.challengeDurationSeconds??15}" ${!owner||state.challengeTimerEnabled===false?'disabled':''}><small>${esc(t('challengeDurationHint'))}</small></label><div class="lobby-reference-actions"><button id="lobbyRulesButton" type="button" class="small">Actions | How to play</button><button id="guidedTutorialButton" type="button" class="small">Guided Tutorial</button></div></section><section class="panel lobby-roster-panel"><div class="lobby-roster-head"><div><div class="section-title">Players</div><h2>${state.players.length} / ${state.maxPlayers??6} joined</h2></div><div class="lobby-roster-tools"><span class="lobby-ready-count">${readyCount} ready</span></div></div><div class="lobby-roster">${lobbyRoster}</div>${state.spectators?.length?`<p class="lobby-spectators">Spectators: ${state.spectators.map(p=>esc(p.name)).join(', ')}</p>`:''}<div class="lobby-ready-footer">${me?`<button id="ready" type="button" class="${state.players.find(p=>p.id===meId)?.ready?'':'primary'}">${state.players.find(p=>p.id===meId)?.ready?'✓ Ready · click to change':'Mark ready'}</button>`:'<span>Watching as spectator</span>'}${owner?`<button id="start" type="button" class="primary" ${state.players.length<2||waiting?'disabled':''}>Start match</button>`:''}</div><p class="lobby-detail">${state.players.length<2?'Invite at least one more player to begin.':waiting?`${waiting} player${waiting!==1?'s':''} still preparing.`:'Everyone is ready. The host can start the match.'}</p></section></div></div>`);
+  const keepOpen=id=>{
+    const node=app.querySelector('#'+id);
+    return node?.open&&node.dataset.room===state.code?'open':'';
+  };
+  const activeModes=[state.seasons&&t('seasons'),state.revealFactions&&t('modeFaction'),state.treasuryMode&&t('treasuryMode')].filter(Boolean);
+  const summary=[t(state.shiki?'shiki':'baseGame'),activeModes.join(' + ')||t('modeClassic'),state.shiki?t('expandedDeal',{count:state.handSize}):t('baseDeal')];
+  app.innerHTML=shell(`<div class="lobby-dashboard">
+    <div class="lobby-intro">
+      <div class="room-title"><span class="lobby-eyebrow">${esc(t(state.visibility==='public'?'publicMatch':'privateMatch'))}</span>
+        <h1>${esc(state.name||t('allSet'))}</h1>
+        <p aria-live="polite" class="setup-summary">${summary.map(esc).join(' · ')}</p>
+      </div>
+      <div class="lobby-intro-tools">${languageToggleMarkup()}<div class="lobby-code-box"><span class="lobby-code" aria-label="Room code">${esc(state.code)}</span><button id="copy" type="button">Copy code</button></div><button id="exitRoom" type="button" class="lobby-exit">Leave room</button></div>
+    </div>
+    <div class="lobby-panels">
+      <section class="panel lobby-room-panel">
+        ${setupOptions(owner)}
+        <details id="roomOptions" class="lobby-options" data-room="${esc(state.code)}" ${keepOpen('roomOptions')}>
+          <summary>${esc(t('roomOptions'))}</summary>
+          <form class="lobby-room-settings" id="roomDetails"><label for="roomName">${esc(t('roomNameLabel'))}</label><div class="lobby-room-name-input"><input id="roomName" type="text" maxlength="40" required value="${esc(roomNameDraft.value)}" ${owner?'':'disabled'}>${owner?`<button type="submit" class="small">${esc(t('roomDetailsSave'))}</button>`:''}</div><label for="roomVisibility">${esc(t('roomVisibilityLabel'))}</label><select id="roomVisibility" ${owner?'':'disabled'}><option value="private" ${state.visibility!=='public'?'selected':''}>${esc(t('roomPrivate'))}</option><option value="public" ${state.visibility==='public'?'selected':''}>${esc(t('roomPublic'))}</option></select><small>${esc(t('roomVisibilityHelp'))}</small></form>
+          ${capacityMarkup(owner)}
+        </details>
+        <details id="advancedSetup" class="lobby-options" data-room="${esc(state.code)}" ${keepOpen('advancedSetup')}>
+          <summary>${esc(t('advancedSetup'))}</summary>
+          <label class="lobby-option"><input id="challengeTimerEnabled" type="checkbox" ${state.challengeTimerEnabled!==false?'checked':''} ${!owner?'disabled':''}><span><strong>${esc(t('challengeTimerSetting'))}</strong><small>${esc(t('challengeTimerHelp'))}</small></span></label><label class="lobby-setting-value lobby-timer-duration" for="challengeDurationSeconds"><span>${esc(t('challengeDurationLabel'))}</span><input id="challengeDurationSeconds" type="number" inputmode="numeric" min="10" max="60" step="1" value="${state.challengeDurationSeconds??15}" ${!owner||state.challengeTimerEnabled===false?'disabled':''}><small>${esc(t('challengeDurationHint'))}</small></label>
+          ${castOptions(owner)}
+        </details>
+        <div class="lobby-reference-actions">
+          <button id="lobbyRulesButton" type="button" class="small">${esc(t('gameGuide'))}</button>
+          <button id="guidedTutorialButton" type="button" class="small">${esc(t('practiceScenes'))}</button>
+        </div>
+      </section>
+      <section class="panel lobby-roster-panel"><div class="lobby-roster-head"><div><div class="section-title">Players</div><h2>${state.players.length} / ${state.maxPlayers??6} joined</h2></div><div class="lobby-roster-tools"><span class="lobby-ready-count">${readyCount} ready</span></div></div><div class="lobby-roster">${lobbyRoster}</div>${state.spectators?.length?`<p class="lobby-spectators">Spectators: ${state.spectators.map(p=>esc(p.name)).join(', ')}</p>`:''}<div class="lobby-ready-footer">${me?`<button id="ready" type="button" class="${state.players.find(p=>p.id===meId)?.ready?'':'primary'}">${state.players.find(p=>p.id===meId)?.ready?'✓ Ready · click to change':'Mark ready'}</button>`:'<span>Watching as spectator</span>'}${owner?`<button id="start" type="button" class="primary" ${state.players.length<2||waiting?'disabled':''}>Start match</button>`:''}</div><p class="lobby-detail">${state.players.length<2?'Invite at least one more player to begin.':waiting?`${waiting} player${waiting!==1?'s':''} still preparing.`:'Everyone is ready. The host can start the match.'}</p></section>
+    </div>
+  </div>`);
   localizeRoom();bindLanguageToggle();
   document.getElementById('roomName')?.addEventListener('input',event=>{roomNameDraft={code:state.code,value:event.target.value,dirty:true};});
   document.getElementById('roomDetails')?.addEventListener('submit',event=>{event.preventDefault();const input=document.getElementById('roomName');if(owner&&input.checkValidity())send('setRoomDetails',{name:input.value.trim()});});
@@ -384,7 +448,8 @@ function render(){
   document.getElementById('roomVisibility')?.addEventListener('change',event=>send('setRoomDetails',{visibility:event.target.value}));
  document.getElementById('copy')?.addEventListener('click',e=>copyRoomCode(e.currentTarget));
   document.getElementById('revealFactions')?.addEventListener('change',e=>send('setRevealFactions',{enabled:e.target.checked}));
-  document.getElementById('shiki')?.addEventListener('change',e=>send('setShiki',{enabled:e.target.checked}));
+  document.getElementById('shiki')?.addEventListener('change',()=>send('setShiki',{enabled:true,seasons:false}));
+  document.getElementById('baseDeck')?.addEventListener('change',()=>send('setShiki',{enabled:false}));
   const updateSetup=fields=>send('setShiki',{enabled:true,seasons:state.seasons,cast:state.cast,handSize:state.handSize,...fields});
   document.getElementById('seasons')?.addEventListener('change',e=>updateSetup({seasons:e.target.checked}));
   document.getElementById('handSize')?.addEventListener('change',e=>updateSetup({handSize:Number(e.target.value)}));
@@ -514,7 +579,7 @@ function renderPending(isTurn){const q=state.pending;if(!q)return'';if(q.kind===
  if(q.kind==='lose'){html+=`<p class="loss-instruction">${esc(t('selectLoss'))} <small>${esc(q.reason||'')}</small></p>`;}
  if(q.kind==='summon')html+=window.URAMAKU_PANELS.summon({room:state,you:me,lang:referenceLanguage});
  if(q.kind==='counterOffer')html+=window.URAMAKU_PANELS.counter({room:state,you:me,lang:referenceLanguage});
- if(q.kind==='information'&&me?.informationChoice?.stage==='choice')html+=window.URAMAKU_PANELS.information({you:me,lang:referenceLanguage});
+ if(q.kind==='information'&&me?.informationChoice?.stage==='choice')html+=window.URAMAKU_PANELS.information({room:state,you:me,lang:referenceLanguage});
 
  // A card choice happens on the real player board, with no modal or duplicate portraits.
  html+='</section></div>';return html;}

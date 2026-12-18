@@ -74,7 +74,7 @@ footer a:hover {text-decoration:underline}
 .face:hover,.face:focus-visible {transform:translateY(-5px);z-index:3}
 .pick,.marked {outline:2px solid var(--accent);outline-offset:3px}
 .select-seat {position:absolute;inset:-7px;text-align:center;border-radius:10px;color:var(--deep);outline:2px dashed var(--accent);z-index:3}
-.select-seat span {position:absolute;bottom:10%;left:50%;transform:translateX(-50%);background:var(--accent);padding:5px 10px;font-size:12px;font-weight:700;border-radius:3px;box-shadow:0 2px 8px #0005}
+.select-seat span {position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--accent);padding:5px 10px;font-size:12px;font-weight:700;border-radius:3px;box-shadow:0 2px 8px #0005}
 .select-seat:hover,.select-seat[aria-pressed=true] {outline:3px solid var(--accent);background:var(--hot)}
 .prompt {grid-area:prompt;min-width:0;align-self:center;position:relative;z-index:1;outline:none}
 .kicker,.instruction {font:650 11px/1.35 var(--sans);text-transform:uppercase;letter-spacing:.16em;color:var(--accent)}
@@ -281,6 +281,9 @@ footer a:hover {text-decoration:underline}
 }
 @media(max-width:900px){
   #preview>.canvas {height:max(830px,calc(100svh - var(--chrome) - var(--extra,0px)))}
+  /* The narrow Table wraps 4–5 opponents into two rows. Leave space for a
+     second row of target labels or the taller private choice and its note. */
+  #preview>.canvas:has(.table:is(.n5,.n6)) {height:max(960px,calc(100svh - var(--chrome) - var(--extra,0px)))}
   #preview>.canvas:has(.gallery.n6,.gallery.n5) {height:max(970px,calc(100svh - var(--chrome) - var(--extra,0px)))}
 }
 @container board (min-width:901px) and (max-width:1160px){
@@ -552,7 +555,7 @@ footer .sound-controls>.sound-toggle,footer .sound-controls>.sound-settings-butt
   .hand .prompt .instruction {margin-top:8px}
   .table .prompt-inspect .decision-buttons button {padding-inline:6px}
   .hand .prompt .decision-buttons .counter-choice {min-height:38px}
-  .hand .select-seat span {font-size:10px;bottom:26%;padding:3px 4px}
+  .hand .select-seat span {font-size:10px;padding:3px 4px}
 }
 @container board (max-width:380px){
   .table.expanded .move-label {font-size:9px}
@@ -561,4 +564,45 @@ footer .sound-controls>.sound-toggle,footer .sound-controls>.sound-settings-butt
   .hand .prompt .roles .move {font-size:11px}
   .hand.expanded .roles .move img {width:24px}
   .hand .prompt .buttons button {padding:9px}
+}
+
+/* The target caption has its own space underneath the selectable area. */
+.select-seat span{line-height:1.1;white-space:nowrap}
+.seat.targetable{margin-bottom:38px}
+.table .north .targetable{--card:min(13cqw,calc((100cqh - 87px)*.7333),116px)}
+.table.fit .north .targetable{--card:min(8.5cqw,calc((100cqh - 87px)*.7333),116px)}
+.hand .opponents:has(.targetable){gap:8px}
+.hand .opponents .seat.targetable{--card:min(6.6cqw,calc((27cqh - 82px)*.7333),113px)}
+.hand.fit .opponents .seat.targetable{--card:min(4.96cqw,calc((27cqh - 82px)*.7333),110px)}
+.gallery .spread:has(.targetable){padding-inline:8px 2cqw}
+.gallery .targetable{margin-inline:3px}
+#tools #modes [data-mode=shiki]{border-radius:24px;margin-right:9px}
+#tools #modes [data-mode=shiki][aria-pressed=true]{background:#15554a;border-color:#75b8a4;color:#fff8e9}
+#tools #modes [data-mode=seasons]:disabled{cursor:help}
+@container board (max-width:900px){
+  .seat.targetable{margin-bottom:31px}
+  .oval:has(.targetable){row-gap:13px}
+  .hand .opponents .seat.targetable{--card:min(7.6cqw,calc((21cqh - 70px)*.7333),76px)}
+  .hand.fit .opponents .seat.targetable{--card:min(5.3cqw,calc((21cqh - 70px)*.7333),70px)}
+  .hand .opponents .seat.targetable{margin-bottom:31px}
+  .table .oval .north .targetable{--card:min(11.7cqw,76px)}
+  .table.fit .oval .north .targetable{--card:min(8cqw,63px)}
+  .table:is(.n5,.n6) .oval:has(.targetable) :is(.north,.west,.east) .seat{--card:min(10.6cqw,57px)}
+  .table.fit:is(.n5,.n6) .oval:has(.targetable) :is(.north,.west,.east) .seat{--card:min(7.9cqw,54px)}
+}
+@container board (max-width:570px){
+  .hand:is(.n5,.n6):has(.targetable){grid-template-rows:52px 28% minmax(0,1fr)}
+  .hand:is(.n5,.n6) .opponents:has(.targetable){gap:10px 3cqw}
+  .hand:is(.n5,.n6) .opponents .seat.targetable{--card:min(8.2cqw,36px)}
+  .hand.fit:is(.n5,.n6) .opponents .seat.targetable{--card:min(7.5cqw,36px)}
+  .hand .opponents .seat.targetable{--card:min(11cqw,64px)}
+  .hand.fit .opponents .seat.targetable{--card:min(7.8cqw,61px)}
+  .table .prompt-inspect .private-draw{width:100%;margin-block:2px}
+  .table .prompt-inspect .decision-buttons{gap:5px}
+  .table:is(.n5,.n6) .oval:has(.targetable) :is(.north,.west,.east) .seat{--card:min(10.6cqw,50px)}
+  .table.fit:is(.n5,.n6) .oval:has(.targetable) :is(.north,.west,.east) .seat{--card:min(7.9cqw,48px)}
+}
+@media(min-width:1031px) and (max-width:1200px){
+  #tools button,#tools select,#tools #modes button,#tools #season {font-size:12px;padding-inline:5px}
+  #tools #modes [data-mode=shiki]{margin-right:2px}
 }

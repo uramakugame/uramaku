@@ -30,29 +30,29 @@ body[data-season] {
 }
 body[data-season] .game-shell .table-season{color:var(--petal);font-weight:700}
 body[data-season] .game-shell .table-match-info .table-season{background:var(--dusk);border-radius:5px;padding:3px 10px}
-.stage.expanded {
+.stage.seasonal {
   --sky:inherit;--dusk:inherit;--petal:inherit;--sun:inherit;
   --accent:var(--sun);--muted:#eee5df;--rule:color-mix(in srgb,var(--petal) 27%,transparent);
   --deep:var(--dusk);--base:var(--dusk);
 }
-.table.expanded {
+.table.seasonal {
   background:
     radial-gradient(ellipse at 53% 40%,transparent 0%,var(--dusk) 100%),
     repeating-linear-gradient(15deg,#ffffff07 0 1px,transparent 1px 4px),var(--sky);
 }
-.table.expanded .ring {
+.table.seasonal .ring {
   background:radial-gradient(ellipse,color-mix(in srgb,var(--dusk) 74%,transparent),color-mix(in srgb,var(--sky) 44%,var(--dusk)));
   border-color:var(--rule);
 }
-.table.expanded .ring:before,.table.expanded .ring:after {background:var(--dusk);border-color:var(--sun)}
-.hand.expanded {
+.table.seasonal .ring:before,.table.seasonal .ring:after {background:var(--dusk);border-color:var(--sun)}
+.hand.seasonal {
   background:radial-gradient(ellipse at 29% 85%,var(--sky),transparent 68%),linear-gradient(145deg,#120f1b,var(--dusk) 65%,#110f18);
 }
-.hand.expanded .foreground:before {
+.hand.seasonal .foreground:before {
   background:linear-gradient(155deg,color-mix(in srgb,var(--sun) 39%,transparent),transparent 76%);
   box-shadow:0 0 0 1px var(--rule),0 0 0 11px #ffedd010,0 0 0 12px var(--rule),0 0 0 21px #ffedd004,0 0 0 22px var(--rule);
 }
-.gallery.expanded {--accent:#7f342d;--muted:#654f44;--deep:#fff9ef;--rule:#6d4d2b40;
+.gallery.seasonal {--accent:#7f342d;--muted:#654f44;--deep:#fff9ef;--rule:#6d4d2b40;
   background:linear-gradient(120deg,#fff8ea,color-mix(in srgb,var(--petal) 30%,#f7f0e7))}
 .weather {position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
 .weather i {
@@ -86,3 +86,26 @@ body[data-season] .game-shell .table-match-info .table-season{background:var(--d
   100% {transform:translate(12px,110cqh) rotate(410deg);opacity:0}
 }
 @media(prefers-reduced-motion:reduce){.weather{display:none}#preview,body{transition:none}}
+
+/* Order labels live beside the private cards. Nobody else gets this markup. */
+.private-draw .inspection-card{display:grid;justify-items:center;align-items:center;gap:4px}
+.private-draw .draw-number,.private-draw .inspection-card>small{font:600 12px/1.2 system-ui,sans-serif;white-space:nowrap}
+.private-draw .draw-number{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.game-shell .private-draw .draw-number{color:#713525}
+.game-shell .game-layout:has(.inspection-card){--turn-panel-height:252px}
+.stage .private-draw .draw-number{color:var(--accent)}
+.stage .private-draw .inspection-card>small{color:var(--muted)}
+
+/* Keep the rule change close to the active decision on both boards. */
+.season-note{font:500 13px/1.4 system-ui,sans-serif;margin-top:8px;text-wrap:pretty}
+.season-note b{letter-spacing:.055em;text-transform:uppercase;font-size:.85em;margin-right:4px}
+.stage .season-note{color:var(--ink)}
+.stage .season-note b{color:var(--accent)}
+.table .season-note{font-size:12px;line-height:1.35;text-wrap:balance}
+.game-shell .season-note{color:#47342b;border-left:3px solid #ab7c41;padding:2px 8px}
+.game-shell .season-note b{color:#75351f}
+.game-shell .game-layout:has(.season-note):not(:has(.private-draw)){--turn-panel-height:198px}
+@container board (max-width:900px){
+  .stage .season-note{margin-top:7px;font-size:12px}
+  .table .prompt:has(.season-note) p{font-size:13px}
+}

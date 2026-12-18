@@ -36,7 +36,7 @@
   const q=room.pending||{}, names=id=>(room.players||[]).find(p=>p.id===id)?.name||word('unknownPlayer',lang);
   const params={player:names(q.claimantId),target:names(q.targetId),role:i18n.role(q.role,lang),action:i18n.action(q.action,lang),counter:i18n.action({lord:'authority',courtesan:'gossip',swordsman:'hireGuard',assassin:'falseTrail',magistrate:'enforce',kingpin:'intimidate',abbot:'renounce',shrineMaiden:'purify'}[q.role],lang)};
   const key=q.kind==='counterClaim'?'challengeCounterSummary':q.targetId?'challengeTargetSummary':'challengeActionSummary';
-  return {summary:word(key,lang,params),risk:''};
+  return {title:q.kind==='counterClaim'?params.counter:params.action,summary:word(key,lang,params),risk:''};
  }
  function decisionKey(room,you){
   if(room?.status!=='playing'||!you?.alive)return null;

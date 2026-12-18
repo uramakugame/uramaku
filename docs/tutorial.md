@@ -1,4 +1,23 @@
-# Guided Classic match
+# Practice scenes
+
+Open `/tutorial.html`. Choose a specific decision or start with the opening deal. Table and Hand share the current selection. Each scene ends after the practice decision and gives feedback based on the choices made. Replay resets the example. Next scene opens the next exercise. All scenes returns to the menu.
+
+| Group | Decisions |
+| --- | --- |
+| First steps | Opening hand, Earn, Tax, challenging a claim |
+| Take an action | Extort, Intrigue, Summon, Assassinate, Contract, Purge |
+| Defend your hand | Passing and countering an attack, stopping Extort, Authority and Gossip, paying to hide cards, losing an influence |
+| Game modes | Factions draft, Riot with an empty treasury |
+| Shiki | Expanded opening hand, Curse, Purify and Renounce |
+| Seasons | Spring Tax, Spring Intrigue and Gossip, Summer Divinate, Fall Purge, Winter Summon |
+
+Shiki and Seasons exercises require `SHIKI_ENABLED=true`. The menu respects this setting even on direct links. For example, `/tutorial.html?layout=hand&lesson=divinate` opens the Summer exercise on Hand when enabled. The practice page never joins a multiplayer room. The only saved lesson data is a local completion mark per scene. Blocked browser storage does not prevent play.
+
+`public/layouts/lessons.js` supplies the goals and feedback. The scenarios, engine, cards, controls, animation and sound are shared with the layout preview. `node test/tutorial/practice-scenes.test.js` plays every scene in both layouts.
+
+## Archived guided Classic match
+
+The earlier bilingual scenario remains at `/tutorial-guided.html` for reference. The lobby now opens the scene menu.
 
 The 45 English and Japanese steps use the multiplayer rules engine with a fixed four-player deal. The learner has Lord and Courtesan. Mei has Assassin and Swordsman, Akira has Assassin and Magistrate, and Sora has Courtesan and Magistrate. Everyone starts with 1 coin.
 

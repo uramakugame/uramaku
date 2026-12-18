@@ -1,22 +1,23 @@
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {create,scenes,available}=require('../../public/layouts/scenes');
 const {render,designs}=require('../../public/layouts/views');
 const game=require('../../shared/game');
-const {harness}=require('../tutorial/browser-harness');
+const preview=require('../helpers/preview-harness');
 const root=path.resolve(__dirname,'../..');
 const html=fs.readFileSync(path.join(root,'public/layouts/index.html'),'utf8');
 assert(!/socket\.io|tutorial\.js|app\.js/.test(html));
-const scripts=Array.from(html.matchAll(/<script src="([^"]+)"/g),m=>m[1]);
 const assets=new Set();
 for(let n=2;n<=6;n++){
-  for(const modes of [{},{seasons:true,factions:true,riot:true}])for(const scene of Object.keys(scenes)){
+  for(const modes of [{},{shiki:true},{shiki:true,seasons:true,factions:true,riot:true}])for(const scene of Object.keys(scenes)){
     if(!available(scene,modes))continue;
     const model=create(scene,n,modes),view=model.snapshot();
     assert.equal(view.count,n);
     for(const layout of Object.keys(designs)){
       const markup=render(view,layout);
-      assert(!/undefined|\bnull\b|NaN|Shiki|game-log-panel|game-outcome-panel/.test(markup));
+      assert(!/undefined|\bnull\b|NaN|game-log-panel|game-outcome-panel/.test(markup));
+      assert.equal(markup.includes('Shiki'),!!modes.shiki);
+      assert.equal(view.room.season,modes.seasons?'spring':null);
       assert.equal((markup.match(/class="seat seat-/g)||[]).length,n);
       assert.equal((markup.match(/class="room-role-card hidden-role-card/g)||[]).length,scene==='deal'?0:(n-1)*view.room.handSize);
       assert.equal((markup.match(/class="pile"/g)||[]).length,modes.factions?2:1);
@@ -54,54 +55,6 @@ const css=fs.readFileSync(path.join(root,'public/layouts/layouts.css'),'utf8');
 assert.equal(css.split('{').length,css.split('}').length);
 assert(css.includes('@container board'));
 
-// Load the exact browser scripts in page order, without the multiplayer client.
-function preview(search,enabled=true,animate=false){
-  const timers=new Map(),sounds=[];
-  let serial=0;
-  function drain(){
-    for(let n=0;n<500&&timers.size;n++){
-      const [id,job]=Array.from(timers).sort((a,b)=>a[1].delay-b[1].delay)[0];
-      timers.delete(id);job.fn();
-    }
-    assert(!timers.size);
-  }
-  const h=harness('en',({Element})=>{
-    if(animate)Element.prototype.animate=function(){return {cancel(){}};};
-    Object.defineProperty(Element.prototype,'firstElementChild',{get(){return this.firstChild;}});
-    Object.defineProperty(Element.prototype,'parentElement',{get(){return this.parentNode;}});
-    Object.defineProperty(Element.prototype,'clientWidth',{get(){return 320;}});
-  },false);
-  const document=h.document;
-  if(animate){
-    const createElement=document.createElement;
-    document.createElement=tag=>{
-      const element=createElement(tag);
-      element.style.setProperty=(k,v)=>{element.style[k]=v;};
-      return element;
-    };
-  }
-  document.body.innerHTML=html.split('<body>')[1].split('<script')[0];
-  const window={document,matchMedia:()=>({matches:!animate}),location:{search},innerHeight:800,addEventListener(){},history:{replaceState(a,b,query){window.location.search=query;}}};
-  // Fulfil the capability request during bootstrap in the synchronous DOM adapter.
-  window.fetch=url=>{
-    assert.equal(url,'/layouts/options.json');
-    let result={ok:true,json(){return {seasons:enabled};}};
-    return {then(fn){result=fn(result);return this;}};
-  };
-  const context=vm.createContext({window,document,URLSearchParams,structuredClone,console,setTimeout(fn,delay){
-    if(!animate)return;
-    timers.set(++serial,{fn,delay});return serial;
-  },clearTimeout(id){timers.delete(id);}});
-  for(const script of scripts){
-    const file=path.join(root,script.startsWith('/shared/')?'':'public',script);
-    vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file});
-  }
-  window.UramakuAudio.play=kind=>sounds.push(kind);
-  const find=selector=>document.querySelector(selector);
-  const click=selector=>{const el=find(selector);assert(el,'Missing '+selector);el.click();};
-  const select=(selector,value)=>{const el=find(selector);el.value=value;el.onchange();};
-  return {window,find,click,select,sounds,drain,scene:name=>select('#scene',name)};
-}
 for(const layout of Object.keys(designs)){
   const {window,find,click,select,scene}=preview('?layout='+layout+'&seats=6');
   assert(find('.'+layout+'.n6'));
@@ -121,6 +74,8 @@ for(const layout of Object.keys(designs)){
   assert.equal(find('[data-do="play"]').textContent.trim(),'Claim Lord');
   click('[data-do="back"]');
   scene('challenge');
+  assert.equal(find('.decision-question').textContent,'Assassinate');
+  assert.equal(find('[data-challenge]').textContent,'Challenge claim');
   click('[data-challenge]');
   assert.equal(find('.self').querySelectorAll('.lost').length,2);
   click('#reset');
@@ -165,6 +120,11 @@ assert(!disabled.find('.portrait-abbot'));
 assert(disabled.find('[data-pile="order"]'));
 for(const layout of ['table','hand']){
   const {find,click,select,scene}=preview('?layout='+layout+'&seats=6&scene=deal');
+  assert(find('[data-mode="seasons"]').disabled);
+  click('[data-mode="shiki"]');
+  assert(!find('[data-mode="seasons"]').disabled);
+  assert.equal(find('.stage').getAttribute('data-season'),'');
+  assert(find('.expanded'));assert(!find('.seasonal'));
   click('[data-mode="seasons"]');click('[data-mode="factions"]');click('[data-mode="riot"]');
   assert.equal(find('.stage').querySelectorAll('.empty-card').length,18);
   assert.equal(find('.stage').getAttribute('data-season'),'spring');
@@ -193,6 +153,8 @@ for(const layout of ['table','hand']){
   assert(!find('.private-draw'));
   click('[data-deck="underworld"]');
   assert.equal(find('.private-draw').querySelectorAll('.room-role-card').length,2);
+  assert.equal(find('[data-draw-order="1"] small').textContent,'Order');
+  assert.equal(find('[data-draw-order="2"] small').textContent,'Veil');
   assert(!find('[data-inspect="reverse"]'));
   click('[data-inspect="keep"]');
   assert.equal(Number(find('[data-pile="order"] b').textContent),3);
@@ -211,7 +173,8 @@ for(const layout of ['table','hand']){
   assert(!find('.bank.chaos'));
   click('[data-mode="classic"]');
   assert.equal(find('#scene').value,'turn');
-  assert(!find('.bank'));assert(!find('.expanded'));assert(!find('[data-pile="underworld"]'));
+  assert(!find('.bank'));assert(find('.expanded'));assert(!find('.seasonal'));assert(!find('[data-pile="underworld"]'));
+  click('[data-mode="shiki"]');assert(!find('.expanded'));
   scene('deal');click('[data-do="deal"]');
   assert.equal(find('.self').querySelectorAll('.room-role-card').length,2);
   assert(find('.prompt-turn'));

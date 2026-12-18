@@ -9,7 +9,7 @@ const roles=require('../../shared/roles');
 const art=require('../../public/js/config/action-assets');
 const main=fs.readFileSync(path.join(web,'js/app.js'),'utf8');
 const tutorial=fs.readFileSync(path.join(web,'js/tutorial.js'),'utf8');
-const html=fs.readFileSync(path.join(web,'tutorial.html'),'utf8');
+const html=fs.readFileSync(path.join(web,'tutorial-guided.html'),'utf8');
 const css=fs.readFileSync(path.join(web,'css/game.css'),'utf8');
 const styles=fs.readFileSync(path.join(web,'css/source/03-game-components.css'),'utf8');
 

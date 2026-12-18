@@ -33,7 +33,7 @@
 
   function masthead(v){
     const {room}=v;
-    const modes=[room.seasons?'Seasons':'',room.revealFactions?'Factions':'',room.treasuryMode?'Riot':''].filter(Boolean);
+    const modes=[room.shiki?'Shiki':'',room.seasons?'Seasons':'',room.revealFactions?'Factions':'',room.treasuryMode?'Riot':''].filter(Boolean);
     const pile=(id,label,count)=>`<span class="pile" data-pile="${id}" aria-label="${label}, ${count} cards remaining">
       <img src="/assets/card-backs/${id}.png" alt=""><span>${label}</span> <b>${count}</b></span>`;
     const stacks=room.factionPiles?['order','underworld'].map(f=>pile(f,i18n.get(f,'en'),room.factionPiles.draw[f])).join(''):
@@ -85,9 +85,11 @@
       const desc=effect(role?panels.ability(room,role,'action'):panels.generalHint(room,action,'en'));
       const counter=role?' · '+room.roles[role].counter+' · '+effect(panels.ability(room,role,'counter')):'';
       const price=cost?coin(cost):'';
+      const change=panels.change(room,action,'en');
+      const changed=change?' · '+i18n.get(room.season,'en')+' · '+change:'';
       const reason=disabled&&v.kind==='turn'?feedback.unavailableReason(room,you,action,'en'):'';
       return `<button class="move ${classes}" data-do="action" data-value="${action}" ${disabled||v.kind!=='turn'?'disabled':''}
-          aria-pressed="${v.action===action}" title="${reason||who+' · '+desc+counter}">
+          aria-pressed="${v.action===action}" title="${reason||who+' · '+desc+counter+changed}">
         <img src="${portrait}" alt="">
         <span class="move-label"><b>${name}</b><small>${who}</small></span>${price}
       </button>`;
@@ -139,17 +141,26 @@
       if(layout==='hand')return lead+cmd('drawer','Claim any role <span aria-hidden="true">↗</span>','','primary role-open')+actions(v,'general');
       return lead;
     }
-    if(kind==='claim')return top+panels.challenge({room,you});
+    if(kind==='claim'||kind==='counterClaim')return top+panels.challenge({room,you});
     if(kind==='counterOffer')return top+title(room.pending.claimantName+' targets you with '+i18n.action(room.pending.action,'en'))+panels.counter({room,you});
     if(kind==='lose')return top+title('Lose an influence','Select one of your cards to turn face up permanently.');
     if(kind==='summon')return top+`<div class="drawn">${roleCard(you.summonDrawnRole,2)}
       <div>${title('Summon','Select a card in your hand to replace.') }${cmd('discard','Discard draw')}</div></div>`;
-    if(kind==='information')return top+(v.chooseCard?title('Hide one card','Choose the card you want to keep hidden from Mei.'):
-      title('Intrigue','Mei wants to see your cards. Pay 1 coin for each card you hide.')+panels.information({you}));
+    if(kind==='information'){
+      const remaining=(room.pending.hideCount||1)-you.selectedSlots.length;
+      return top+(v.chooseCard?title('Intrigue',i18n.get('selectHidden','en',{count:remaining})):
+        title('Intrigue','Mei wants to see your cards. Pay 1 coin for each card you hide.')+panels.information({room,you}));
+    }
     if(kind==='look'){
       const intel=you.investigated;
       return `<div class="kicker">Private look · ${intel.playerName}</div><div class="drawn">
         ${intel.roles.map((r,i)=>roleCard(r,i)).join('')}${cmd('close','Return cards')}</div>`;
+    }
+    if(v.lessonResult){
+      const {passed,detail,last}=v.lessonResult;
+      return title(passed?'Scene complete':'Try again',detail)+`<div class="buttons">
+        ${cmd('reset','Replay','',passed?'':'primary')}
+        ${cmd('next',last?'All scenes':'Next scene','',passed?'primary':'')}</div>`;
     }
     const label=room.winner?room.winner+' wins':you.alive?'Turn complete':'You’re out';
     const canContinue=you.alive&&room.status==='playing';
@@ -159,7 +170,8 @@
   function render(view,layout){
     const v={...view,layout};
     const [me,...others]=v.room.players.map((p,i)=>seat(v,p,i));
-    const prompt=`<section class="prompt prompt-${v.kind} ${v.action?'picked':''}" tabindex="-1" aria-live="polite">${decision(v)}</section>`;
+    const note=['done','look','lose'].includes(v.kind)||v.drawer?'':panels.seasonNote(v.room,v.action);
+    const prompt=`<section class="prompt prompt-${v.kind} ${v.action?'picked':''}" tabindex="-1" aria-live="polite">${decision(v)}${note}</section>`;
     let body;
     if(layout==='table'){
       const sides=others.length>2;
@@ -175,7 +187,7 @@
       body=`<div class="opponents">${others.join('')}</div><div class="foreground">${me}${prompt}</div>`;
     }
     const weather=v.room.season?'<div class="weather" aria-hidden="true">'+'<i></i>'.repeat(12)+'</div>':'';
-    return `<div class="canvas"><section class="stage ${layout} n${v.count} ${v.room.handSize===3?'fit':''} ${v.room.seasons?'expanded':''} ${v.chooseCard?'choose':''}"
+    return `<div class="canvas"><section class="stage ${layout} n${v.count} ${v.room.handSize===3?'fit':''} ${v.room.shiki?'expanded':''} ${v.room.seasons?'seasonal':''} ${v.chooseCard?'choose':''}"
       aria-label="${designs[layout].name}" data-season="${v.room.season||''}">${weather}${masthead(v)}${body}</section></div>`;
   }
   function compare(view){

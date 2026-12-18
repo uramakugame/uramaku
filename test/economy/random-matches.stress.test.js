@@ -80,7 +80,7 @@ function step(r){
 }
 
 console.log('Seed',seed);
-const setups=[{enabled:false},{enabled:true,seasons:false},{enabled:true},{enabled:true,handSize:2,cast:['lord','assassin','courtesan','kingpin','abbot','shrineMaiden']}];
+const setups=[{enabled:false},{enabled:true},{enabled:true,seasons:true},{enabled:true,seasons:true,handSize:2,cast:['lord','assassin','courtesan','kingpin','abbot','shrineMaiden']}];
 for(const setup of setups)for(const factions of [false,true])for(const riot of [false,true])
 for(let seats=2;seats<=6;seats++)for(let game=0;game<12;game++){
   const participants=Array.from({length:seats},(_,i)=>({id:'p'+i,name:'Player '+i,ready:true}));

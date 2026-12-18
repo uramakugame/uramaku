@@ -17,7 +17,7 @@ for(const lang of ['en','jp']){
     assert.equal(h.sent.at(-1)[0],event);
     assert.equal(h.sent.at(-1)[1][key],value);
   };
-  assert(g.configureShiki(r,'A',{enabled:true}).ok);
+  assert(g.configureShiki(r,'A',{enabled:true,seasons:true}).ok);
   r.revealFactions=true;
   paint('A');
   assert(h.app.querySelector('#shiki'));

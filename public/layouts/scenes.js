@@ -8,6 +8,7 @@
   const seasons=['spring','summer','fall','winter'];
   const scenes={
     turn:'Your turn',deal:'Opening draw',target:'Choose a target',challenge:'Challenge a claim',counter:'Counter an attack',
+    bluff:'Question a Tax',protect:'Defend against Extort',privacy:'Defend against Intrigue',
     loss:'Lose an influence',summon:'Summon',gossip:'Gossip',intrigue:'Hide a card',
     divinate:'Divinate',curse:'Counter a Curse',chaos:'Empty treasury'
   };
@@ -20,7 +21,7 @@
     if(!result?.ok)throw Error(result?.error||'Could not resolve the example.');
   };
   function available(scene,modes){
-    return Object.hasOwn(scenes,scene)&&(!['divinate','curse'].includes(scene)||modes.seasons)&&
+    return Object.hasOwn(scenes,scene)&&(!['divinate','curse'].includes(scene)||modes.shiki||modes.seasons)&&
       (scene!=='chaos'||modes.riot);
   }
   function advanceOthers(room){
@@ -64,7 +65,7 @@
     }
   }
   function create(scene='turn',count=4,options={}){
-    const modes={seasons:!!options.seasons,factions:!!options.factions,riot:!!options.riot};
+    const modes={shiki:!!(options.shiki||options.seasons),seasons:!!options.seasons,factions:!!options.factions,riot:!!options.riot};
     if(!available(scene,modes))scene='turn';
     count=Number(count);
     if(!Number.isInteger(count)||count<2||count>seats.length)count=4;
@@ -74,7 +75,7 @@
     }));
     const room=game.createGame('DEMO',players[0]);
     Object.assign(room,{players,revealFactions:modes.factions,challengeTimerEnabled:false});
-    check(game.configureShiki(room,'you',{enabled:modes.seasons}));
+    check(game.configureShiki(room,'you',{enabled:modes.shiki,seasons:modes.seasons}));
     check(game.configureTreasuryMode(room,'you',{enabled:modes.riot}));
     const deal=()=>game.startGame(room,{shuffleSeats:false});
     if(scene==='deal'){
@@ -86,7 +87,7 @@
       // then arrange a repeatable midgame position for the comparison.
       deal();
       const deck=room.cast.flatMap(id=>[id,id,id]);
-      const turn=['challenge','counter','loss','gossip','intrigue','curse'].includes(scene)?1:0;
+      const turn=['challenge','counter','loss','gossip','intrigue','curse','bluff','protect','privacy'].includes(scene)?1:0;
       const roundNumber=modes.seasons?Math.max(0,seasons.indexOf(options.season))+1:4;
       for(const [i,p] of players.entries()){
         p.influences=seats[i].slice(2,2+room.handSize);
@@ -98,11 +99,21 @@
         }
         p.coins=scene==='chaos'?room.treasuryCoinsPerPlayer:seats[i][1];
       }
+      // A repeatable example should make the two draw positions easy to tell apart.
+      // Move existing copies only. In live games and opening deals duplicates remain possible.
+      if(modes.seasons&&options.season==='summer'){
+        for(const pile of modes.factions?['order','underworld']:[null]){
+          const indices=deck.map((_,i)=>i).filter(i=>!pile||game.ROLES[deck[i]].factionId===pile);
+          const second=indices.at(-2),first=deck[indices.at(-1)];
+          const other=indices.find(i=>deck[i]!==first);
+          if(second!=null&&other!=null&&deck[second]===first)[deck[other],deck[second]]=[deck[second],deck[other]];
+        }
+      }
       if(scene==='loss')players[1].coins=7;
       if(modes.riot){
         const balance=()=>room.totalCoins-players.reduce((sum,p)=>sum+p.coins,0);
         // Keep one coin available in normal Riot examples, even at two seats.
-        if(count===2&&!modes.seasons&&['challenge','counter'].includes(scene))players[0].coins=5;
+        if(count===2&&!modes.shiki&&['challenge','counter'].includes(scene))players[0].coins=5;
         const spare=count>2?players.at(-1):players[scene==='loss'?0:1];
         if(scene!=='chaos'&&balance()<1)spare.coins+=balance()-1;
         room.treasuryCoins=balance();
@@ -111,9 +122,9 @@
         turnNumber:(roundNumber-1)*count+1+turn,mandatoryPurge:false});
       if(scene==='summon'||scene==='divinate')check(game.performAction(room,'you',scene));
       if(turn===1){
-        const action={gossip:'intrigue',intrigue:'intrigue',loss:'purge',curse:'curse'}[scene]||'assassinate';
-        check(game.performAction(room,'mei',action,'you'));
-        if(scene!=='challenge'&&scene!=='loss')check(game.passChallenge(room,'you'));
+        const action={bluff:'tax',protect:'extort',privacy:'intrigue',gossip:'intrigue',intrigue:'intrigue',loss:'purge',curse:'curse'}[scene]||'assassinate';
+        check(game.performAction(room,'mei',action,game.requiresTarget(action)?'you':undefined));
+        if(!['challenge','bluff','loss'].includes(scene))check(game.passChallenge(room,'you'));
         advanceOthers(room);
         if(scene==='gossip')check(game.chooseCounter(room,'you','courtesan'));
         if(scene==='intrigue')check(game.declineCounter(room,'you'));

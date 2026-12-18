@@ -199,7 +199,10 @@ for(let n=2;n<=6;n++){
  const server=fs.readFileSync(path.join(__dirname,'../../server/index.js'),'utf8');
  const tut=fs.readFileSync(path.join(__dirname,'../../public/js/tutorial.js'),'utf8');
  assert(server.includes("on('setTreasuryMode'"));
- assert(app.includes('id="treasuryMode"'));assert(app.includes('RIOT'));
+ const lobby=require('../helpers/browser-room-harness')();
+ const room=g.createGame('TEST',{id:'host',name:'Host',influences:[],alive:true});
+ lobby.paint(g.publicState(room),g.privateState(room,'host'));
+ assert(lobby.app.querySelector('#treasuryMode'));assert(lobby.app.querySelector('.mode-choices').textContent.includes('Riot'));
  const markup=require('../../public/js/components/game-panels').actions({room:{riot:true,roles:g.ROLES},you:{influences:[]},allowedAction:false});
  assert(markup.includes('src="/assets/icons/chaos-loot.svg"'));
  assert(markup.includes('data-action="loot"'));assert(markup.includes('data-action="overthrow"'));

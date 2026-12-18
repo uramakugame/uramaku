@@ -1,6 +1,6 @@
 # Rules for online play
 
-The [tabletop comparison](tabletop-parity.md) records the printed sources, changes and online decisions. `shared/game.js` is authoritative for both multiplayer and the guided match. The browser receives legal roles, the current season, costs and other values with each room snapshot.
+The [tabletop comparison](tabletop-parity.md) records the printed sources, changes and online decisions. `shared/game.js` is authoritative for multiplayer, practice scenes and the guided match. The browser receives legal roles, the current season, costs and other values with each room snapshot.
 
 ## Setup
 
@@ -13,7 +13,7 @@ The [tabletop comparison](tabletop-parity.md) records the printed sources, chang
 | Riot coins per starting player, including starting coins | 5 by default, with 6 and 7 available | 7 |
 | Riot win at 2 / 3 / 4–6 starting players | 10 / 12 / 14 | 12 / 14 / 16 |
 
-Classic mixes the cards into one deck. Shiki can use a custom cast. Each included role has three copies and can be claimed, even as a bluff. Roles outside the cast have neither an action nor a counter. Hosts can combine Faction, Riot and Shiki and switch Seasons off.
+Classic mixes the cards into one deck. Shiki can use a custom cast. Each included role has three copies and can be claimed, even as a bluff. Roles outside the cast have neither an action nor a counter. Factions and Riot work with either deck. Seasons is optional with Shiki and starts disabled.
 
 ## Turns and claims
 

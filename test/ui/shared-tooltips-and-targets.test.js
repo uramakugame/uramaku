@@ -36,7 +36,7 @@ assert(css.includes('.player.me:not(.selectable-target)'),'Own-seat reset also p
 const base=css.match(/\.game-shell \.game-layout \.game-players-panel \.player\.selectable-target\{([^}]+)\}/)[1];
 assert(base.includes('background:#fff0c9!important'));assert(base.includes('outline:3px solid #b17624!important'));assert(base.includes('box-shadow:inset'));
 assert(!read('public/css/tutorial.css').includes('.role-quick-tooltip'),'No tutorial tooltip style fork');
-for(const page of ['public/index.html','public/tutorial.html'])assert(read(page).includes('/js/components/role-tooltips.js'));
+for(const page of ['public/index.html','public/tutorial-guided.html'])assert(read(page).includes('/js/components/role-tooltips.js'));
 assert(main.includes('URAMAKU_TOOLTIPS.install')&&tutorial.includes('URAMAKU_TOOLTIPS.install'));
 const unsafe=tooltips.content({raw:'<script>alert(1)</script>\nAction — <img onerror=x>: <svg onload=x>',unavailableReason:'<img onerror=y>'});assert(!unsafe.includes('<script>'));assert(!unsafe.includes('<img '));assert(!unsafe.includes('<svg '));assert(unsafe.includes('&lt;'));
 assert(tooltips.content({raw:i18n.get('hintEarn','en')}).includes('Take 1 coin from the treasury. Cannot be challenged.'));

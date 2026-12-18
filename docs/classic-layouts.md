@@ -14,12 +14,13 @@
 3. In [Hand during Summer](https://uramaku-development.up.railway.app/layouts/?layout=hand&scene=divinate&seats=4&modes=seasons,factions&season=summer), inspect two cards. Try both from one deck and one from each. Reordering is available only when both return to the same deck.
 4. In [Winter](https://uramaku-development.up.railway.app/layouts/?layout=table&scene=summon&seats=6&modes=seasons,factions&season=winter), use Summon. Discard any two cards from your hand and the private draw.
 5. In [Riot with an empty treasury](https://uramaku-development.up.railway.app/layouts/?layout=hand&scene=chaos&modes=riot), try Loot and Overthrow. Returning coins to the treasury ends Chaos.
+6. In [Spring Intrigue](https://uramaku-development.up.railway.app/layouts/?layout=table&scene=privacy&modes=shiki,seasons&season=spring), compare the Intrigue and Gossip notes. Allow Intrigue, pay 2 and choose the two cards to hide. Replay to try Gossip instead.
 
 ## Controls and scope
 
-Classic clears the optional modes. Combine Seasons, Factions and Riot in any order. Changing the mode, scene, season or number of seats resets the sample position. The opening deal always starts in Spring when Seasons is active. The season selector jumps to a midgame example. The current round controls prices and income.
+The Shiki switch changes the deck, starting coins and hand size. Select it to enable the separate Seasons switch. Factions and Riot can be combined with either deck. Classic clears the optional modes and keeps the chosen deck. Older links that include `modes=seasons` still open with Shiki and Seasons. Changing the mode, scene, season or number of seats resets the sample position. The opening deal always starts in Spring when Seasons is active. The season selector jumps to a midgame example. The current round controls prices and income.
 
-The preview reads Seasons availability from the same `SHIKI_ENABLED` flag as multiplayer. No browser setting overrides that flag. Sound and mute preferences use the shared controls. Reduced motion suppresses card flights and decorative weather.
+The preview and practice scenes read Shiki availability from the same `SHIKI_ENABLED` flag as multiplayer. No browser setting overrides that flag. Sound and mute preferences use the shared controls. Reduced motion suppresses card flights and decorative weather.
 
 These examples use a fixed seat order with **You** first. Opening hands come from a shuffled deck. The other scenes have repeatable hands for comparison. Scripted opponents pass challenges, decline counters, show requested cards, pay when possible and lose their first influence. Between turns they Earn, Loot during Chaos or Purge when required. The practice board does not join or save a live room.
 

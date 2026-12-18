@@ -48,7 +48,7 @@ for(const room of store.loadAll()){
 require('./metrics-dashboard').installDashboard(app,{env:process.env,store,rooms,abuse,runtime:metricRuntime});
 // Keep the local layout studies in step with the lobby flag without joining a room.
 app.get('/layouts/options.json',(_req,res)=>{
-  res.set('Cache-Control','no-store').json({seasons:runtime.shikiEnabled});
+  res.set('Cache-Control','no-store').json({shiki:runtime.shikiEnabled});
 });
 app.use(express.static(path.join(__dirname,'..','public')));
 app.use('/shared',express.static(path.join(__dirname,'..','shared')));

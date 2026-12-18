@@ -25,7 +25,7 @@ function rules(room) {
 function configureShiki(room,id,settings={}) {
   if(room.status!=='lobby'||room.hostId!==id)return {ok:false,error:'Only the owner can change the setup in the lobby.'};
   const {enabled,seasons,handSize:size,cast:selection}=settings;
-  const invalid={ok:false,error:'Invalid Seasons setup.'};
+  const invalid={ok:false,error:'Invalid Shiki setup.'};
   if(typeof enabled!=='boolean'||(seasons!==undefined&&typeof seasons!=='boolean'))return invalid;
   const roles=selection??(enabled?ROLE_KEYS:BASE_ROLES);
   const cards=size??(enabled?3:2);
@@ -34,7 +34,8 @@ function configureShiki(room,id,settings={}) {
   if(!enabled&&(cards!==2||seasons||roles.length!==6||roles.some(k=>!BASE_ROLES.includes(k))))return invalid;
   if(enabled!==room.shiki)room.treasuryCoinsPerPlayer=enabled?7:5;
   room.shiki=enabled;
-  room.seasons=seasons??enabled;
+  // Including the expansion does not opt a room into the seasonal cycle.
+  room.seasons=enabled&&(seasons??false);
   room.handSize=cards;
   room.cast=ROLE_KEYS.filter(k=>roles.includes(k));
   return {ok:true};
@@ -70,7 +71,7 @@ function configureTreasuryMode(room,id,settings={}){
   const {enabled,coinsPerPlayer}=settings;
   if((enabled===undefined&&coinsPerPlayer===undefined)||(enabled!==undefined&&typeof enabled!=='boolean'))return{ok:false,error:'Invalid Riot Mode settings.'};
   if(coinsPerPlayer!==undefined&&![5,6,7].includes(coinsPerPlayer))return{ok:false,error:'Treasury coin supply must be 5, 6 or 7 coins per player.'};
-  if(room.shiki&&coinsPerPlayer!==undefined&&coinsPerPlayer!==7)return{ok:false,error:'Seasons uses 7 coins per player.'};
+  if(room.shiki&&coinsPerPlayer!==undefined&&coinsPerPlayer!==7)return{ok:false,error:'Shiki uses 7 coins per player.'};
   if(enabled!==undefined)room.treasuryMode=enabled;
   if(coinsPerPlayer!==undefined)room.treasuryCoinsPerPlayer=coinsPerPlayer;
   return{ok:true};
@@ -81,7 +82,7 @@ function configureMaxPlayers(room,id,maxPlayers){
   if(room.hostId!==id)return{ok:false,error:'Only the room owner can change game settings.'};
   if(!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>MAX_PLAYERS)return{ok:false,error:'Room capacity must be a whole number from 2 to 6.'};
   if(maxPlayers<room.players.length)return{ok:false,error:'Room capacity cannot be lower than the number of joined players.'};
-  if(cast(room).length*3<handSize(room)*maxPlayers+2)return{ok:false,error:'Invalid Seasons setup.'};
+  if(cast(room).length*3<handSize(room)*maxPlayers+2)return{ok:false,error:'Invalid Shiki setup.'};
   room.maxPlayers=maxPlayers;return{ok:true};
 }
 const clone = x => JSON.parse(JSON.stringify(x));
@@ -107,7 +108,7 @@ function draw(room,from){
 function startGame(room,{shuffleSeats=true}={}) {
   const n=room.players.length, size=handSize(room);
   if(n<2||n>Math.min(MAX_PLAYERS,room.maxPlayers??MAX_PLAYERS))throw new Error('Room capacity exceeded.');
-  if(cast(room).length*3<n*size+2)throw new Error('Invalid Seasons setup.');
+  if(cast(room).length*3<n*size+2)throw new Error('Invalid Shiki setup.');
   // Local layout studies hold the seat order fixed while using the actual shuffled deal.
   if(shuffleSeats)room.players=shuffle(room.players.slice());
   const all=cast(room).flatMap(k=>[k,k,k]);

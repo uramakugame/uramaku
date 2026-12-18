@@ -3,12 +3,48 @@
  'use strict';
  const node=typeof module==='object'&&module.exports;
  const i18n=node?require('../../../shared/i18n'):root.URAMAKU_I18N;
+ const roles=node?require('../../../shared/roles'):root.URAMAKU_ROLES;
  const cards=node?require('./role-cards'):root.URAMAKU_ROLE_CARDS;
  const feedback=node?require('./game-feedback'):root.URAMAKU_FEEDBACK;
  const art=node?require('../config/action-assets'):root.URAMAKU_ACTION_ART;
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const word=(key,lang,params)=>i18n.get(key,lang,params);
  const roleMap={tax:'lord',intrigue:'courtesan',hireBlade:'swordsman',assassinate:'assassin',summon:'magistrate',extort:'kingpin',divinate:'shrineMaiden',curse:'abbot'};
+ // Name only changes that affect this decision. Amounts come from the same
+ // rules snapshot as the legal moves, including costs for counters.
+ function change(room,id,lang){
+  const r=room.rules;
+  if(!room.season||!r)return '';
+  const changes={
+   spring:{income:'SpringIncome',tax:'Gain',intrigue:'Intrigue',gossip:'Gossip'},
+   summer:{earn:'Gain',divinate:'Divinate',curse:'Payment',renounce:'Renounce'},
+   fall:{purge:'Cost',overthrow:'Cost',hireBlade:'Cost',assassinate:'Cost',hireGuard:'Cost'},
+   winter:{income:'WinterIncome',loot:'Take',extort:'Take',enforce:'Payment',summon:'Summon'}
+  };
+  const key=changes[room.season]?.[id];
+  if(!key||room.riot&&['tax','income'].includes(id))return '';
+  const count=id==='intrigue'?r.minimumShown:r.costs?.[id]??r[id];
+  return word('note'+key,lang,{action:i18n.action(id,lang),count});
+ }
+ function seasonNote(room,selected,lang='en'){
+  if(!room.season||room.status!=='playing')return '';
+  const q=room.pending;
+  const counter=id=>roles[id]?.counterId;
+  let ids;
+  if(selected)ids=[selected];
+  else if(q?.kind==='counterClaim')ids=[counter(q.role)];
+  else if(q?.kind==='counterOffer')ids=[q.action,...q.options.map(counter)];
+  else if(q)ids=[q.action];
+  else ids=[room.mandatoryPurge?'purge':'income'];
+  const text=ids.map(id=>change(room,id,lang)).filter(Boolean).join(' ');
+  return text?`<div class="season-note"><b>${esc(word(room.season,lang))}</b> ${esc(text)}</div>`:'';
+ }
+ function annotated(room,id,copy,lang){
+  const note=change(room,id,lang);
+  if(!note)return copy;
+  const prefix=word(room.season,lang)+' · ';
+  return copy.includes('\n')?copy.replace('\n','\n'+prefix):prefix+copy;
+ }
  function ability(room,id,type,lang='en'){
   const key=id+(type==='counter'?'Counter':'Action');
   const special={
@@ -35,8 +71,8 @@
  function roleHint(room,id,lang='en'){
   const role=room.roles?.[id]||{},title=i18n.role(id,lang);
   const lines=[room.revealFactions?title+' · '+word(role.faction?.includes('Order')?'order':'underworld',lang):title];
-  if(role.action&&role.action!=='—')lines.push(`${word('action',lang)} — ${lang==='jp'?role.actionJp:role.action}: ${ability(room,id,'action',lang)}`);
-  if(role.counter&&role.counter!=='—')lines.push(`${word('counter',lang)} — ${lang==='jp'?role.counterJp:role.counter}: ${ability(room,id,'counter',lang)}`);
+  if(role.action&&role.action!=='—')lines.push(`${word('action',lang)} — ${lang==='jp'?role.actionJp:role.action}: ${annotated(room,roles[id]?.actionId,ability(room,id,'action',lang),lang)}`);
+  if(role.counter&&role.counter!=='—')lines.push(`${word('counter',lang)} — ${lang==='jp'?role.counterJp:role.counter}: ${annotated(room,roles[id]?.counterId,ability(room,id,'counter',lang),lang)}`);
   return lines.join('\n');
  }
  // The compact header repeats the shared treasury balance for quick reference.
@@ -46,7 +82,7 @@
  }
  function matchInfo({room,lang='en'}){
   const mode=room.treasuryMode?(room.revealFactions?'modeTreasuryFaction':'modeTreasury'):(room.revealFactions?'modeFaction':'modeClassic');
-  return `<section class="table-match-info" aria-label="${esc(word('matchInformation',lang))}"><div class="section-title">${esc(word('matchInformation',lang))}</div><strong class="table-mode">${[room.shiki?word('shiki',lang):'',room.shiki&&mode==='modeClassic'?'':word(mode,lang)].filter(Boolean).map(esc).join(' + ')}</strong>${room.season?`<strong class="table-season">${esc(word(room.season,lang))}</strong>`:''}<span class="table-round">${esc(word('currentRound',lang,{round:room.roundNumber||1}))}</span><span class="table-remaining">${esc(word('playersRemaining',lang,{count:room.players?.filter(p=>p.alive).length||0}))}</span>${room.treasuryMode?`<div class="game-board-treasury ${room.riot?'is-riot':'is-order'}" role="status"><strong class="mode-state" data-mode-state>${esc(word(room.riot?'modeStateChaos':'modeStateOrder',lang))}</strong><span class="board-treasury-balance">${esc(word('treasuryBalance',lang,{count:room.treasuryCoins,total:room.totalCoins}))}</span><span class="board-wealth-goal">${esc(word('wealthGoal',lang,{count:room.economyWinThreshold}))}</span><small class="mode-state-notice" data-mode-state-notice aria-live="polite"></small></div>`:''}</section>`;
+  return `<section class="table-match-info" aria-label="${esc(word('matchInformation',lang))}"><div class="section-title">${esc(word('matchInformation',lang))}</div><strong class="table-mode">${[room.shiki?word('shiki',lang):'',room.seasons?word('seasons',lang):'',room.shiki&&mode==='modeClassic'?'':word(mode,lang)].filter(Boolean).map(esc).join(' + ')}</strong>${room.season?`<strong class="table-season">${esc(word(room.season,lang))}</strong>`:''}<span class="table-round">${esc(word('currentRound',lang,{round:room.roundNumber||1}))}</span><span class="table-remaining">${esc(word('playersRemaining',lang,{count:room.players?.filter(p=>p.alive).length||0}))}</span>${room.treasuryMode?`<div class="game-board-treasury ${room.riot?'is-riot':'is-order'}" role="status"><strong class="mode-state" data-mode-state>${esc(word(room.riot?'modeStateChaos':'modeStateOrder',lang))}</strong><span class="board-treasury-balance">${esc(word('treasuryBalance',lang,{count:room.treasuryCoins,total:room.totalCoins}))}</span><span class="board-wealth-goal">${esc(word('wealthGoal',lang,{count:room.economyWinThreshold}))}</span><small class="mode-state-notice" data-mode-state-notice aria-live="polite"></small></div>`:''}</section>`;
  }
  function board({room,you,lang='en',players=''}){
   return `<div class="players table-board${room.handSize===3?' three-influences':''}"><div class="table-seats">${players}</div>${matchInfo({room,lang})}${deck({room,you,lang})}</div>`;
@@ -95,7 +131,7 @@
  function actions({room,you,lang='en',allowedAction=null,renderAction=null}){
   const actions=Object.keys(roleMap).filter(action=>room.cast?room.cast.includes(roleMap[action]):room.shiki||!['divinate','curse'].includes(action));
   return [room.riot?'loot':'earn',...actions,room.riot?'overthrow':'purge'].map(action=>{
-   const role=roleMap[action],hint=role?roleHint(room,role,lang):generalHint(room,action,lang);
+   const role=roleMap[action],hint=role?roleHint(room,role,lang):annotated(room,action,generalHint(room,action,lang),lang);
    const classes=role?(you?.influences||[]).includes(role)?'held':'bluff':'neutral';
    const disabled=allowedAction===null?!!feedback.unavailableReason(room,you,action,lang):action!==allowedAction;
    if(renderAction)return renderAction({action,role,hint,classes,disabled,name:i18n.action(action,lang),portrait:art[action]});
@@ -107,14 +143,17 @@
  }
  function challenge({room,you,lang='en'}){
   const copy=feedback.challengeCopy(room,you,lang);
-  return `<p class="decision-question">${esc(word('challengeClaim',lang))}</p><p class="challenge-claim-summary">${esc(copy.summary)}</p><div class="row decision-buttons"><button type="button" class="small" data-challenge>${esc(word('challengeChoice',lang))}</button><button type="button" class="small" data-pass>${esc(word('passChoice',lang))}</button></div>`;
+  return `<p class="decision-question">${esc(copy.title)}</p><p class="challenge-claim-summary">${esc(copy.summary)}</p><div class="row decision-buttons"><button type="button" class="small" data-challenge>${esc(word('challengeChoice',lang))}</button><button type="button" class="small" data-pass>${esc(word('passChoice',lang))}</button></div>`;
  }
  function counter({room,you,lang='en'}){
   return `<p class="decision-question">${esc(word('counterQuestion',lang))}</p><div class="row decision-buttons">${counterButtons(room,you,lang)}<button type="button" class="small" data-decline>${esc(word('allowAction',lang))}</button></div>`;
  }
- function information({you,lang='en'}){
+ function information({room,you,lang='en'}){
   const count=you.informationChoice?.unknownIndices?.length||0;
-  const choices=Array.from({length:count},(_,i)=>{
+  // Prices above the available coins stay disabled. A forbidden number of
+  // hidden cards is never offered. Preserve the actual hand size for keepTwo.
+  const legal=Math.max(0,count-(room?.rules?.minimumShown??0));
+  const choices=Array.from({length:legal},(_,i)=>{
     const n=i+1,command=n===1?'keepOne':n===count?'concealAll':'keepTwo';
     return `<button type="button" class="small" data-counter="${command}" ${n>(you.informationChoice.maxHide??you.coins)?'disabled':''}>${esc(word('payHideCount',lang,{count:n}))}</button>`;
   });
@@ -144,13 +183,17 @@
    if(q.kind==='renounce')message=t(room.rules.privateRenounce?'summerRenounce':'renounceChoice');
    if(q.kind==='inspect'||q.kind==='winterSummon'){
      const inspect=q.kind==='inspect';
-     message=inspect?t('inspect'):t('winterSummon',{count:left(2)});
+     const pair=inspect&&you.privateDraw?.length===2;
+     message=inspect?t(pair?(q.canReorder?'inspectPair':'inspectSplit'):'inspect'):t('winterSummon',{count:left(2)});
      controls=`<div class="private-draw">${(you.privateDraw||[]).map((role,i)=>{
         const index=i+you.influences.length,chosen=you.selectedSlots?.includes(index);
-        return cards.revealed({role,name:i18n.role(role,lang),classes:chosen?['card-chosen']:[],
+        const card=cards.revealed({role,name:i18n.role(role,lang),classes:chosen?['card-chosen']:[],
           select:inspect||chosen?null:{type:'choose',index,label:t('pickDiscard')},tooltip:roleHint(room,role,lang)});
+        if(!pair)return card;
+        const deck=room.revealFactions?room.roles[role].factionId:null;
+        return `<div class="inspection-card" data-draw-order="${i+1}"><span class="draw-number">${esc(t(i?'drawnSecond':'drawnFirst'))}</span>${card}${deck?`<small>${esc(t(deck))}</small>`:''}</div>`;
      }).join('')}</div>`;
-     if(inspect)controls+=button('inspect','keep',t('putBack'))+(q.canReorder?button('inspect','reverse',t('reverseOrder')):'');
+     if(inspect)controls+=button('inspect','keep',t(pair?(q.canReorder?'firstOnTop':'returnDecks'):'returnTop'))+(q.canReorder?button('inspect','reverse',t('secondOnTop')):'');
    }
    return {title,message,mine,controls};
  }
@@ -168,6 +211,6 @@
   const own=debts.some(q=>q.loserId===you?.id);
   return `<p class="challenge-penalty-note" role="status">${esc(word(own?'challengeLossChoose':'challengeLossWaiting',lang,{players:debts.map(q=>room.players.find(p=>p.id===q.loserId)?.name||'').join(', ')}))}</p>`;
  }
- const api={actions,ability,generalHint,decision,roleHint,challenge,counter,information,summon,deck,board,boardTreasury,matchInfo,outcome,latestOutcome,challengeLoss};
+ const api={actions,seasonNote,change,ability,generalHint,decision,roleHint,challenge,counter,information,summon,deck,board,boardTreasury,matchInfo,outcome,latestOutcome,challengeLoss};
  if(node)module.exports=api;if(root)root.URAMAKU_PANELS=api;
 })(typeof window!=='undefined'?window:null);

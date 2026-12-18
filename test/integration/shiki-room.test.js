@@ -15,7 +15,7 @@ try{
   const joined=send(guest,'joinRoom',{code,nickname:'B'});
   send(watch,'joinSpectator',{code,nickname:'Observer'});
   assert(guest.send('setShiki',{enabled:true}).error);
-  send(host,'setShiki',{enabled:true});
+  send(host,'setShiki',{enabled:true,seasons:true});
   send(host,'setRevealFactions',{enabled:true});
   send(host,'setTreasuryMode',{enabled:true});
   assert(host.send('setTreasuryMode',{coinsPerPlayer:5}).error);
