@@ -35,7 +35,12 @@ for(const shiki of [false,true])for(const seats of [2,3,4,5,6]){
 {
   const r=g.createGame('CAST',seat('a'));
   r.players.push(seat('b'));
-  const cast=['lord','courtesan','kingpin','assassin','abbot','shrineMaiden'];
+  const cast=['lord','courtesan','swordsman','assassin','abbot','shrineMaiden'];
+  const before=JSON.stringify(r);
+  for(const bad of [cast.slice(0,4),[...cast,'kingpin'],[...cast.slice(0,5),'magistrate'],[...cast.slice(0,5),'assassin']]){
+    assert(!g.configureShiki(r,'a',{enabled:true,cast:bad,handSize:2}).ok);
+    assert.equal(JSON.stringify(r),before);
+  }
   assert(!g.configureShiki(r,'a',{enabled:true,cast}).ok,'Six players need room for a two-card draw');
   ok(g.configureShiki(r,'a',{enabled:true,cast,handSize:2,seasons:false}));
   g.startGame(r);
@@ -44,7 +49,7 @@ for(const shiki of [false,true])for(const seats of [2,3,4,5,6]){
   assert.equal(a.coins,3);
   assert.equal(a.influences.length,2);
   assert(!g.performAction(r,a.id,'summon').ok);
-  assert.equal(g.publicState(r).roles.swordsman,undefined);
+  assert.equal(g.publicState(r).roles.kingpin,undefined);
 }
 {
   // Removing the first seat does not delay or skip the season transition.

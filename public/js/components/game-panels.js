@@ -3,6 +3,7 @@
  'use strict';
  const node=typeof module==='object'&&module.exports;
  const i18n=node?require('../../../shared/i18n'):root.URAMAKU_I18N;
+ const engine=()=>node?require('../../../shared/game'):root.URAMAKU_GAME;
  const roles=node?require('../../../shared/roles'):root.URAMAKU_ROLES;
  const cards=node?require('./role-cards'):root.URAMAKU_ROLE_CARDS;
  const feedback=node?require('./game-feedback'):root.URAMAKU_FEEDBACK;
@@ -144,7 +145,9 @@
  }
  function challenge({room,you,lang='en',lessonTitle,instruction}){
   const copy=feedback.challengeCopy(room,you,lang);
-  return `<p class="decision-question">${esc(lessonTitle||copy.title)}</p><p class="challenge-claim-summary">${esc(instruction||copy.summary)}</p><div class="row decision-buttons"><button type="button" class="small" data-challenge>${esc(word('challengeChoice',lang))}</button><button type="button" class="small" data-pass>${esc(word('passChoice',lang))}</button></div>`;
+  const q=room.pending;
+  const canCounter=q.kind==='claim'&&q.targetId===you?.id&&engine().counterOptions(room,q.action,you).length>0;
+  return `<p class="decision-question">${esc(lessonTitle||copy.title)}</p><p class="challenge-claim-summary">${esc(instruction||copy.summary)}</p><div class="row decision-buttons"><button type="button" class="small" data-challenge>${esc(word('challengeChoice',lang))}</button><button type="button" class="small" data-pass>${esc(word(canCounter?'passCounterChoice':'passChoice',lang))}</button></div>`;
  }
  function counter({room,you,lang='en'}){
   return `<p class="decision-question">${esc(word('counterQuestion',lang))}</p><div class="row decision-buttons">${counterButtons(room,you,lang)}<button type="button" class="small" data-decline>${esc(word('allowAction',lang))}</button></div>`;

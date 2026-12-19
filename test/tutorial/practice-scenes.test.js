@@ -17,7 +17,7 @@ const practice=(search='',enabled=true,animate=false)=>preview(search,enabled,an
   assert.equal(h.find('.prompt-done h2').textContent,'Try again');
   assert(!h.find('[data-do="next"]'));
   h.click('[data-do="reset"]');
-  h.click('.face[data-value="tax"]');h.click('[data-view="hand"]');
+  h.click('.face[data-value="tax"]');assert(!h.find('[data-view]'));
   assert.equal(h.find('[data-do="play"]').textContent,'Claim Lord');
   h.click('[data-do="play"]');
   assert.equal(h.find('.prompt-done h2').textContent,'Scene complete');
@@ -130,7 +130,7 @@ for(const layout of ['table','hand']){
     const id=tile.dataset.lesson;
     h.click('[data-lesson="'+id+'"]');
     assert(h.window.location.search.includes('lesson='+(id==='divinate'?'divine':id)));
-    assert(h.find('.'+layout+'.n4'));
+    assert(h.find('.table.n4'));assert(!h.find('[data-view]'));
     assert(!h.find('#lessonCoach'));
     assert(!h.find('.scene-guide'));
     const title=h.find('.prompt h2')||h.find('.prompt .decision-question');
@@ -187,4 +187,4 @@ for(const layout of ['table','hand']){
   assert.match(h.find('.prompt-handoff').textContent,/4 → 3/);h.fire(850);
   assert.match(h.find('.prompt-done').textContent,/leaving 2/);
 }
-console.log('All practice scenes complete in Table and Hand. Gating, replay, feedback, progress, opening animation cancellation and private choices passed.');
+console.log('All practice scenes complete in Table, including saved Hand links. Gating, replay, feedback, progress, opening animation cancellation and private choices passed.');

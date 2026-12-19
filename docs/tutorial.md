@@ -1,6 +1,6 @@
 # Practice scenes
 
-Open `/tutorial.html`. Choose a specific decision or start with the opening deal. Table and Hand share the current selection. Each scene ends after the practice decision and gives feedback based on the choices made. Replay resets the example. In both layouts, the white heading and the short instruction below it identify the task. Decisions use the same controls as the live board. Next scene opens the following exercise after you succeed. After a missed goal, choose Replay to try again. All scenes returns to the menu.
+Open `/tutorial.html`. Choose a specific decision or start with the opening deal. Practice and live games use Table. A saved Hand link keeps the lesson and opens Table. Each scene ends after the practice decision and gives feedback based on the choices made. Replay resets the example. The scene heading uses 80% of the live heading size. A short instruction below it identifies the task. Decisions use the same controls as the live board. Next scene opens the following exercise after you succeed. After a missed goal, choose Replay to try again. All scenes returns to the menu.
 
 | Group | Decisions |
 | --- | --- |
@@ -16,7 +16,7 @@ In **Lose an influence**, Mei spends seven coins on Purge. Select Continue to de
 
 Shiki and Seasons exercises require `SHIKI_ENABLED=true`. The menu respects this setting even on direct links. For example, `/tutorial.html?layout=table&lesson=divine` opens the Summer exercise on Table when enabled. The practice page never joins a multiplayer room. The only saved lesson data is a local completion mark per scene. Blocked browser storage does not prevent play.
 
-`public/layouts/lessons.js` supplies the goals and feedback. The scenarios, engine, influences, controls, animation and sound are shared with the layout preview. `node test/tutorial/practice-scenes.test.js` plays every scene in both layouts.
+`public/layouts/lessons.js` supplies the goals and feedback. The scenarios, engine, influences, controls, animation and sound are shared with the layout preview. `node test/tutorial/practice-scenes.test.js` plays every scene and checks old Hand links.
 
 ## Archived guided Classic match
 

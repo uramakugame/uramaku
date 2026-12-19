@@ -6,6 +6,14 @@ const ROLES = typeof module==='object'&&module.exports?require('./roles'):root.U
 // Stable wire IDs preserve reconnects and the existing animation and asset mappings.
 const BASE_ROLES = ['lord','courtesan','swordsman','assassin','magistrate','kingpin'];
 const ROLE_KEYS = [...BASE_ROLES,'shrineMaiden','abbot'];
+// A Shiki swap always removes a whole action/counter pair.
+const COUNTER_ROLES = {intrigue:['lord','courtesan'],assassinate:['swordsman','assassin'],extort:['kingpin','magistrate'],curse:['shrineMaiden','abbot']};
+const SHIKI_PAIRS = Object.freeze(Object.values(COUNTER_ROLES).map(pair=>Object.freeze(pair)));
+function validShikiCast(roles,size){
+  if(!Array.isArray(roles)||new Set(roles).size!==roles.length||!roles.every(k=>ROLE_KEYS.includes(k)))return false;
+  if(roles.length===ROLE_KEYS.length)return size===2||size===3;
+  return size===2&&roles.length===ROLE_KEYS.length-2&&SHIKI_PAIRS.some(pair=>pair.every(id=>!roles.includes(id)));
+}
 const FACTIONS = ['order','underworld'];
 const SEASONS = ['spring','summer','fall','winter'];
 const cast = room => room.cast || (room.shiki ? ROLE_KEYS : BASE_ROLES);
@@ -29,9 +37,9 @@ function configureShiki(room,id,settings={}) {
   if(typeof enabled!=='boolean'||(seasons!==undefined&&typeof seasons!=='boolean'))return invalid;
   const roles=selection??(enabled?ROLE_KEYS:BASE_ROLES);
   const cards=size??(enabled?3:2);
-  if(!Array.isArray(roles)||!roles.every(k=>ROLE_KEYS.includes(k))||new Set(roles).size!==roles.length||
-    ![2,3].includes(cards)||roles.length*3<cards*(room.maxPlayers??MAX_PLAYERS)+2)return invalid;
-  if(!enabled&&(cards!==2||seasons||roles.length!==6||roles.some(k=>!BASE_ROLES.includes(k))))return invalid;
+  if(enabled){
+    if(!validShikiCast(roles,cards))return invalid;
+  }else if(cards!==2||seasons||!Array.isArray(roles)||roles.length!==BASE_ROLES.length||!BASE_ROLES.every(k=>roles.includes(k)))return invalid;
   if(enabled!==room.shiki)room.treasuryCoinsPerPlayer=enabled?7:5;
   room.shiki=enabled;
   // Including the expansion does not opt a room into the seasonal cycle.
@@ -43,7 +51,7 @@ function configureShiki(room,id,settings={}) {
 const ROLE_ACTIONS = Object.fromEntries(Object.values(ROLES).map(role => [role.actionId, role.id]));
 const TARGETED_ACTIONS = new Set(['intrigue','assassinate','hireBlade','extort','purge','overthrow','loot','curse']);
 function requiresTarget(action){return TARGETED_ACTIONS.has(action);}
-const COUNTER_ROLES = {intrigue:['lord','courtesan'],assassinate:['swordsman','assassin'],extort:['kingpin','magistrate'],curse:['shrineMaiden','abbot']};
+
 const MAX_PLAYERS = 6;
 const CHALLENGE_WINDOW_MS = 15000;
 function challengeTiming(room){
@@ -1055,7 +1063,7 @@ function addSpectator(room, id, name) {
   if(room.players.some(p=>p.name.toLowerCase()===clean.toLowerCase())||(room.spectators||[]).some(p=>p.name.toLowerCase()===clean.toLowerCase()))return{ok:false,error:'That nickname is already in use.'};
   room.spectators ||= []; room.spectators.push({id,name:clean,connected:true}); room.log.push(`${clean} joined as a spectator.`); return{ok:true};
 }
-const api={MAX_PLAYERS,BASE_ROLES,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
+const api={MAX_PLAYERS,BASE_ROLES,SHIKI_PAIRS,validShikiCast,counterOptions,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
 
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.URAMAKU_GAME=api;

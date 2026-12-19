@@ -66,10 +66,9 @@
     return null;
   }
 
-  function create({app,send,toolbar,bindToolbar,clock}){
+  function create({app,send,toolbar,bindToolbar,syncReactions,clock}){
     const motion=root.URAMAKU_STUDY_MOTION;
-    let preview,bar,view,request,timer,warned,choice={},layout='table';
-    try{if(root.localStorage.getItem('uramaku-layout')==='hand')layout='hand';}catch{}
+    let preview,bar,view,request,timer,warned,choice={};
     function clear(){
       if(!preview)return;
       clearTimeout(timer);
@@ -93,7 +92,7 @@
         '<link rel="stylesheet" href="/layouts/layouts.css"><link rel="stylesheet" href="/css/season-table.css"><div id="preview"></div>';
       preview=scope.querySelector('#preview');
       preview.addEventListener('keydown',event=>{
-        if(event.key==='Escape'&&(view?.drawer||view?.action)){event.preventDefault();run('back');}
+        if(!event.defaultPrevented&&event.key==='Escape'&&(view?.drawer||view?.action)){event.preventDefault();run('back');}
       });
     }
     function notice(text){
@@ -120,20 +119,15 @@
       view=next;
       preview.setAttribute('data-season',next.room.season||'');
       preview.setAttribute('data-chaos',String(!!next.room.riot));
-      preview.innerHTML=views.render(next,layout);
+      preview.innerHTML=views.render(next,'table');
       preview.inert=!!request;
       board.bind(preview,run);
-      const controls=toolbar(layout);
+      const controls=toolbar();
       if(bar.dataset.markup!==controls){
         bar.innerHTML=controls;bar.dataset.markup=controls;
-        for(const toggle of bar.querySelectorAll('[data-layout]'))toggle.onclick=()=>{
-          if(motion.busy()||request||layout===toggle.dataset.layout)return;
-          layout=toggle.dataset.layout;
-          try{root.localStorage.setItem('uramaku-layout',layout);}catch{}
-          paint(view);
-        };
         bindToolbar();
       }
+      syncReactions?.();
       countdown();
     }
     function run(cmd,value){

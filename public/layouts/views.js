@@ -73,9 +73,11 @@
       hand.push(`<div class="lost">${roleCard(card.role,hand.length,'Lost')}</div>`);
     }
     while(hand.length<room.handSize)hand.push('<span class="empty-card" aria-label="Waiting for an influence"></span>');
+    const reactions=own&&v.live&&root?.URAMAKU_PLAYER_REACTIONS?.controls({room,you,compact:true});
+    const stack=`<div class="cards">${hand.join('')}</div>`;
     return `<article data-seat="${escape(p.id)}" class="seat seat-${index} ${own?'self':''} ${active?'active':''} ${target?'targetable':''} ${chosen?'chosen':''}">
       <div class="identity"><b>${escape(p.name)}</b>${coin(p.coins)}${p.connected===false?'<em>Offline</em>':''}${active?'<em>Turn</em>':p.alive?'':'<em>Out</em>'}</div>
-      <div class="cards">${hand.join('')}</div>
+      ${reactions?`<div class="own-hand">${stack}${reactions}</div>`:stack}
       ${target?`<button class="select-seat" data-do="target" data-value="${escape(p.id)}" aria-pressed="${chosen}" aria-label="Target ${escape(p.name)}"><span>${chosen?'Selected':'Target'}</span></button>`:''}
     </article>`;
   }

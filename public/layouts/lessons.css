@@ -6,8 +6,6 @@ body>main {flex:auto}
   justify-content:space-between;background:#0d1918;border-bottom-color:#ffe3af2b}
 .practice-tools a {color:#f8dca4;text-decoration:none;font:600 14px var(--sans);padding-block:10px}
 .practice-tools a:hover {text-decoration:underline}
-#tools.practice-tools nav {background:#040e0d80;width:auto}
-#tools.practice-tools nav button {padding-inline:14px}
 #tools.practice-tools #practiceNav {gap:7px;flex-wrap:nowrap}
 #tools.practice-tools #practiceNav>* {background:#1d3330;color:#fbf1de;border-color:#f3da9c40}
 #tools.practice-tools #practiceNav button:hover {background:#3c5248}
@@ -18,7 +16,7 @@ body>main {flex:auto}
 .course-intro {display:flex;align-items:center;flex-wrap:wrap;gap:22px;justify-content:space-between;
   padding-bottom:clamp(19px,2.5vw,35px);border-bottom:1px solid #f1d59b40}
 .course-intro small {font:600 15px/1.2 var(--serif);letter-spacing:.24em;color:#edc37e;text-transform:uppercase}
-.course-intro h1 {font:400 clamp(38px,5.2vw,72px)/1.05 var(--serif);margin:10px 0 13px;letter-spacing:-.035em;outline:none}
+.course-intro h1 {font:400 clamp(30.4px,4.16vw,57.6px)/1.05 var(--serif);margin:10px 0 13px;letter-spacing:-.035em;outline:none}
 .course-intro p,.course-progress {font-size:14px;color:#bfd0c8;line-height:1.55}
 .course-progress b {color:#fff3dc}
 .course-progress progress {display:block;accent-color:#e6bd7a;width:166px;height:8px;margin-top:5px;border:none}
@@ -58,3 +56,4 @@ footer {background:#0d1918;color:#bed0c8}
   .lesson-tile strong {font-size:19px}
   .lesson-tile img {width:34px;height:46px}
 }
+#preview {--scene-heading-scale:.8}

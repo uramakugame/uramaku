@@ -5,9 +5,11 @@
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const word=(key,lang)=>i18n.get(key,lang);
  const eligible=(room,you,preview=false)=>(['playing','finished'].includes(room?.status)||preview&&room?.status==='lobby')&&room.players.some(p=>p.id===you?.id);
- function controls({room,you,lang='en',preview=false}){
+ function controls({room,you,lang='en',preview=false,compact=false}){
   if(!eligible(room,you,preview))return '';
-  return `<div class="reaction-tools"><button type="button" class="small" data-reaction-toggle aria-expanded="false" aria-controls="reactionChoices">${esc(word('react',lang))}</button><div id="reactionChoices" class="reaction-menu" role="group" aria-label="${esc(word('reactionMenu',lang))}" hidden>${presets.ids.map(id=>`<button type="button" class="small" data-reaction="${id}">${esc(word(presets.keys[id],lang))}</button>`).join('')}</div></div>`;
+  const label=esc(word('react',lang));
+  const icon='<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 11.3c0 4.5-3.9 8-8.8 8a10 10 0 0 1-3-.45L4 21l.95-5A7.6 7.6 0 0 1 3.2 11.3c0-4.5 3.9-8 8.8-8s8.8 3.5 8.8 8Z"/><path d="M9 9.3v.4m6-.4v.4M8.8 13a4.1 4.1 0 0 0 6.4 0"/></svg>';
+  return `<div class="reaction-tools"><button type="button" class="small" data-reaction-toggle aria-label="${label}" aria-expanded="false" aria-controls="reactionChoices">${compact?icon:label}</button><div id="reactionChoices" class="reaction-menu" role="group" aria-label="${esc(word('reactionMenu',lang))}" hidden>${presets.ids.map(id=>`<button type="button" class="small" data-reaction="${id}">${esc(word(presets.keys[id],lang))}</button>`).join('')}</div></div>`;
  }
  function install({container,document=container.ownerDocument,window=root,socket=null,getRoom,getYou,getLanguage,report=()=>{},clock=()=>Date.now(),preview=false}){
   if(instances.has(container))return instances.get(container);
@@ -31,11 +33,19 @@
   function sync(){
    const room=getRoom(),roomCode=room?.code??null,matchNumber=room?.matchNumber||1;
    if(code!==roomCode||match!==matchNumber){reset();code=roomCode;match=matchNumber;}
-   const toggle=container.querySelector('[data-reaction-toggle]'),menu=container.querySelector('.reaction-menu');
+   const scope=container.querySelector('#liveBoard')?.shadowRoot||container;
+   const toggle=scope.querySelector('[data-reaction-toggle]'),menu=scope.querySelector('.reaction-menu');
    const cooling=nextAt>Date.now(),disabled=inFlight||cooling||(socket&&!socket.connected);
    if(toggle){toggle.disabled=!!disabled;toggle.title=cooling?word('reactionCooldown',getLanguage()):'';toggle.setAttribute('aria-expanded',String(open));toggle.onclick=()=>{if(!eligible(getRoom(),getYou(),preview&&!socket)||disabled)return;open=!open;sync();};}
-   if(menu){menu.hidden=!open;menu.onkeydown=event=>{if(event.key==='Escape'){open=false;sync();toggle?.focus();}};}
-   for(const button of container.querySelectorAll('[data-reaction]')){button.disabled=!!disabled;button.onclick=()=>choose(button.dataset.reaction);}
+   if(menu){
+     menu.hidden=!open;
+     menu.onkeydown=event=>{if(event.key==='Escape'){event.preventDefault?.();open=false;sync();toggle?.focus();}};
+     if(toggle)toggle.onkeydown=event=>{
+       if(open&&event.key==='Escape')menu.onkeydown(event);
+       if(event.key==='ArrowDown'&&!disabled){event.preventDefault();open=true;sync();menu.querySelector('button')?.focus();}
+     };
+   }
+   for(const button of scope.querySelectorAll('[data-reaction]')){button.disabled=!!disabled;button.onclick=()=>choose(button.dataset.reaction);}
    for(const entry of [...bubbles.values()]){
     if(entry.until<=Date.now()||!room?.players.some(p=>p.id===entry.id)){remove(entry);continue;}
     const label=word(presets.keys[entry.reaction],getLanguage());entry.element.textContent=label;entry.element.setAttribute('aria-label',(room.players.find(p=>p.id===entry.id)?.name||'')+': '+label);place(entry);
@@ -65,7 +75,7 @@
     sync();
    });
   }
-  document.addEventListener('pointerdown',event=>{if(open&&!event.target.closest?.('.reaction-tools')){open=false;sync();}});
+  document.addEventListener('pointerdown',event=>{if(open&&!(event.composedPath?.()[0]||event.target).closest?.('.reaction-tools')){open=false;sync();}});
   window.addEventListener('resize',sync);window.addEventListener('scroll',()=>{for(const entry of [...bubbles.values()])place(entry);},true);
   socket?.on('reaction',receive);socket?.on('disconnect',sync);
   const api={sync,reset,receive};instances.set(container,api);return api;

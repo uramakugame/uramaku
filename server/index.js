@@ -34,16 +34,20 @@ const browserSubscribers=new Set();
 let directorySignature='',directoryTimer=null,cleanupTimer=null;
 // Do not rewrite a dealt hand or a pending expansion decision on a rollout.
 function applyLobbyFeatures(room){
-  if(!runtime.shikiEnabled&&room.status==='lobby'&&room.shiki){
-    return game.configureShiki(room,room.hostId,{enabled:false});
+  if(room.status==='lobby'&&room.shiki){
+    if(!runtime.shikiEnabled)return game.configureShiki(room,room.hostId,{enabled:false});
+    // A legacy, unpaired selection is reset on setup or rematch, never mid-deal.
+    if(!game.validShikiCast(room.cast,room.handSize)){
+      return game.configureShiki(room,room.hostId,{enabled:true,seasons:room.seasons,handSize:room.handSize});
+    }
   }
   return {ok:true};
 }
 for(const room of store.loadAll()){
   for(const p of [...room.players,...(room.spectators||[])])p.connected=!!p.bot;
   rooms.set(room.code,room);
-  if(room.status==='lobby'&&room.shiki&&!runtime.shikiEnabled){
-    const reset=transitions.run(room.code,null,'disableShiki',{},applyLobbyFeatures);
+  if(room.status==='lobby'&&room.shiki&&(!runtime.shikiEnabled||!game.validShikiCast(room.cast,room.handSize))){
+    const reset=transitions.run(room.code,null,'refreshLobbySetup',{},applyLobbyFeatures);
     if(!reset.ok)throw Error(reset.error);
   }
 }

@@ -4,7 +4,7 @@ Focus on following turns before adding more visual effects. Play one Classic mat
 
 ## Current development build
 
-Verify that English opens even with a saved Japanese preference. The language buttons stay hidden. Switch between Table and Hand during a decision. Check that the selected action, opponent and timer survive the switch. The [layout studies](classic-layouts.md) remain available separately.
+Verify that English opens even with a saved Japanese preference. The language buttons stay hidden. Check that a saved Hand preference still opens Table without a view switcher. Send a reaction from the top-right edge of the last influence and verify that it leaves the current decision intact. The [layout studies](classic-layouts.md) remain available separately.
 
 Start with `SHIKI_ENABLED` unset and verify that a Classic lobby, Guide and Riot notes omit the expansion. For the Shiki cases below, use a test environment with `SHIKI_ENABLED=true`. After disabling the expansion, check restored lobbies, active hands and rematches. Automated bilingual coverage still exercises the retained Japanese interface.
 
@@ -14,12 +14,12 @@ Use fresh rooms and the [current rules](game-rules.md). The [comparison](tableto
 
 | Check | Expected result |
 | --- | --- |
-| Practice scenes | In Table and Hand, confirm Mei uses Purge before you select a loss. Try both factions for Summon and a proven Lord. Follow the treasury through Chaos, recovery and a wealth win. Check that only successful attempts unlock Next scene. |
+| Practice scenes | On Table, confirm Mei uses Purge before you select a loss. Try both factions for Summon and a proven Lord. Follow the treasury through Chaos, recovery and a wealth win. Check that only successful attempts unlock Next scene. |
 | Archived bilingual tutorial | Complete 45 steps and replay with Back. Pass before countering, choose one card for Gossip, lose an influence when unable to pay Enforce and challenge the final bluff. |
 | Base with three players | A target cannot counter during another player's challenge opportunity. A target who challenged cannot counter later. A separate counter claim admits challenges. |
 | Intrigue and Gossip | Only intended viewers see the reveal. Return in either order during Gossip. Verify no new turn or income until the final return. Reconnect during a look, then leave a viewer offline for 30 seconds while another player stays. Verify that full concealment skips the wait. |
 | Faction with six players | Two clockwise passes, or three in Shiki. Empty one deck and use the other. After both empty, check separate replenishment. A proof never draws itself. |
-| Shiki lobby | Check that three influences hide the character choices, two enable toggles and switching back restores all eight roles. Try Seasons on and off. Omitted roles have no actions or counters. Rematch retains settings and clears private draws. |
+| Shiki lobby | Check that three influences hide the character choices, two allow at most one pair to be excluded and switching back restores all eight roles. Try Seasons on and off. Omitted roles have no actions or counters. Rematch retains settings and clears private draws. |
 | Shiki with Faction and Riot | Reconnect during the second Summer inspection pick and after one Winter discard. Only the actor sees private choices. Check split and same-deck inspections. |
 | Spring | First Income and Tax pay 2 and 3 if available. Verify one mandatory Intrigue reveal and two-card Gossip with a one-card exception. |
 | Summer | Earn gives 2. Curse requires 5 or more. Offer 3 to the treasury or one loss. Check Purify and private Renounce. |

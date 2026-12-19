@@ -1,4 +1,6 @@
-# Table and Hand
+# Archived Table and Hand studies
+
+Only Table appears in live matches and practice scenes. These links open a separate design comparison.
 
 [Compare both layouts](https://uramaku-development.up.railway.app/layouts/?layout=compare). Both use the same influences, roles, turn and pending choice. Switching between them preserves the decision. Gallery remains accessible in the footer.
 

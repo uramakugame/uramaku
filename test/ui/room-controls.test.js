@@ -26,17 +26,20 @@ function fixture(){
   assert.equal(all('[data-hand-size]').length,2);
   assert.equal(all('[data-cast]').length,0);
   toggle('[data-hand-size="2"]');
-  assert.equal(all('[data-cast]').length,8);
-  const removed=r.cast.slice(0,3);
-  for(const id of removed)toggle('[data-cast="'+id+'"]');
-  assert.equal(r.cast.length,5);
-  for(const button of all('[data-cast]')){
-    const on=r.cast.includes(button.dataset.cast);
-    assert.equal(button.getAttribute('aria-pressed'),String(on));
-    assert.equal(!!button.disabled,on);
+  assert.equal(all('[data-cast]').length,4);
+  for(const [first,second] of [['lord','courtesan'],['kingpin','magistrate'],['swordsman','assassin'],['shrineMaiden','abbot']]){
+    const selector='[data-cast="'+first+'"]';
+    toggle(selector);
+    assert.equal(r.cast.length,6);
+    assert(!r.cast.includes(first)&&!r.cast.includes(second));
+    for(const button of all('[data-cast]')){
+      assert.equal(button.getAttribute('aria-pressed'),String(r.cast.includes(button.dataset.cast)));
+      assert(!button.disabled);
+    }
   }
-  toggle('[data-cast="'+removed[0]+'"]');
-  assert.equal(r.cast.length,6);
+  toggle('[data-cast="shrineMaiden"]');
+  assert.equal(r.cast.length,8);
+  toggle('[data-cast="swordsman"]');
   paint('b');
   for(const selector of ['[data-hand-size]','[data-cast]'])for(const button of all(selector))assert(button.disabled);
   paint();
@@ -44,12 +47,34 @@ function fixture(){
   assert(r.seasons);assert.equal(r.cast.length,8);
   assert.equal(all('[data-cast]').length,0);
 }
-for(const layout of ['table','hand']){
+{
   const {h,r,paint,get}=fixture();
   const sound=h.document.createElement('div');
   sound.setAttribute('id','uramakuSoundControls');h.document.body.appendChild(sound);
   g.startGame(r,{shuffleSeats:false});paint();
-  h.click('[data-layout="'+layout+'"]');
+  assert(h.app.querySelector('.stage.table'));assert(!h.app.querySelector('[data-layout]'));
+  assert(!get('matchBar').querySelector('[data-reaction-toggle]'));
+  const icon=h.app.querySelector('.self [data-reaction-toggle]');
+  assert(icon.querySelector('svg'));assert.equal(icon.getAttribute('aria-label'),'React');
+  icon.click();assert(!get('reactionChoices').hidden);
+  assert.equal(get('reactionChoices').querySelectorAll('[data-reaction]').length,6);
+  paint();assert(!get('reactionChoices').hidden);
+  get('reactionChoices').onkeydown({key:'Escape'});
+  assert(get('reactionChoices').hidden);
+  assert.equal(h.app.querySelectorAll('[data-reaction-toggle]').length,1);
+  // Browser events outside a shadow root see its host as their target.
+  // The inner path keeps the chooser open until the preset click is delivered.
+  const board=get('liveBoard');
+  board.shadowRoot={querySelector:selector=>board.querySelector(selector),querySelectorAll:selector=>board.querySelectorAll(selector)};
+  const choice=board.querySelector('[data-reaction="thinking"]');
+  h.value("socket.timeout=()=>({emit:(event,data,ack)=>{window.reacted={event,...data};ack(null,{ok:true});}})");
+  h.click('[data-reaction-toggle]');
+  h.dispatchDocument('pointerdown',{target:board,composedPath:()=>[choice,board]});
+  assert(!get('reactionChoices').hidden);
+  choice.click();
+  assert.equal(h.window.reacted.reaction,'thinking');assert.equal(h.window.reacted.event,'reaction');
+  assert(get('reactionChoices').hidden);
+  assert(board.querySelector('[data-reaction-toggle]').disabled);
   assert(get('matchBar').contains(sound));
   assert.match(get('matchExit').textContent,/Leave match/);
   h.click('#matchExit');assert(get('leaveDialog'));
@@ -72,4 +97,4 @@ for(const wealth of [true,false]){
   assert(!get('victoryDialog'));h.click('#matchExit');
   assert.equal(h.sent.pop()[0],'leaveRoom');
 }
-console.log('Starting hands, character toggles, guest controls, both match toolbars and both victory paths passed.');
+console.log('Starting hands, character toggles, guest controls, Table controls and reactions and both victory paths passed.');

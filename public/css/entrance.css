@@ -1,0 +1,366 @@
+/* Opt-in front pages. The game, the rules reference and the original entrance
+   are outside these selectors. The sample uses the real lobby controls. */
+body:has(.lobby-shell[data-style]) {
+  --type:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --body:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --display:Cinzel,"Iowan Old Style",Georgia,serif;
+  --text:#fbf1dd;--subtle:#bfd1c9;--detail:#efca86;--base:#102623;--surface:#17342f;
+  --inside:#f7e5c009;--edge:#e7d5a632;--on:#365546;--btn:#e9c483;--label:#19291e;
+  --ready:#a2dbaf;--wait:#e2bd9b;--radius:12px;--mini:7px;
+  background:radial-gradient(ellipse at 68% 23%,#35605070,transparent 56%),
+    repeating-linear-gradient(25deg,#fff5cb04 0 1px,transparent 1px 4px),var(--base);
+  color:var(--text);font-family:var(--body);background-attachment:fixed;
+}
+body:has([data-style=ink]) {
+  --text:#211e1a;--subtle:#61564d;--detail:#962e21;--base:#f3ede2;--surface:#fbf6eb;
+  --inside:#fff9ed66;--edge:#50311b42;--on:#f6e6d6;--btn:#9a3025;--label:#fff8ed;
+  --ready:#2d6449;--wait:#8f4c2c;--radius:2px;--mini:2px;--display:var(--type);
+  background:radial-gradient(ellipse at left center,#e7d6bd85,transparent 60%),
+    repeating-linear-gradient(118deg,#77421104 0 1px,transparent 1px 4px),var(--base)
+}
+body:has([data-style=festival]) {
+  --text:#fceedb;--subtle:#d4c2bf;--detail:#f0bb76;--base:#1c161d;--surface:#30232a;
+  --edge:#ffca8e40;--on:#513036;--btn:#a93133;--label:#fff6e9;--ready:#b0dfb6;
+  --wait:#f2bca4;--radius:6px;--mini:4px;
+  background:radial-gradient(ellipse at 50% -5%,#77393688,transparent 68%),var(--base)
+}
+.lobby-shell[data-style] {
+  max-width:1230px;padding:0 clamp(18px,4vw,58px) 55px;
+  font:15px/1.45 var(--body);color:var(--text);isolation:isolate
+}
+[data-style] :is(h1,h2,h3,p) {color:inherit}
+[data-style] a {color:var(--detail);text-underline-offset:4px}
+[data-style] :is(button,a,summary):focus-visible,.room-entry-dialog :focus-visible {
+  outline:2px solid currentColor;outline-offset:4px
+}
+[data-style] .design-switch {
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 25px;
+  padding:10px 0;border-bottom:1px solid var(--edge);font:500 13px/1.25 var(--body)
+}
+.design-switch strong {font-size:10px;color:var(--subtle);letter-spacing:.16em;text-transform:uppercase}
+.design-switch div {display:flex;gap:3px}
+.design-switch button {display:flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid transparent;
+  border-radius:30px;color:var(--subtle);background:transparent}
+.design-switch button:before {content:"";width:10px;height:10px;background:#275d4e;border:1px solid #c7bf9f;border-radius:100%}
+.design-switch button[data-front=ink]:before {background:#f1e7d4;border-color:#b1a289}
+.design-switch button[data-front=festival]:before {background:#b24942;border-color:#e99274}
+.design-switch button:is(:hover,[aria-pressed=true]) {background:var(--inside);border-color:var(--edge);color:var(--text)}
+.design-switch button[aria-pressed=true] {border-color:var(--detail)}
+.design-switch a {text-decoration:none;white-space:nowrap}
+.design-switch a:hover {text-decoration:underline}
+[data-style] .project-mast {display:flex;align-items:center;margin:0;padding:20px 0;gap:14px;text-align:left}
+[data-style] .project-mast .jp {font:600 20px/1 "Noto Serif JP",var(--type);letter-spacing:-.05em;color:var(--detail)}
+[data-style] .project-wordmark {font:600 16px/1 var(--display);letter-spacing:.2em;color:var(--text)}
+[data-style]:has(.lobby-welcome) .project-wordmark {display:none}
+[data-style] .project-mast .sub {font:600 10px/1.25 var(--body);letter-spacing:.25em;color:var(--subtle)}
+[data-style] .project-beta {margin-left:auto;color:var(--detail);background:transparent;border:0;
+  font:600 10px/1.2 var(--body);text-transform:uppercase;letter-spacing:.16em;padding:0}
+[data-style] .project-beta:before {content:"";display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:currentColor;margin:0 9px 1px 0}
+[data-style] .lobby-welcome {
+  display:grid;align-content:center;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas:"intro art" "play art" "learn art" "disclosure disclosure" "campaign campaign";
+  grid-template-rows:1fr auto 1fr auto auto;gap:0 clamp(26px,4.5vw,75px);
+}
+[data-style] .front-art {grid-area:art;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;position:relative;min-width:0;isolation:isolate}
+[data-style] .lobby-welcome-intro {grid-area:intro;align-self:end;text-align:left;color:var(--text);margin:0}
+[data-style] .lobby-eyebrow,[data-style] .section-title {
+  color:var(--detail);text-transform:uppercase;font:600 11px/1.5 var(--body);letter-spacing:.15em
+}
+[data-style] .lobby-welcome-intro h1 {font:500 clamp(42px,6.2vw,81px)/1.16 var(--display);
+  margin:9px 0;color:var(--text);letter-spacing:.025em;text-transform:uppercase}
+[data-style] .lobby-welcome-intro p {font:400 clamp(18px,1.68vw,23px)/1.42 var(--type);max-width:35ch;color:var(--subtle);margin:0}
+[data-style] .lobby-entry-actions {grid-area:play;max-width:none;margin:28px 0 0;gap:0}
+[data-style] .lobby-entry-buttons {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+[data-style] .lobby-entry-language:empty {display:none}
+[data-style] :is(button,input,select) {font-family:var(--body)}
+[data-style] :is(.lobby-entry-buttons,.lobby-dashboard) button,
+[data-style] .lobby-entry-buttons #playBots {
+  border:1px solid var(--edge);border-radius:var(--mini);background:var(--inside);color:var(--text);
+  box-shadow:none;text-shadow:none;min-height:38px;font:600 13px/1.3 var(--body);letter-spacing:0
+}
+[data-style] .lobby-entry-buttons :is(button,#playBots) {
+  grid-column:auto;min-height:56px;font-size:16px;padding:10px
+}
+[data-style] .lobby-entry-buttons #create,[data-style] .lobby-dashboard button.primary {
+  color:var(--label);border-color:var(--btn);background:var(--btn)
+}
+[data-style] :is(.lobby-entry-buttons,.lobby-dashboard) button:enabled:hover,
+[data-style] .lobby-entry-buttons #playBots:hover {border-color:var(--detail);background:var(--on);color:var(--text);transform:none}
+[data-style] .lobby-entry-buttons #create:hover,[data-style] .lobby-dashboard button.primary:enabled:hover {filter:brightness(1.12)}
+[data-style] .lobby-tutorial-link {grid-area:learn;align-self:start;display:flex;justify-content:start;
+  margin:18px 0 0;gap:8px;max-width:none;padding:6px 0;border:0;background:none;
+  color:var(--subtle);text-align:left;font-size:13px;line-height:1.5;flex-wrap:wrap}
+[data-style] .lobby-tutorial-link :is(strong,span) {color:var(--detail)}
+[data-style] .lobby-tutorial-link:hover {color:var(--text);text-decoration:underline;text-underline-offset:4px}
+[data-style] .project-disclosure {grid-area:disclosure;font-size:12px;line-height:1.6;color:var(--subtle);
+  text-align:center;margin:28px 0 24px}
+[data-style] .project-campaign {grid-area:campaign;background:transparent;color:var(--text);border:0;border-radius:0;
+  box-shadow:none;border-block:1px solid var(--edge);margin:0;padding:24px 0}
+[data-style] .project-campaign .section-title {color:var(--detail)}
+[data-style] .project-campaign h2 {font:400 23px/1.3 var(--type)}
+[data-style] .project-campaign p,[data-style] .project-campaign .project-placeholder small,
+[data-style] .project-footer,[data-style] .project-footer small {color:var(--subtle)}
+[data-style] .project-footer {padding:22px 0;gap:20px;flex-wrap:wrap;font:400 12px/1.5 var(--body)}
+[data-style] .project-footer nav {flex-wrap:wrap}
+
+/* Jade — a fan of influences, set on the felt of the game table. */
+[data-style=jade] .front-art {min-height:clamp(430px,44vw,535px);background:radial-gradient(ellipse,#71968133,transparent 68%)}
+[data-style=jade] .front-art:before,[data-style=jade] .front-art:after {
+  content:"";position:absolute;width:97%;aspect-ratio:1.3;border-radius:50%;border:1px solid #e5c07a52;
+  box-shadow:inset 0 0 0 5px #163831, inset 0 0 0 6px #e5c07a42;transform:rotate(-12deg)
+}
+[data-style=jade] .front-art:after {transform:rotate(10deg) scale(.91);box-shadow:none}
+.fan-influence {grid-area:1/1;aspect-ratio:11/15;width:43%;border-radius:6%/4.4%;
+  position:relative;overflow:hidden;transform-origin:50% 100%;background:#1a2e27;
+  box-shadow:0 22px 38px #0006,0 0 0 1px #f9db9ec2,0 0 0 5px #12251f;z-index:2}
+.fan-influence img {height:100%;width:100%;display:block;object-fit:cover}
+.fan-influence:before {content:"";position:absolute;inset:4%;border:1px solid #f6df9d7a;border-radius:4%/3%}
+.fan-influence span {position:absolute;inset:auto 0 0;text-align:center;padding:31% 0 11%;letter-spacing:.08em;
+  font:500 clamp(11px,1.28vw,18px)/1.2 var(--display);background:linear-gradient(transparent,#0e1c19d9 58%,#101e1d);color:#fff2d3}
+.fan-influence:first-child {transform:translate(-27%,6%) rotate(-17deg)}
+.fan-influence:nth-child(2) {z-index:3;transform:translateY(-6%)}
+.fan-influence:last-child {transform:translate(27%,6%) rotate(17deg)}
+.fan-influence:not(:nth-child(2)) span {visibility:hidden}
+
+/* Ink — a portrait on warm paper, opposite an indexed list. */
+[data-style=ink] .lobby-welcome {
+  grid-template-columns:1.1fr 1fr;grid-template-areas:"art intro" "art play" "art learn" "disclosure disclosure" "campaign campaign"
+}
+[data-style=ink] .front-art {mix-blend-mode:multiply;min-height:470px;margin-inline:-5% -3%}
+.ink-portrait {width:100%;height:auto;display:block;mask-image:radial-gradient(ellipse 66% 66% at 49% 43%,#000 61%,transparent 98%)}
+[data-style=ink] .project-mast .jp {background:var(--detail);color:var(--base);font-size:16px;padding:7px 5px;border-radius:2px}
+[data-style=ink] .lobby-welcome-intro h1 {font-size:clamp(44px,7.8vw,102px);letter-spacing:-.05em;text-transform:none}
+[data-style=ink] .lobby-entry-buttons {display:block;counter-reset:choice;border-top:2px solid currentColor}
+[data-style=ink] .lobby-entry-buttons :is(button,#playBots,#create) {
+  display:flex;align-items:center;text-align:left;gap:18px;border-radius:0;min-height:60px;counter-increment:choice;
+  background:transparent;color:var(--text);border:0;border-bottom:1px solid var(--edge);
+  font:400 clamp(22px,2vw,28px)/1.1 var(--type);padding:10px 3px
+}
+[data-style=ink] .lobby-entry-buttons button:before {content:counter(choice,decimal-leading-zero);font:600 11px var(--body);color:var(--detail)}
+[data-style=ink] .lobby-entry-buttons button:after {content:"→";margin-left:auto;color:var(--detail);font-size:22px}
+[data-style=ink] .lobby-entry-buttons :is(button,#playBots,#create):hover {background:#a14f2c0c;color:var(--detail);padding-left:14px;filter:none}
+
+/* Festival — the entire cast above an even row of menu choices. */
+[data-style=festival] .lobby-welcome {display:flex;flex-direction:column;position:relative;align-items:stretch}
+[data-style=festival] .front-art {margin:0 0 -26px;z-index:-1}
+.ensemble {display:block;width:100%;max-height:51svh;min-height:260px;object-fit:cover;object-position:50% 23%;
+  border-radius:8px;mask-image:linear-gradient(#000 80%,transparent)}
+[data-style=festival] .lobby-welcome-intro {align-self:center;text-align:center;order:2;margin:18px auto 4px}
+[data-style=festival] .lobby-welcome-intro p {max-width:none;font-size:18px}
+[data-style=festival] .lobby-welcome-intro h1 {position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+[data-style=festival] .lobby-entry-actions {order:1;margin:0 3%}
+[data-style=festival] .lobby-entry-buttons {grid-template-columns:repeat(4,minmax(0,1fr))}
+[data-style=festival] .lobby-entry-buttons :is(button,#playBots) {background:#38252c;border-color:#ad835c;min-height:69px;
+  font:500 clamp(15px,1.5vw,20px)/1.15 var(--type);box-shadow:inset 0 0 0 4px #24161c,0 10px 18px #14090c65}
+[data-style=festival] .lobby-tutorial-link {order:3;align-self:center;margin-top:6px}
+[data-style=festival] .project-disclosure {order:4;margin:13px 0 27px}
+[data-style=festival] .project-campaign {order:5}
+/* The real waiting room, including the guest and spectator states. */
+[data-style] .lobby-dashboard {color:var(--text)}
+[data-style] .lobby-intro {padding:10px 0 22px;color:inherit;gap:12px}
+[data-style] .lobby-intro h1 {font:400 clamp(26px,3.5vw,43px)/1.15 var(--type);margin:4px 0}
+[data-style] .lobby-intro .setup-summary {color:var(--subtle);font-size:14px}
+[data-style] .lobby-intro .lobby-code-box {background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius)}
+[data-style] .lobby-code-box .lobby-code {color:var(--detail);font:600 25px var(--type);letter-spacing:.17em}
+[data-style] .lobby-panels {gap:22px;grid-template-columns:minmax(0,1.5fr) minmax(335px,1fr)}
+[data-style] .lobby-panels>.panel {background:var(--surface);border:1px solid var(--edge);
+  color:inherit;border-radius:var(--radius);margin:0;box-shadow:0 14px 34px #050a0717;padding:clamp(16px,2vw,27px)}
+[data-style] .lobby-panels h2 {font:400 25px/1.2 var(--type);color:inherit;margin-top:0}
+[data-style] .lobby-dashboard :is(.lobby-options,.lobby-ready-footer,.lobby-reference-actions) {border-color:var(--edge)}
+[data-style] .lobby-dashboard :is(.deck-tile,.mode-choice,.lobby-option,.lobby-seat) {
+  border:1px solid var(--edge);border-radius:var(--mini);background:var(--inside);color:inherit
+}
+[data-style] .lobby-dashboard :is(.deck-tile,.mode-choice).chosen {border-color:var(--detail);
+  background:var(--on);box-shadow:none}
+[data-style] .lobby-dashboard :is(.deck-tile,.mode-choice).chosen strong {color:var(--detail)}
+[data-style] .lobby-dashboard :is(.deck-tile,.mode-choice):has(:enabled):hover {
+  border-color:var(--detail);box-shadow:inset 0 0 0 1px var(--detail)
+}
+[data-style] .lobby-dashboard :is(input,select) {accent-color:var(--detail);color:var(--text)}
+[data-style] .lobby-dashboard :is(select,input[type=text],input[type=number]) {background:var(--base);
+  color:var(--text);border:1px solid var(--edge);border-radius:var(--mini);font-size:15px}
+[data-style] .lobby-dashboard :is(small,.lobby-detail,.lobby-you,.lobby-spectators) {color:var(--subtle)}
+[data-style] .lobby-dashboard .mode-choice i {background:#788580}
+[data-style] .mode-choice.locked {border-style:dashed}
+[data-style] .mode-choice.locked i {opacity:.5}
+[data-style] .mode-choice input:checked~i {background:var(--detail)}
+[data-style] .mode-choice input:checked~i:after {background:var(--base)}
+[data-style] .lobby-dashboard :is(.deck-tile,.mode-choice):focus-within {outline-color:var(--detail)}
+[data-style] .lobby-options summary:is(:hover,:focus-visible),[data-style] .lobby-options summary::marker,
+[data-style] .lobby-dashboard .lobby-exit {color:var(--detail)}
+[data-style] .hand-settings {margin:0 0 16px}
+[data-style] .cast-options {padding:0 0 19px}
+[data-style] .cast-options>div {margin:10px 0 5px}
+[data-style] .cast-options button {font-size:13px;text-wrap:balance;padding:10px 8px}
+[data-style] .lobby-dashboard button[aria-pressed=true] {background:var(--on);border-color:var(--detail)}
+[data-style] .cast-options button[aria-pressed=true] span {color:var(--detail)}
+[data-style] .cast-options button[aria-pressed=false] {border-style:dashed;color:var(--subtle)}
+[data-style] .lobby-dashboard .lobby-ready-count {color:var(--ready);background:var(--inside);border:1px solid var(--edge)}
+[data-style] .lobby-dashboard .lobby-ready-footer {margin-top:18px;gap:8px}
+[data-style] .lobby-ready-footer button {flex:1;min-height:45px;white-space:normal}
+[data-style] .lobby-dashboard .lobby-seat {padding:11px 8px;gap:8px}
+[data-style] .lobby-seat-monogram {background:var(--base);color:var(--detail);border-radius:50%;
+  border:1px solid var(--edge);font:500 17px var(--type)}
+[data-style] .lobby-seat .lobby-seat-status {color:var(--wait);font-size:12px;font-weight:500}
+[data-style] .lobby-seat.is-ready .lobby-seat-status {color:var(--ready)}
+[data-style] .lobby-seat.is-ready .lobby-seat-status:before {content:"✓ ";font-size:12px}
+[data-style] .lobby-seat .lobby-kick {color:var(--subtle);border-color:transparent;
+  background:none;font-size:11px;padding:5px;min-height:32px}
+[data-style] .lobby-seat .lobby-kick:enabled:hover {color:var(--wait)}
+[data-style] .lobby-roster-panel>.lobby-detail {margin-bottom:0}
+[data-style=jade] .lobby-roster-panel {background:linear-gradient(165deg,#23453c,#132c28)}
+[data-style=jade] .lobby-roster-panel .lobby-roster-head {border-bottom:1px solid var(--edge);padding-bottom:14px}
+[data-style=jade] .lobby-roster-panel .lobby-seat {border-color:transparent;background:#0a211f66}
+[data-style=jade] .lobby-roster-panel .lobby-seat.is-ready {background:#325b4c70}
+@media(min-width:861px) and (min-height:740px) {
+  [data-style]:not([data-style=festival]) .lobby-roster-panel {position:sticky;top:16px}
+}
+
+/* Ink puts the guest list first, with the settings on the facing page. */
+[data-style=ink] .lobby-intro {border-bottom:3px double var(--edge);padding-bottom:25px}
+[data-style=ink] .lobby-panels {grid-template-columns:minmax(335px,.82fr) minmax(0,1.3fr);
+  gap:clamp(20px,4.6vw,62px);padding-top:28px}
+[data-style=ink] .lobby-panels>.panel {border:0;background:none;box-shadow:none;padding:0}
+[data-style=ink] .lobby-panels .lobby-roster-panel {grid-area:1/1}
+[data-style=ink] .lobby-roster {gap:0;border-bottom:1px solid var(--edge)}
+[data-style=ink] .lobby-seat {border:0;border-top:1px solid var(--edge);background:transparent;padding:14px 0}
+[data-style=ink] .lobby-seat-monogram {border:1px solid currentColor;border-radius:3px}
+[data-style=ink] .lobby-roster-head {margin-bottom:18px}
+[data-style=ink] .lobby-panels h2 {font-size:30px}
+[data-style=ink] .lobby-panels .lobby-room-panel {border-left:1px solid var(--edge);padding-left:clamp(18px,3vw,42px)}
+[data-style=ink] .lobby-ready-count {border-radius:2px}
+[data-style=ink] .mode-choices {gap:1px}
+[data-style=ink] .mode-picker .mode-choice {border:0;border-bottom:1px solid var(--edge);padding:13px 9px}
+[data-style=ink] .lobby-code-box {box-shadow:inset 0 0 0 3px var(--surface),inset 0 0 0 4px var(--edge)}
+
+/* Festival shows the seats across the top and setup below. */
+[data-style=festival] .lobby-intro {padding:23px 26px;
+  border:1px solid var(--edge);border-radius:var(--radius);margin-bottom:15px;
+  background:linear-gradient(90deg,#2c141afc 5%,#28151cd1 45%,#38141b85 76%,#1c1118cd),
+    url("/assets/images/lobby-banner.png") center 65%/cover}
+[data-style=festival] .lobby-intro .setup-summary {color:#fff1d8}
+[data-style=festival] .lobby-intro .lobby-exit {background:var(--base)}
+[data-style=festival] .lobby-panels {grid-template-columns:1fr;gap:15px}
+[data-style=festival] .lobby-roster-panel {grid-row:1}
+[data-style=festival] .lobby-roster-head {flex-wrap:wrap;margin:0 0 15px}
+[data-style=festival] .lobby-roster-head>div:first-child {display:flex;align-items:center;gap:14px}
+[data-style=festival] .lobby-roster {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr))}
+[data-style=festival] .lobby-seat {flex-wrap:wrap;position:relative;align-content:start}
+[data-style=festival] .lobby-seat-detail {min-width:70px}
+[data-style=festival] .lobby-seat .lobby-seat-status {flex-basis:100%;padding-left:42px}
+[data-style=festival] .lobby-seat-monogram {box-shadow:0 0 0 3px var(--inside);background:#59313a}
+[data-style=festival] .lobby-seat .lobby-kick {position:absolute;bottom:5px;right:6px}
+[data-style=festival] .lobby-ready-footer {justify-content:flex-end;margin-top:14px}
+[data-style=festival] .lobby-ready-footer button {flex:0 1 212px}
+[data-style=festival] .lobby-roster-panel>.lobby-detail {text-align:right}
+@media(min-width:861px){
+  [data-style=festival] .lobby-room-panel {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-auto-flow:row;align-items:start;column-gap:34px}
+  [data-style=festival] .mode-picker {grid-column:2;grid-row:1/4;margin-top:0}
+  [data-style=festival] :is(.edition-picker,.hand-settings,.cast-options) {grid-column:1}
+  [data-style=festival] #roomOptions {grid-column:1;grid-row:4}
+  [data-style=festival] #advancedSetup {grid-column:2;grid-row:4}
+  [data-style=festival] .lobby-reference-actions {grid-column:1/-1}
+  [data-style=festival] .hand-settings {margin:16px 0}
+}
+
+/* Keep entry dialogs and the public directory within the same palette. */
+body:has(.lobby-shell[data-style]) .room-entry-dialog {
+  color:var(--text);font:14px/1.45 var(--body);background:var(--surface);border:1px solid var(--edge);
+  box-shadow:0 32px 72px #0a0a1040;border-radius:var(--radius)
+}
+body:has(.lobby-shell[data-style]) .room-entry-dialog :is(h2,label,p,th,td,small,.room-browser-code) {color:inherit}
+body:has(.lobby-shell[data-style]) .room-entry-dialog :is(input,select) {
+  color:var(--text);background:var(--base);border:1px solid var(--edge);font-size:16px;padding-inline:12px
+}
+body:has(.lobby-shell[data-style]) .room-entry-dialog button {background:var(--inside);color:var(--text);
+  border:1px solid var(--edge);border-radius:var(--mini);min-height:40px}
+body:has(.lobby-shell[data-style]) .room-entry-dialog button:is(.primary,:enabled:hover) {
+  color:var(--label);border-color:var(--btn);background:var(--btn)
+}
+body:has(.lobby-shell[data-style]) .room-entry-dialog h2 {font:400 27px/1.25 var(--type)}
+body:has(.lobby-shell[data-style]) .room-entry-dialog .room-entry-error {color:#882420}
+@media(max-width:960px){
+  .lobby-shell[data-style] {padding-inline:24px}
+  [data-style] .lobby-welcome-intro h1 {font-size:6.4vw}
+  [data-style=ink] .lobby-welcome-intro h1 {font-size:8.4vw}
+  [data-style=ink] .lobby-welcome {grid-template-columns:1fr 1fr}
+  [data-style] .lobby-entry-buttons :is(button,#playBots) {font-size:15px}
+  [data-style=ink] .lobby-entry-buttons :is(button,#playBots) {font-size:22px}
+  [data-style=festival] .lobby-entry-actions {margin-inline:2%}
+}
+@media(max-width:860px){
+  [data-style] .lobby-panels,[data-style=ink] .lobby-panels {grid-template-columns:minmax(0,1fr);gap:18px}
+  [data-style] .lobby-intro-tools {width:100%}
+  [data-style] .lobby-intro-tools .lobby-code-box {flex:1}
+  [data-style] .lobby-roster-panel {grid-row:1}
+  [data-style=festival] .lobby-roster {grid-template-columns:repeat(2,minmax(0,1fr))}
+  [data-style=festival] .lobby-room-panel {display:block}
+  [data-style] .lobby-roster-panel .lobby-detail {font-size:13px}
+  [data-style=ink] .lobby-panels .lobby-room-panel {border:0;border-top:3px double var(--edge);padding:20px 0 0}
+  [data-style=ink] .lobby-panels .lobby-seat {padding:10px 0}
+  [data-style] .lobby-dashboard :is(input[type=number],input[type=text],select) {font-size:16px}
+}
+@media(max-width:740px){
+  .lobby-shell[data-style] {padding-inline:clamp(14px,4vw,26px)}
+  [data-style] .design-switch {justify-content:space-between;gap:7px}
+  .design-switch strong {display:none}
+  .design-switch button {padding:8px 9px;gap:5px}
+  [data-style] .project-mast {padding:16px 0;gap:10px}
+  [data-style]:has(.lobby-dashboard) .project-mast .sub {display:none}
+  [data-style] .lobby-welcome,[data-style=ink] .lobby-welcome {display:flex;flex-direction:column;align-items:stretch}
+  [data-style=jade] .front-art {height:clamp(170px,31svh,265px);grid-template-rows:minmax(0,1fr);min-height:0;max-width:340px;width:100%;margin:0 auto 13px}
+  [data-style=jade] .front-art:before,[data-style=jade] .front-art:after {width:auto;height:90%}
+  .fan-influence {height:72%;width:auto;min-height:0}
+  .fan-influence span {font-size:11px}
+  [data-style] .lobby-welcome-intro {text-align:center;align-self:center}
+  [data-style] .lobby-welcome-intro h1 {font-size:clamp(34px,10vw,57px);margin:5px 0}
+  [data-style] .lobby-welcome-intro p {font-size:17px}
+  [data-style] .lobby-entry-actions {margin:18px auto 0;width:100%;max-width:530px}
+  [data-style] .lobby-entry-buttons :is(button,#playBots) {min-height:50px;font-size:15px}
+  [data-style] .lobby-tutorial-link {width:100%;justify-content:center;text-align:center;gap:4px 8px;margin-top:11px}
+  [data-style] .project-disclosure {margin:20px 0}
+  [data-style=ink] .front-art {height:clamp(210px,33svh,315px);grid-template-rows:minmax(0,1fr);min-height:0;margin:0}
+  .ink-portrait {height:100%;max-height:33svh;object-fit:cover;width:min(100%,395px);mask-image:radial-gradient(ellipse 64% 61% at 50% 40%,#000 54%,transparent)}
+  [data-style=ink] .lobby-welcome-intro {margin-top:-28px;z-index:1}
+  [data-style=ink] .lobby-welcome-intro h1 {font-size:clamp(41px,12vw,61px)}
+  [data-style=ink] .lobby-entry-buttons :is(button,#playBots,#create) {font-size:21px;min-height:49px}
+  [data-style=festival] .front-art {margin:0 -4vw -20px}
+  [data-style=festival] .ensemble {min-height:0;height:auto;max-height:none;border-radius:0}
+  [data-style=festival] .lobby-entry-buttons {grid-template-columns:repeat(2,minmax(0,1fr))}
+  [data-style=festival] .lobby-entry-actions {margin:0 auto;width:98%}
+  [data-style=festival] .lobby-welcome-intro {margin:15px auto 0}
+  [data-style=festival] .lobby-intro {padding:17px 15px}
+  [data-style=festival] .lobby-ready-footer button {flex:1 1 120px}
+  [data-style=festival] .lobby-roster-panel>.lobby-detail {text-align:left}
+}
+@media(max-width:520px){
+  [data-style] .design-switch {justify-content:center;gap:4px 12px}
+  .design-switch button {padding:8px;font-size:12px}
+  .design-switch a {font-size:12px}
+  [data-style] .project-mast .sub {letter-spacing:.12em;font-size:9px}
+  [data-style] .project-beta {font-size:9px}
+  [data-style] .lobby-dashboard .lobby-intro-tools {gap:8px}
+  [data-style] .lobby-dashboard .lobby-intro-tools button {font-size:12px;padding-inline:8px}
+  [data-style] .lobby-code-box .lobby-code {font-size:19px;letter-spacing:.1em}
+  [data-style] .lobby-dashboard .lobby-seat {gap:6px}
+  [data-style] .lobby-roster-panel .lobby-seat-monogram {width:28px;height:28px;flex-basis:28px}
+  [data-style=festival] .lobby-seat .lobby-seat-status {padding-left:0;font-size:11px}
+  [data-style=festival] .lobby-seat-detail {min-width:0}
+  [data-style=festival] .lobby-roster-panel .lobby-seat-monogram {display:none}
+  [data-style] .cast-options>div {grid-template-columns:1fr}
+  [data-style] .cast-options button {min-height:42px;padding-left:12px}
+  [data-style] .lobby-room-name-input {flex-wrap:wrap}
+}
+@media(max-width:375px){
+  [data-style] .lobby-entry-buttons :is(button,#playBots) {font-size:14px}
+  [data-style=festival] .lobby-roster {grid-template-columns:1fr}
+  [data-style] .design-switch div button:before {display:none}
+  [data-style] .lobby-tutorial-link strong {width:100%}
+  [data-style] .lobby-seat .lobby-seat-monogram {display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  .front-art>* {animation:front-reveal .36s ease-out both}
+  @keyframes front-reveal {from{opacity:0;translate:0 7px}}
+}

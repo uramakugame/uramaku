@@ -8,7 +8,7 @@
   // Accept existing shared links and keep action IDs stable for saved rooms.
   const fromLink=id=>id==='divine'?'divinate':id;
   const toLink=id=>id==='divinate'?'divine':id;
-  const validView=key=>lessons?['table','hand'].includes(key):Object.hasOwn(designs,key)||key==='compare';
+  const validView=key=>lessons?key==='table':Object.hasOwn(designs,key)||key==='compare';
   const el=id=>document.getElementById(id);
   const preview=el('preview'),scene=el('scene'),count=el('count'),season=el('season');
   const tabs=Array.from(document.querySelectorAll('[data-view]'));

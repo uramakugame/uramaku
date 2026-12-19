@@ -42,8 +42,8 @@ function fixture(){
   const paint=()=>h.handlers.state({room:g.publicState(r),you:g.privateState(r,p.id)});
   paint();
   assert(!find('.identity b b'));
-  for(const layout of ['table','hand']){
-    h.click('[data-layout="'+layout+'"]');
+  assert(!find('[data-layout]'));
+  {
     for(const [id,requirement] of [['hireBlade',/Requires 5 coins/],['assassinate',/Requires 3 coins/],['curse',/No opponent has 5 or more coins/]]){
       h.click('.face[data-value="'+id+'"]');
       assert.match(find('.prompt').textContent,requirement);
@@ -57,7 +57,7 @@ function fixture(){
   assert(!board.select(blocked,{},'action','tax'),'no unavailable bluff from the action list');
   p.influences=['lord','shrineMaiden','assassin'];paint();
   h.click('.face[data-value="tax"]');
-  h.click('[data-layout="table"]');
+  assert(find('.stage.table'));
   assert.match(find('.prompt').textContent,/Tax would return 0 coins/);
   assert(!find('[data-do="play"]'));
   assert(!live.command(live.snapshot(g.publicState(r),g.privateState(r,p.id),{action:'tax'}),'play'));
@@ -104,8 +104,8 @@ function fixture(){
     assert.equal(h.app.querySelectorAll('.stage.table .seat').length,4);
     h.click('.move[data-value="intrigue"]');
     const target=h.app.querySelector('.select-seat').dataset.value;
-    h.click('.select-seat');h.click('[data-layout="hand"]');
-    assert(h.app.querySelector('.stage.hand'));
+    h.click('.select-seat');
+    assert(h.app.querySelector('.stage.table'));
     h.click('[data-do="play"]');
     assert.deepEqual(JSON.parse(JSON.stringify(h.sent[0])),['action',{action:'intrigue',targetId:target}]);
     assert(host.send(...h.sent.shift()).ok);
@@ -114,4 +114,30 @@ function fixture(){
     assert(!h.app.querySelector('[data-challenge]'));
   }finally{server.close();}
 }
-console.log('Live room, quick solo entry, private decisions, Table and Hand selection, disabled roles and Divine passed.');
+console.log('Live room, quick solo entry, private decisions, Table selection, disabled roles and Divine passed.');
+
+{
+  const r=fixture(),[actor,target,other]=r.players;
+  actor.coins=7;target.coins=6;
+  const h=roomHarness('en',false,true);
+  h.value("roomCode='LIVE'");
+  assert(g.performAction(r,actor.id,'assassinate',target.id).ok);
+  const paint=p=>h.handlers.state({room:g.publicState(r),you:g.privateState(r,p.id)});
+  paint(other);assert.equal(h.app.querySelector('[data-pass]').textContent,'Pass');
+  paint(target);assert.equal(h.app.querySelector('[data-pass]').textContent,'Pass / Counter');
+  h.click('[data-pass]');assert.equal(h.sent.pop()[0],'passChallenge');
+  for(const p of r.players.slice(1))assert(g.passChallenge(r,p.id).ok);
+  assert.equal(r.pending.kind,'counterOffer');
+  assert(g.chooseCounter(r,target.id,'assassin').ok);paint(actor);
+  assert.equal(h.app.querySelector('[data-pass]').textContent,'Pass');
+  h.handlers.state({room:g.publicState(r),you:null});
+  assert(!h.app.querySelector('[data-reaction-toggle]'));
+}
+
+{
+  const r=fixture(),[actor,target]=r.players;
+  actor.coins=7;
+  assert(g.performAction(r,actor.id,'hireBlade',target.id).ok);
+  const markup=panels.challenge({room:g.publicState(r),you:g.privateState(r,target.id)});
+  assert(markup.includes('data-pass>Pass</button>'),'Contract has no counter');
+}
