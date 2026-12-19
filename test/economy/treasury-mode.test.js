@@ -90,10 +90,11 @@ for(let n=2;n<=6;n++){
  const r=fixture([3,3]);
  assert.match(g.performAction(r,'p0','loot','p1').error,/only available during Chaos/);
 }
-// Character claims stay legal even when the treasury pays nothing.
+// Inspecting Lord during Chaos must never start a claim or consume the turn.
 {
- const r=fixture([0,13,8]);assert(g.performAction(r,'p0','tax').ok);mustPass(r,'p0');
- assert.equal(r.players[0].coins,0);assert.equal(r.treasuryCoins,0);assert(r.log.some(x=>x.includes('collects 0 coins through Tax')));invariant(r);
+ const r=fixture([0,13,8]),before=JSON.stringify(r);
+ assert.match(g.performAction(r,'p0','tax').error,/treasury is empty/);
+ assert.equal(JSON.stringify(r),before);invariant(r);
 }
 // During Riot, Overthrow replaces Purge and deposits 5 coins, ending Riot.
 {

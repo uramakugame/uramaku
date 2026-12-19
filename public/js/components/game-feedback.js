@@ -13,6 +13,7 @@
    if(room.challengeLosses?.length||room.pending?.kind==='lose')return text('actionDecisionPending');
   }
   if(room.turnPlayerId===you.id&&room.mandatoryPurge&&action!=='purge')return text('actionPurgeRequired');
+  if(action==='tax'&&room.riot)return text('actionEmptyTreasury');
   const prices=room.rules?.costs||costs;
   if(prices[action]&&(you.coins||0)<prices[action])return text('actionNeedCoins',{count:prices[action]});
   const opponents=(room.players||[]).filter(p=>p.alive&&p.id!==you.id);

@@ -53,8 +53,9 @@
    winter:{magistrateAction:'winterDraw'}
   }[room.season]?.[key];
   if(id==='lord'&&type==='action'&&room.riot)return word('zeroTax',lang);
-  if(special)return word(special,lang);
-  const copy=i18n.roleEffect(id,type,lang);
+  const copy=special?word(special,lang):i18n.roleEffect(id,type,lang);
+  if(key==='shrineMaidenAction'&&room.treasuryMode)return copy.replace(lang==='jp'?'1コインを得て':'Take 1 coin.',word('divineRiotCoin',lang));
+  if(special)return copy;
   const values=room.rules;
   if(!values)return copy;
   const amount={lordAction:values.tax,swordsmanAction:values.costs.hireBlade,swordsmanCounter:values.costs.hireGuard,
@@ -141,9 +142,9 @@
  function counterButtons(room,you,lang){
   return (room.pending?.options||[]).map(id=>{const role=room.roles[id],held=(you?.influences||[]).includes(id),label=word('claimCounter',lang,{role:i18n.role(id,lang),counter:lang==='jp'?role.counterJp:role.counter});return `<button type="button" class="small counter-choice${held?' held':''}" data-counter="${id}">${esc(label)}${id==='swordsman'?' · '+esc(word('actionCoinCost',lang,{count:room.rules?.costs.hireGuard??5})):''}</button>`;}).join('');
  }
- function challenge({room,you,lang='en',lessonTitle}){
+ function challenge({room,you,lang='en',lessonTitle,instruction}){
   const copy=feedback.challengeCopy(room,you,lang);
-  return `<p class="decision-question">${esc(lessonTitle||copy.title)}</p><p class="challenge-claim-summary">${esc(copy.summary)}</p><div class="row decision-buttons"><button type="button" class="small" data-challenge>${esc(word('challengeChoice',lang))}</button><button type="button" class="small" data-pass>${esc(word('passChoice',lang))}</button></div>`;
+  return `<p class="decision-question">${esc(lessonTitle||copy.title)}</p><p class="challenge-claim-summary">${esc(instruction||copy.summary)}</p><div class="row decision-buttons"><button type="button" class="small" data-challenge>${esc(word('challengeChoice',lang))}</button><button type="button" class="small" data-pass>${esc(word('passChoice',lang))}</button></div>`;
  }
  function counter({room,you,lang='en'}){
   return `<p class="decision-question">${esc(word('counterQuestion',lang))}</p><div class="row decision-buttons">${counterButtons(room,you,lang)}<button type="button" class="small" data-decline>${esc(word('allowAction',lang))}</button></div>`;

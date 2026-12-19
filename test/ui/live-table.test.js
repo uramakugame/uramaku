@@ -1,0 +1,117 @@
+'use strict';
+const assert=require('node:assert/strict');
+const roomHarness=require('../helpers/browser-room-harness');
+const serverHarness=require('../helpers/server-harness');
+const g=require('../../shared/game');
+const live=require('../../public/layouts/live');
+const board=require('../../public/layouts/board');
+const views=require('../../public/layouts/views');
+const panels=require('../../public/js/components/game-panels');
+const preview=require('../helpers/preview-harness');
+
+for(const layout of ['table','hand']){
+  const h=preview('?layout='+layout+'&scene=chaos&modes=riot');
+  if(layout==='hand')h.click('[data-do="drawer"]');
+  assert(h.find('.move[data-value="tax"]').disabled);
+  if(layout==='hand')h.click('[data-do="back"]');
+  h.click('.face[data-value="tax"]');
+  assert.match(h.find('.prompt').textContent,/treasury is empty, so Tax would return 0 coins/);
+  assert(!h.find('[data-do="play"]'));
+  assert(!h.find('.select-seat'));
+  h.click('[data-do="back"]');
+  assert(h.find('.move[data-value="loot"]'));
+}
+for(const season of ['summer',null])for(const revealFactions of [false,true])for(const treasuryMode of [false,true]){
+  const copy=panels.ability({season,revealFactions,treasuryMode},'shrineMaiden','action');
+  assert.equal(copy.includes('if available'),treasuryMode);
+  assert.equal(copy.includes('within one deck'),revealFactions&&season==='summer');
+}
+function fixture(){
+  const seat=(id,name)=>({id,name,alive:true,connected:true,influences:[],ready:true,coins:0});
+  const r=g.createGame('LIVE',seat('a','Player'));
+  r.players.push(seat('b','<b>Test</b>'),seat('c','Mei'),seat('d','Sora'));
+  assert(g.configureShiki(r,'a',{enabled:true}).ok);
+  g.startGame(r,{shuffleSeats:false});
+  return r;
+}
+{
+  const r=fixture(),p=r.players[0];
+  p.coins=1;p.influences=['swordsman','assassin','abbot'];
+  const h=roomHarness('en',false,true),find=selector=>h.app.querySelector(selector);
+  h.value("roomCode='LIVE'");
+  const paint=()=>h.handlers.state({room:g.publicState(r),you:g.privateState(r,p.id)});
+  paint();
+  assert(!find('.identity b b'));
+  for(const layout of ['table','hand']){
+    h.click('[data-layout="'+layout+'"]');
+    for(const [id,requirement] of [['hireBlade',/Requires 5 coins/],['assassinate',/Requires 3 coins/],['curse',/No opponent has 5 or more coins/]]){
+      h.click('.face[data-value="'+id+'"]');
+      assert.match(find('.prompt').textContent,requirement);
+      assert.doesNotMatch(find('.prompt').textContent,/Choose an opponent/);
+      assert(!find('.select-seat'));assert(!find('[data-do="play"]'));
+      h.click('[data-do="back"]');
+    }
+  }
+  r.treasuryMode=true;r.treasuryCoins=0;r.economyWinThreshold=16;
+  const blocked=live.snapshot(g.publicState(r),g.privateState(r,p.id));
+  assert(!board.select(blocked,{},'action','tax'),'no unavailable bluff from the action list');
+  p.influences=['lord','shrineMaiden','assassin'];paint();
+  h.click('.face[data-value="tax"]');
+  h.click('[data-layout="table"]');
+  assert.match(find('.prompt').textContent,/Tax would return 0 coins/);
+  assert(!find('[data-do="play"]'));
+  assert(!live.command(live.snapshot(g.publicState(r),g.privateState(r,p.id),{action:'tax'}),'play'));
+  h.click('[data-do="back"]');
+  h.click('.face[data-value="divinate"]');
+  assert.match(find('.prompt').textContent,/Take 1 coin if available/);
+  assert.equal(find('[data-do="play"]').textContent,'Claim Shrine Maiden');
+  h.click('[data-do="play"]');
+  assert.deepEqual(JSON.parse(JSON.stringify(h.sent)),[['action',{action:'divinate'}]]);
+  assert(g.performAction(r,'a','divinate').ok);
+  for(const id of ['b','c','d'])assert(g.passChallenge(r,id).ok);
+  p.commandSequence=1;paint();
+  assert(find('[data-inspect="keep"]'));
+  assert.equal(p.coins,1);
+  const publicRoom=g.publicState(r);
+  for(const id of ['b',null]){
+    const other=live.snapshot(publicRoom,g.privateState(r,id));
+    assert.equal(other.kind,'waiting');
+    const html=views.render(other,'table');
+    assert(!html.includes('data-inspect'));
+    assert(!html.includes('data-draw-order'));
+    assert(!html.includes('<b>Test</b>'));
+    if(!id)assert(!html.includes('class="face '));
+  }
+}
+{
+  // The real home entry and the private lobby both use the normal seat,
+  // handshake and startGame command. No other browser tabs are needed.
+  const server=serverHarness({SHIKI_ENABLED:'true'});
+  try{
+    const host=server.client('one');
+    const h=roomHarness('en',false,true);
+    Object.defineProperty(Object.getPrototypeOf(h.app),'isConnected',{get(){return h.document.body.contains(this);}});
+    h.context.forward=(event,data,cb)=>host.send(event,data,cb);
+    h.value('socket.emit=forward');
+    h.click('#playBots');
+    const paint=()=>h.handlers.state(host.events.filter(e=>e.event==='state').at(-1).payload);
+    paint();
+    assert.equal(h.sent.length,1);
+    assert.deepEqual(JSON.parse(JSON.stringify(h.sent[0])),['startGame',{bots:3}]);
+    assert(h.app.querySelector('#botStart'));
+    assert(host.send(...h.sent.shift()).ok);
+    paint();
+    assert.equal(h.app.querySelectorAll('.stage.table .seat').length,4);
+    h.click('.move[data-value="intrigue"]');
+    const target=h.app.querySelector('.select-seat').dataset.value;
+    h.click('.select-seat');h.click('[data-layout="hand"]');
+    assert(h.app.querySelector('.stage.hand'));
+    h.click('[data-do="play"]');
+    assert.deepEqual(JSON.parse(JSON.stringify(h.sent[0])),['action',{action:'intrigue',targetId:target}]);
+    assert(host.send(...h.sent.shift()).ok);
+    paint();
+    assert(h.app.querySelector('.prompt-waiting'));
+    assert(!h.app.querySelector('[data-challenge]'));
+  }finally{server.close();}
+}
+console.log('Live room, quick solo entry, private decisions, Table and Hand selection, disabled roles and Divine passed.');

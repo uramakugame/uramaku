@@ -14,6 +14,21 @@ function bindLanguageToggle(){document.getElementById('languageToggle')?.addEven
 let roomCode=null, me=null, state=null, notice='', noticeTimer=null;
 const roleTooltips=window.URAMAKU_TOOLTIPS.install({getState:()=>state,getLanguage:()=>referenceLanguage});
 const reactionSession=window.URAMAKU_PLAYER_REACTIONS.install({container:app,socket,getRoom:()=>state,getYou:()=>me,getLanguage:()=>referenceLanguage,clock:()=>Date.now()+serverClockOffset,report:message=>show(message)});
+function matchToolbar(layout){
+ const kicks=state.players.filter(kickEligible).map(p=>`<button type="button" data-kick-id="${esc(p.id)}">Kick ${esc(p.name)}</button>`).join('');
+ const solo=state.players.some(p=>p.bot);
+ return `<nav aria-label="Board layout">${['table','hand'].map(key=>`<button type="button" data-layout="${key}" aria-pressed="${layout===key}">${key==='table'?'Table':'Hand'}</button>`).join('')}</nav>
+   ${solo?'<span class="solo-label">Solo · 3 bots</span>':`<button type="button" id="matchCode" aria-label="Copy room code">${esc(state.code)}</button>`}
+   <div class="live-tools-end">${kicks}${rematchButtonMarkup()}<button type="button" id="matchRules">Rules</button>
+   ${window.URAMAKU_PLAYER_REACTIONS.controls({room:state,you:me,lang:referenceLanguage})}
+   <button type="button" id="matchExit">Leave</button></div>`;
+}
+function bindMatchToolbar(){
+ app.querySelector('#matchCode')?.addEventListener('click',event=>copyRoomCode(event.currentTarget));
+ app.querySelector('#matchRules').onclick=showRules;
+ app.querySelector('#matchExit').onclick=exitCurrentRoom;
+ bindKickControls();bindRematchButtons();reactionSession.sync();
+}
 let announcedWinnerRoom=null,rematchPending=false;
 let targetSelectionAction=null;
 let roomNameDraft=null;
@@ -65,6 +80,8 @@ function send(event,data={}){
  if(event==='summonChoice'&&data.choice==='replace'&&Number.isInteger(data.cardIndex)&&state?.pending?.kind==='summon'&&state.pending.stage==='preview'&&state.pending.claimantId===me?.id){pendingReplacementChoice={code:state.code,playerId:me.id,turnNumber:state.turnNumber,slot:data.cardIndex};}
  return window.URAMAKU_COMMAND_SESSION.send(event,data);
 }
+let quickBotRoom=null;
+const liveMatch=window.URAMAKU_LIVE?.create({app,send,toolbar:matchToolbar,bindToolbar:bindMatchToolbar,clock:()=>Date.now()+serverClockOffset});
 // Live room snapshots, reconnects and notices
 socket.on('state',d=>{
  if(!roomCode||d?.room?.code!==roomCode)return;
@@ -84,6 +101,19 @@ function presentRoomSnapshot(d,complete,current){
  const sameMatch=state?.code===d.room.code&&(state.matchNumber||1)===(d.room.matchNumber||1);
  const previous=sameMatch?state:null,previousYou=sameMatch?me:null,next=d.room,nextYou=d.you,choice=pendingReplacementChoice;
  window.URAMAKU_ROOM_BROWSER_SESSION?.close();window.URAMAKU_COMMAND_SESSION?.resume();
+ if(liveMatch&&referenceLanguage==='en'&&next.status!=='lobby'){
+   state=next;me=nextYou;roomCode=next.code;pendingReplacementChoice=null;kickPendingId=null;
+   roleTooltips.hide();clearTimeout(challengeCountdownTimer);
+   liveMatch.present({room:next,you:nextYou,previous,previousYou,current,complete:()=>{
+     if(!current())return;
+     reactionSession.sync();
+     if(next.status==='finished'&&announcedWinnerRoom!==next.code){
+       announcedWinnerRoom=next.code;showVictory(next.winner||'A player',next.winType==='economy',next.economyWinThreshold);
+     }
+     complete();
+   }});
+   return;
+ }
  if(previous&&previous.code===next.code)for(const entry of window.URAMAKU_FEEDBACK.newLogEntries(previous,next)){
   const announcement=announcementForLog(entry);if(announcement)showActionAnnouncement(announcement);
  }
@@ -97,6 +127,7 @@ function presentRoomSnapshot(d,complete,current){
   if(!current())return;
   if(next.pending?.kind!=='summon'||pendingReplacementChoice?.code!==next.code)pendingReplacementChoice=null;
   paint(next,nextYou);
+  if(next.status==='lobby'&&quickBotRoom===next.code){quickBotRoom=null;send('startGame',{bots:3});}
   if(next.status==='finished'&&announcedWinnerRoom!==next.code){announcedWinnerRoom=next.code;showVictory(next.winner||'A player',next.winType==='economy',next.economyWinThreshold);}
   if(next.status!=='finished'&&announcedWinnerRoom===next.code)announcedWinnerRoom=null;
   complete();
@@ -288,7 +319,7 @@ function openEntryDialog(mode){
   if(!creating&&(!room||room.length!==4)){error.textContent='Enter the four-character room code.';error.hidden=false;code.focus();return;}
   error.hidden=true;submitting=true;
   form.querySelectorAll('[data-entry-action]').forEach(b=>b.disabled=true);
-  const fail=message=>{submitting=false;form.querySelectorAll('[data-entry-action]').forEach(b=>b.disabled=false);error.textContent=window.URAMAKU_I18N?.translate(message,referenceLanguage)||message;error.hidden=false;};
+  const fail=message=>{backdrop.classList.remove('solo-starting');submitting=false;form.querySelectorAll('[data-entry-action]').forEach(b=>b.disabled=false);error.textContent=window.URAMAKU_I18N?.translate(message,referenceLanguage)||message;error.hidden=false;};
   socket.emit('prepareEntry',{kind:creating?'create':action==='spectator'?'spectator':'join',nickname,...(creating?{}:{code:room})},prepared=>{
    if(!backdrop.isConnected)return;
    if(prepared?.error)return fail(prepared.error);
@@ -300,14 +331,22 @@ function openEntryDialog(mode){
     socket.emit('confirmEntry',{code:prepared.code,token:prepared.resumeToken,intentId:prepared.intentId},res=>{
      if(settled)return;settled=true;clearTimeout(timer);submitting=false;
      if(res?.error){try{sessionStorage.removeItem(SEAT_STORAGE_KEY);}catch{}return fail(res.error);}
+     if(creating&&options.bots)quickBotRoom=res.code;
      roomCode=res.code;window.URAMAKU_COMMAND_SESSION?.resume();close();
     });
    };confirm();
   });
  };
+ if(creating&&options.bots){
+   backdrop.classList.add('solo-starting');
+   nick.value='You';
+   form.querySelector('#roomEntryTitle').textContent=t('playBots')+'…';
+   form.querySelector('[data-entry-action="create"]').textContent=t('playBots');
+   submit('create');
+ }
  form.addEventListener('submit',e=>{e.preventDefault();submit(creating?'create':'player');});
  form.querySelector('[data-entry-action="spectator"]')?.addEventListener('click',()=>submit('spectator'));
- nick.focus();
+ if(!options.bots)nick.focus();
 }
 function copyRoomCode(button){
  if(!state?.code||!navigator.clipboard?.writeText)return;
@@ -322,6 +361,10 @@ function copyRoomCode(button){
 }
 // Room and player-board rendering
 function render(){
+ if(liveMatch&&referenceLanguage==='en'&&state&&state.status!=='lobby'){
+   liveMatch.notice(notice);bindRematchButtons();return;
+ }
+ liveMatch?.clear();
  const currentSeason=state?.status==='playing'?state.season:null;
  if(currentSeason)document.body.setAttribute('data-season',currentSeason);
  else document.body.removeAttribute('data-season');
@@ -331,8 +374,9 @@ function render(){
  roleTooltips.hide();
  clearTimeout(challengeCountdownTimer);
  if(!state?.presentationPhase)syncMandatoryPurgeTargeting();else targetSelectionAction=null; if(!state){
- app.innerHTML=shell(`<div class="lobby-welcome"><div class="lobby-welcome-intro"><span class="lobby-eyebrow">HIDDEN ROLES · OPEN STRATEGY</span><h1>Choose your next move.</h1><p>${esc(t('publicWelcome'))}</p>${window.URAMAKU_PROJECT.disclosure({lang:referenceLanguage})}</div><div class="lobby-entry-actions"><div class="lobby-entry-buttons"><button id="create" class="primary">Create room</button><button id="join">Join room</button><button id="browseRooms">${esc(t('browseRooms'))}</button></div><div class="lobby-entry-language">${languageToggleMarkup()}</div></div><a class="lobby-tutorial-link" href="/tutorial.html"><strong>New to URAMAKU?</strong> Choose a practice scene <span aria-hidden="true">→</span></a>${window.URAMAKU_PROJECT.campaign({lang:referenceLanguage})}</div>`);
+ app.innerHTML=shell(`<div class="lobby-welcome"><div class="lobby-welcome-intro"><span class="lobby-eyebrow">HIDDEN ROLES · OPEN STRATEGY</span><h1>Choose your next move.</h1><p>${esc(t('publicWelcome'))}</p>${window.URAMAKU_PROJECT.disclosure({lang:referenceLanguage})}</div><div class="lobby-entry-actions"><div class="lobby-entry-buttons"><button id="create" class="primary">Create room</button><button id="join">Join room</button><button id="browseRooms">${esc(t('browseRooms'))}</button><button type="button" id="playBots">${esc(t('playBots'))}</button></div><div class="lobby-entry-language">${languageToggleMarkup()}</div></div><a class="lobby-tutorial-link" href="/tutorial.html"><strong>New to URAMAKU?</strong> Choose a practice scene <span aria-hidden="true">→</span></a>${window.URAMAKU_PROJECT.campaign({lang:referenceLanguage})}</div>`);
  $('#create').onclick=()=>openEntryDialog('create');
+ $('#playBots').onclick=()=>openEntryDialog('create',{bots:true});
  $('#join').onclick=()=>openEntryDialog('join');
  $('#browseRooms').onclick=event=>window.URAMAKU_ROOM_BROWSER_SESSION.open(event.currentTarget);
  localizeRoom();bindLanguageToggle();
@@ -401,6 +445,7 @@ function render(){
  }).join('');
  if(state.status==='lobby'){
   const owner=state.hostId===meId;
+  const solo=owner&&state.players.length===1&&state.visibility==='private'&&!state.spectators?.length&&(state.maxPlayers??6)>=4;
   const waiting=state.players.filter(p=>!p.ready).length;
   const readyCount=state.players.length-waiting;
   if(!owner||roomNameDraft?.code!==state.code||!roomNameDraft.dirty||roomNameDraft.value.trim()===state.name)roomNameDraft={code:state.code,value:state.name||'',dirty:false};
@@ -438,7 +483,7 @@ function render(){
           <button id="guidedTutorialButton" type="button" class="small">${esc(t('practiceScenes'))}</button>
         </div>
       </section>
-      <section class="panel lobby-roster-panel"><div class="lobby-roster-head"><div><div class="section-title">Players</div><h2>${state.players.length} / ${state.maxPlayers??6} joined</h2></div><div class="lobby-roster-tools"><span class="lobby-ready-count">${readyCount} ready</span></div></div><div class="lobby-roster">${lobbyRoster}</div>${state.spectators?.length?`<p class="lobby-spectators">Spectators: ${state.spectators.map(p=>esc(p.name)).join(', ')}</p>`:''}<div class="lobby-ready-footer">${me?`<button id="ready" type="button" class="${state.players.find(p=>p.id===meId)?.ready?'':'primary'}">${state.players.find(p=>p.id===meId)?.ready?'✓ Ready · click to change':'Mark ready'}</button>`:'<span>Watching as spectator</span>'}${owner?`<button id="start" type="button" class="primary" ${state.players.length<2||waiting?'disabled':''}>Start match</button>`:''}</div><p class="lobby-detail">${state.players.length<2?'Invite at least one more player to begin.':waiting?`${waiting} player${waiting!==1?'s':''} still preparing.`:'Everyone is ready. The host can start the match.'}</p></section>
+      <section class="panel lobby-roster-panel"><div class="lobby-roster-head"><div><div class="section-title">Players</div><h2>${state.players.length} / ${state.maxPlayers??6} joined</h2></div><div class="lobby-roster-tools"><span class="lobby-ready-count">${readyCount} ready</span></div></div><div class="lobby-roster">${lobbyRoster}</div>${state.spectators?.length?`<p class="lobby-spectators">Spectators: ${state.spectators.map(p=>esc(p.name)).join(', ')}</p>`:''}<div class="lobby-ready-footer">${me?`<button id="ready" type="button" class="${state.players.find(p=>p.id===meId)?.ready?'':'primary'}">${state.players.find(p=>p.id===meId)?.ready?'✓ Ready · click to change':'Mark ready'}</button>`:'<span>Watching as spectator</span>'}${solo?`<button id="botStart" type="button" class="primary">${esc(t('playBots'))}</button>`:''}${owner?`<button id="start" type="button" class="primary" ${solo?'hidden':''} ${state.players.length<2||waiting?'disabled':''}>Start match</button>`:''}</div><p class="lobby-detail">${solo?esc(t('soloHelp')):state.players.length<2?'Invite at least one more player to begin.':waiting?`${waiting} player${waiting!==1?'s':''} still preparing.`:'Everyone is ready. The host can start the match.'}</p></section>
     </div>
   </div>`);
   localizeRoom();bindLanguageToggle();
@@ -459,6 +504,7 @@ function render(){
   document.getElementById('treasuryMode')?.addEventListener('change',e=>send('setTreasuryMode',{enabled:e.target.checked}));
   document.getElementById('treasuryCoinsPerPlayer')?.addEventListener('change',e=>send('setTreasuryMode',{coinsPerPlayer:Number(e.target.value)}));
   document.getElementById('ready')?.addEventListener('click',()=>send('ready',{ready:!state.players.find(p=>p.id===meId)?.ready}));
+  document.getElementById('botStart')?.addEventListener('click',()=>send('startGame',{bots:3}));
   document.getElementById('start')?.addEventListener('click',()=>send('startGame'));
   document.getElementById('lobbyRulesButton')?.addEventListener('click',showRules);
   document.getElementById('guidedTutorialButton')?.addEventListener('click',()=>{window.location.href='/tutorial.html';});

@@ -25,6 +25,8 @@ const io=new Server(server,{maxHttpBufferSize:16384,allowRequest:(request,callba
 const rooms=new Map();
 const socketsByPlayer=new Map();
 const challengeTimers=new Map();
+const bots=require('./bots');
+const botTimers=new Map();
 const store=new RoomStore(runtime.filename,{onTransaction:(ms,ok)=>{metricRuntime.recordTransaction(ms,ok);telemetry?.recordTransaction(ms,ok);}});
 const transitions=new RoomTransitions(store,rooms);
 let shuttingDown=false;
@@ -38,7 +40,7 @@ function applyLobbyFeatures(room){
   return {ok:true};
 }
 for(const room of store.loadAll()){
-  for(const p of [...room.players,...(room.spectators||[])])p.connected=false;
+  for(const p of [...room.players,...(room.spectators||[])])p.connected=!!p.bot;
   rooms.set(room.code,room);
   if(room.status==='lobby'&&room.shiki&&!runtime.shikiEnabled){
     const reset=transitions.run(room.code,null,'disableShiki',{},applyLobbyFeatures);
@@ -92,11 +94,37 @@ function notifyDirectory(){
   directoryTimer=setTimeout(()=>{directoryTimer=null;for(const socket of browserSubscribers)socket.emit('publicRoomsChanged');},150);
   directoryTimer.unref();
 }
+function cancelBot(code){
+  const entry=botTimers.get(code);
+  if(entry){clearTimeout(entry.timer);botTimers.delete(code);}
+}
+// A scheduled move belongs to this exact committed room revision. A human
+// decision, disconnect, rematch or expired claim invalidates the old timer.
+function syncBots(room,retries=0){
+  const {code,revision}=room,id=bots.actor(room);
+  if(shuttingDown||!id)return cancelBot(code);
+  if(botTimers.get(code)?.revision===revision)return;
+  cancelBot(code);
+  const delay=room.pending||room.challengeLosses?.length?550:1750;
+  const timer=setTimeout(()=>{
+    if(botTimers.get(code)?.timer!==timer)return;
+    botTimers.delete(code);
+    if(shuttingDown||rooms.get(code)!==room||room.revision!==revision)return;
+    try{
+      if(expireRoom(code))return;
+      const result=transitions.run(code,null,'bot',{},next=>bots.step(next,id));
+      if(result.ok)return emitRoom(code);
+    }catch{console.error('Bot decision could not be saved.');}
+    if(retries<2)syncBots(room,retries+1);
+  },delay);
+  timer.unref();botTimers.set(code,{timer,revision});
+}
 function emitRoom(code){
   try{if(cleanupRoom(code))return;}catch{console.error('Room cleanup could not be saved.');}
   notifyDirectory();
   const room=rooms.get(code);if(!room)return;
   syncChallengeTimer(room);
+  syncBots(room);
   const publicRoom=game.publicState(room),serverNow=Date.now();
   publicRoom.shikiAvailable=runtime.shikiEnabled||!!room.shiki;
   for(const p of [...room.players,...(room.spectators||[])]){
@@ -108,7 +136,7 @@ function cleanupRoom(code,now=Date.now()){
   const room=rooms.get(code);if(!room||!shouldRemove(room,now,config.lobbyTtl))return false;
   // Removal, credential revocation and receipt/entry cleanup commit together.
   transitions.run(code,null,'deleteEmptyRoom',{},()=>({ok:true}),{remove:true});
-  const timer=challengeTimers.get(code);if(timer)clearTimeout(timer.timer);challengeTimers.delete(code);
+  const timer=challengeTimers.get(code);if(timer)clearTimeout(timer.timer);challengeTimers.delete(code);cancelBot(code);
   notifyDirectory();return true;
 }
 function sweepRooms(){
@@ -138,6 +166,7 @@ function nextCode(){
 function seat(id,name,ready=false){return {id,name:name.trim(),coins:0,influences:[],alive:true,ready,connected:true,commandSequence:0};}
 function validateJoin(room,name,spectator=false){
   if(!room)return {ok:false,error:'Room not found.'};
+  if(room.players.some(p=>p.bot))return {ok:false,error:'This is a solo game.'};
   if(!spectator&&room.status!=='lobby')return {ok:false,error:'This game has already started. Join as a spectator instead.'};
   if(spectator&&(room.spectators||[]).length>=config.maxSpectators)return {ok:false,error:'This room has reached its spectator limit.'};
   if(!spectator&&room.players.length>=Math.min(game.MAX_PLAYERS,room.maxPlayers??game.MAX_PLAYERS))return {ok:false,error:'This room is full.'};
@@ -250,7 +279,7 @@ io.on('connection',socket=>{
     const code=socket.data.room,id=socket.data.playerId,room=rooms.get(code);
     if(!room||!member(room,id))return cb({error:'You are not in a room.'});
     expireRoom(code);
-    const closing=room.status==='lobby'&&room.players.length===1&&room.players[0].id===id;
+    const closing=room.hostId===id&&((room.status==='lobby'&&room.players.length===1)||room.players.some(p=>p.bot));
     const result=transitions.run(code,id,'leaveRoom',data,next=>{
       const p=next.players.find(p=>p.id===id);
       if(next.status==='playing'&&p?.alive){const r=game.forfeitPlayer(next,id);if(!r.ok)return r;}
@@ -267,7 +296,7 @@ io.on('connection',socket=>{
     if(!reply(socket,cb,result))return;
     socketsByPlayer.delete(id);socket.data.playerId=null;socket.data.room=null;
     if(closing){
-      const timer=challengeTimers.get(code);if(timer)clearTimeout(timer.timer);challengeTimers.delete(code);
+      const timer=challengeTimers.get(code);if(timer)clearTimeout(timer.timer);challengeTimers.delete(code);cancelBot(code);
       for(const p of room.spectators||[]){const peer=socketsByPlayer.get(p.id);if(peer){peer.data.playerId=null;peer.data.room=null;peer.emit('kicked',{message:'The host closed the room.'});}socketsByPlayer.delete(p.id);}
     }else emitRoom(code);
     notifyDirectory();
@@ -319,12 +348,13 @@ io.on('connection',socket=>{
   on('startGame',(data,cb)=>run(socket,'startGame',data,(room,id)=>{
     if(room.hostId!==id)return {ok:false,error:'Only the host can start the game.'};
     if(room.status!=='lobby')return {ok:false,error:'This match has already started.'};
+    if(data.bots===3){const added=bots.add(room,id);if(!added.ok)return added;}
     if(room.players.length<2)return {ok:false,error:'At least 2 players are required.'};
     if(room.players.length>Math.min(game.MAX_PLAYERS,room.maxPlayers??game.MAX_PLAYERS))return {ok:false,error:'Room capacity exceeded.'};
     if(room.players.some(p=>p.connected===false))return {ok:false,error:'Everyone must be connected to start.'};
     if(room.players.some(p=>!p.ready))return {ok:false,error:'Everyone must be ready.'};
     if(room.shiki&&!runtime.shikiEnabled)return {ok:false,error:'This setting is unavailable.'};
-    game.startGame(room);return {ok:true};
+    game.startGame(room,{shuffleSeats:data.bots!==3});return {ok:true};
   },cb));
   const actions={
     closeLook:(r,id,d)=>game.closeLook(r,id,d.lookId),
@@ -362,6 +392,7 @@ server.listen(runtime.port,runtime.host,()=>console.log(`Uramaku running on http
 function shutdown(){
   if(shuttingDown)return;shuttingDown=true;
   if(directoryTimer)clearTimeout(directoryTimer);if(cleanupTimer)clearTimeout(cleanupTimer);browserSubscribers.clear();
+  for(const code of botTimers.keys())cancelBot(code);
   for(const {timer} of challengeTimers.values())clearTimeout(timer);challengeTimers.clear();
   telemetry?.stop();
   io.close(()=>{store.close();if(server.listening)server.close();});

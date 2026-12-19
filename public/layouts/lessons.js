@@ -47,6 +47,8 @@
       shiki:deal('The expanded hand','Deal three influences each. Shiki adds Shrine Maiden and Abbot. Seasons is off for this scene.',shiki),
       curse:play('curse','Claim Abbot and target a player with at least 5 coins. They can pay the treasury or lose an influence.',
         'The target paid 2 coins to the treasury. You received none of that payment.',shiki),
+      divineBasic:play('divinate','Select Divine or your Shrine Maiden. Inspect the top influence, then return it face down.',
+        'You gained 1 coin and returned the same influence to the top of the deck.',shiki,'Divine'),
       ward:respond('curse','Counter Curse','divinate','Use Purify to block Curse or try Renounce to replace an influence as well.',shiki)
     }],
     ['Seasons',{
@@ -82,29 +84,27 @@
       </div><div class="lesson-grid">${cards}</div>`;
   }
   function hint(item,v,layout){
-    if(v.lessonResult)return v.lessonResult.passed?'Replay to try another choice, or move on.':item.goal;
+    if(v.lessonResult||v.kind==='handoff')return '';
     if(v.kind==='turn'){
       if(item.id==='riot'&&v.drawer)return 'Choose Back to hand to find Loot and Overthrow.';
+      if(item.id==='riot'&&v.action&&!['loot','overthrow'].includes(v.action))return 'Cancel and choose Loot or Overthrow to complete this scene.';
       if(v.action&&item.action&&v.action!==item.action)return 'You can explore this move. To finish this scene, cancel and choose '+i18n.action(item.action,'en')+'.';
       if(v.action&&v.needsTarget&&!v.target)return v.action==='curse'?'Choose an opponent with 5 or more coins.':'Select a highlighted opponent. You can change your target before confirming.';
-      if(v.action)return 'Check the effect and confirm your choice. You can still cancel.';
+      if(v.action)return 'Confirm your selection to use '+i18n.action(v.action,'en')+'.';
       if(v.drawer&&item.action)return 'Choose '+i18n.action(item.action,'en')+' from the cast. You can claim a role even if it isn’t in your hand.';
       const extra=layout==='hand'&&item.action&&!['earn','purge'].includes(item.action)&&
-        !v.you.influences.some(id=>v.room.roles[id].actionId===item.action);
+        !v.you.influences.some(id=>root.URAMAKU_ROLES[id].actionId===item.action);
       return item.goal+(extra?' Open “Claim any role” to find it.':'');
     }
     if(v.kind==='counterOffer'&&item.id==='defense')return 'False Trail blocks for free. Retaliate costs 5 coins and makes the attacker lose an influence.';
-    if(item.id==='springIntrigue'&&v.kind==='gossip')return 'Select two different influences from your hand to show Mei privately.';
-    if(item.id==='springIntrigue'&&v.kind==='information')return v.chooseCard?'Pick the influences to keep hidden. Mei will only see the rest.':'You can hide up to two influences. One must be shown even if you can afford all three.';
-    if(v.kind==='information'&&v.chooseCard)return 'Select the influence you want to keep hidden. Only Mei will see what you reveal.';
+    if(item.id==='springIntrigue'&&v.kind==='information'&&!v.chooseCard)return 'Choose “Pay 2 to hide 2”. Mei must see at least 1 influence in Spring.';
+    if(v.kind==='gossip'||(v.kind==='information'&&v.chooseCard)||v.kind==='winterSummon')return '';
     const hints={
       look:'Only you can see this view. Return the influences when you’re ready.',
       deckChoice:'Choose a pile for this draw. The two counts track how many influences are left in each deck.',
       summon:'Select an influence in your hand to replace it or discard the draw to keep both influences.',
-      winterSummon:'Pick two discards from your hand and the two new influences. Your first selection is marked.',
-      inspect:'The 1st draw was on top. Choose which influence will be drawn next.',
+      inspect:v.you.privateDraw?.length===1?'Only you can see this influence. Select Return influence to put it back on top.':'The 1st draw was on top. Choose which influence will be drawn next.',
       renounce:'Choose an influence to discard publicly. Draw a replacement and keep all three influences.',
-      gossip:'Select one influence to show Mei. She will show you one influence in return.',
       payment:'Pay the treasury or choose one of your hidden influences to lose.',
       lose:'Select an influence in your hand. A lost influence stays face up and cannot be drawn again.'
     };
@@ -125,7 +125,7 @@
       [false,'That role still works during Chaos. Try Loot or Overthrow to see how the general actions change.'];
     if(item.id==='springIntrigue'){
       if(counter==='courtesan')return [true,'Gossip showed two influences each in Spring. You each kept your third influence private.'];
-      if(layout==='table'&&record.concealment!=='keepTwo'){
+      if(record.concealment!=='keepTwo'){
         return [false,'To finish the scene, choose Gossip or allow Intrigue and pay to hide 2 influences.'];
       }
       if(counter==='lord')return [true,'Authority stopped Intrigue before its Spring rule could apply. Replay and allow Intrigue to try hiding influences.'];

@@ -30,7 +30,7 @@ for(const lang of ['en','jp']){
  for(const action of ['earn','intrigue','hireBlade','assassinate','summon','extort','purge'])assert(actionTag(guided,action).includes('disabled'));
  assert(!actionTag(guided,'tax').includes('disabled'));
  const riot=panels.actions({room:{...snapshot,riot:true},you,lang});
- assert(actionTag(riot,'loot'));assert(actionTag(riot,'overthrow'));assert(!actionTag(riot,'earn'));assert(!actionTag(riot,'purge'));assert(!actionTag(riot,'tax').includes('disabled'));
+ assert(actionTag(riot,'loot'));assert(actionTag(riot,'overthrow'));assert(!actionTag(riot,'earn'));assert(!actionTag(riot,'purge'));assert(actionTag(riot,'tax').includes('disabled'));
  assert(panels.actions({room:{...snapshot,riot:true,pending:{kind:'summon',stage:'preview'}},you,lang}).match(/data-action="loot"[^>]+disabled/));
  assert(panels.roleHint(snapshot,'kingpin',lang).includes(i18n.roleEffect('kingpin','action',lang)));
  assert(!panels.challenge({room:{...snapshot,pending:{kind:'claim',role:'lord',action:'tax',claimantId:'mei'}},you,lang}).includes('challenge-risk'));

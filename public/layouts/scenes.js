@@ -4,7 +4,7 @@
   'use strict';
   const node=typeof module==='object'&&module.exports;
   const game=node?require('../../shared/game'):root.URAMAKU_GAME;
-  const feedback=node?require('../js/components/game-feedback'):root.URAMAKU_FEEDBACK;
+  const board=node?require('./board'):root.URAMAKU_BOARD;
   const seasons=['spring','summer','fall','winter'];
   const scenes={
     turn:'Your turn',deal:'Opening draw',target:'Choose a target',challenge:'Challenge a claim',counter:'Counter an attack',
@@ -156,26 +156,12 @@
       const loss=game.lossDecision(pub,'you');
       const kind=pub.status==='lobby'?'ready':you.investigated?'look':loss?'lose':pub.pending?.kind||
         (state.ended||pub.status==='finished'?'done':'turn');
-      const chooseCard=['lose','gossip','summon','winterSummon','renounce'].includes(kind)||
-        (kind==='information'&&you.informationChoice.stage==='selectHidden');
-      const needsTarget=game.requiresTarget(state.action);
-      const eligible=pub.players.filter(p=>needsTarget&&p.alive&&p.id!==you.id&&
-        (state.action!=='curse'||p.coins>=5)&&(!['extort','loot'].includes(state.action)||p.coins>0)&&
-        (state.action!=='intrigue'||you.intrigueEligibleTargets.includes(p.id))).map(p=>p.id);
-      return {...state,room:pub,you,kind,chooseCard,needsTarget,eligible};
+      return {...state,room:pub,you,kind,chooseCard:board.choosing(kind,you),...board.selection(pub,you,state.action)};
     }
     const clear=()=>Object.assign(state,{action:null,target:null,drawer:false});
     function dispatch(cmd,value){
       const view=snapshot(),action=state.action;
-      if(cmd==='back'){clear();return;}
-      if(cmd==='drawer'&&view.kind==='turn'){state.drawer=!state.drawer;return;}
-      if(cmd==='action'&&view.kind==='turn'){
-        const general=view.room.riot?['loot','overthrow']:['earn','purge'];
-        if(![...general,...room.cast.map(id=>game.ROLES[id].actionId)].includes(value)||
-            feedback.unavailableReason(view.room,view.you,value,'en'))return;
-        Object.assign(state,{action:value,target:null,drawer:false});return;
-      }
-      if(cmd==='target'&&view.eligible.includes(value)){state.target=value;return;}
+      if(board.select(view,state,cmd,value))return;
       if(cmd==='deal'&&view.kind==='ready'){
         deal();advanceOthers(room);return;
       }
@@ -186,7 +172,7 @@
         return previous;
       }
       let result;
-      if(cmd==='play'&&action&&(!view.needsTarget||view.eligible.includes(state.target)))result=game.performAction(room,'you',action,state.target);
+      if(cmd==='play'&&view.kind==='turn'&&action&&!view.reason&&(!view.needsTarget||view.eligible.includes(state.target)))result=game.performAction(room,'you',action,state.target);
       else if(cmd==='challenge')result=game.challenge(room,'you');
       else if(cmd==='pass')result=game.passChallenge(room,'you');
       else if(cmd==='counter')result=game.chooseCounter(room,'you',value);
@@ -198,7 +184,7 @@
       else if(cmd==='payment')result=game.choosePayment(room,'you',value==='yes');
       else if(cmd==='card'&&view.chooseCard){
         const slot=Number(value);
-        if(view.you.selectedSlots.includes(slot))return;
+        if(!board.canPick(view,slot))return;
         if(view.kind==='lose')result=game.loseInfluence(room,'you',slot);
         if(view.kind==='summon')result=game.chooseSummon(room,'you','replace',slot);
         if(['gossip','winterSummon','renounce'].includes(view.kind))result=game.chooseCard(room,'you',slot);

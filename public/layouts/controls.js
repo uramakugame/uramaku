@@ -26,7 +26,7 @@
     preview.removeAttribute('data-chaos');
     const menu=el('lessonLibrary');
     preview.innerHTML='';
-    preview.hidden=el('practiceNav').hidden=el('lessonCoach').hidden=true;
+    preview.hidden=el('practiceNav').hidden=true;
     menu.innerHTML=lessons.menu(course);
     menu.hidden=false;
     for(const button of menu.querySelectorAll('[data-lesson]'))button.onclick=()=>reset(button.dataset.lesson);
@@ -66,10 +66,7 @@
     preview.setAttribute('data-chaos',String(!!data.room.riot));
     const selected=keys.filter(key=>modes[key]);
     if(lessons){
-      const header=el('lessonCoach');
-      header.hidden=view==='table';
-      if(view==='table')data={...data,lessonLabel:lesson.label,lessonId:lesson.id};
-      else header.textContent=lessons.hint(lesson,data,view);
+      data={...data,lessonLabel:lesson.label,lessonId:lesson.id,hint:lessons.hint(lesson,data,view)};
     }else{
       season.hidden=!modes.seasons;
       if(current)season.value=current;
@@ -95,21 +92,8 @@
         frame.onclick=()=>run('open',frame.parentElement.querySelector('.open').dataset.value);
       }
       scaleFrames();
-    }else{
-      for(const name of ['pass','challenge','decline','counter','deck','inspect','payment','choose-card']){
-        const attr='data-'+name;
-        for(const button of preview.querySelectorAll('['+attr+']')){
-          button.onclick=()=>run(name==='choose-card'?'card':name,button.getAttribute(attr));
-          if(name==='choose-card')button.onkeydown=e=>{
-            if(e.key==='Enter'||e.key===' '){e.preventDefault();button.click();}
-          };
-        }
-      }
     }
-    for(const button of preview.querySelectorAll('[data-do]')){
-      if(comparing&&button.dataset.do!=='open')continue;
-      button.onclick=()=>run(button.dataset.do,button.dataset.value);
-    }
+    window.URAMAKU_BOARD.bind(preview,run,comparing);
     const query=new URLSearchParams(lessons?{layout:view,lesson:toLink(lesson.id)}:{layout:view,scene:toLink(scene.value),seats:count.value});
     if(selected.length)query.set('modes',selected.join(','));
     if(!lessons&&current)query.set('season',current);
@@ -128,7 +112,7 @@
       if(!lesson)return library();
       scene.value=lesson.id;
       el('lessonLibrary').hidden=true;
-      preview.hidden=el('practiceNav').hidden=el('lessonCoach').hidden=false;
+      preview.hidden=el('practiceNav').hidden=false;
       model=lessons.create(lesson,lesson===course.at(-1));
       window.scrollTo?.(0,0);
     }else{
@@ -139,7 +123,7 @@
       count.value=String(model.snapshot().count);
     }
     paint();
-    if(lessons&&animate)(view==='table'?preview.querySelector('.prompt'):el('lessonCoach')).focus({preventScroll:true});
+    if(lessons&&animate)preview.querySelector('.prompt').focus({preventScroll:true});
     if(animate&&view!=='compare')motion.show(preview,before,model.snapshot(),'reset');
   }
   function run(cmd,value){
@@ -147,7 +131,7 @@
     if(view==='compare'||motion.busy())return;
     if(cmd==='next'||cmd==='reset'){
       if(lessons&&cmd==='next'){
-        if(view==='table'&&!model.snapshot().lessonResult?.passed)return;
+        if(!model.snapshot().lessonResult?.passed)return;
         const next=course[course.indexOf(lesson)+1];
         return next?reset(next.id):library();
       }

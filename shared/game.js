@@ -228,7 +228,7 @@ function publicState(room) {
   return { code:room.code,shiki:!!room.shiki,seasons:!!room.seasons,season:season(room),rules:rules(room),cast:cast(room).slice(),handSize:handSize(room),
     ...(room.revealFactions?{factionPiles:{draw:counts(room.deck),discard:counts(room.discard)}}:{}),name:room.name||`${player(room,room.hostId)?.name||room.code}'s room`,visibility:room.visibility==='public'?'public':'private',revision:room.revision||0,matchNumber:room.matchNumber||1,status:room.status,maxPlayers:room.maxPlayers??MAX_PLAYERS,revealFactions:room.revealFactions===true,treasuryMode:isTreasury(room),treasuryCoins:room.treasuryCoins,totalCoins:room.totalCoins,economyWinThreshold:room.economyWinThreshold,riot:isRiot(room),purgeCost:purgeCost(room),mandatoryPurge:room.mandatoryPurge===true,turnNumber:room.turnNumber||0,roundNumber:room.roundNumber||1,winType:room.winType||null,hostId:room.hostId,turnPlayerId:current(room)?.id||null,nextTurnPlayerId:nextTurn(room)?.id||null,
     challengeTimerEnabled:room.challengeTimerEnabled!==false,challengeDurationSeconds:room.challengeDurationSeconds??15,treasuryCoinsPerPlayer:room.treasuryCoinsPerPlayer??5,
-    players:room.players.map(p=>({id:p.id,name:p.name,coins:p.coins,alive:p.alive,ready:p.ready,connected:p.connected!==false,influenceCount:p.influences.length,...(room.status!=='lobby'&&room.revealFactions===true?{influenceFactions:p.influences.map(r=>faction(r))}: {})})),
+    players:room.players.map(p=>({id:p.id,name:p.name,...(p.bot?{bot:true}:{}),coins:p.coins,alive:p.alive,ready:p.ready,connected:p.connected!==false,influenceCount:p.influences.length,...(room.status!=='lobby'&&room.revealFactions===true?{influenceFactions:p.influences.map(r=>faction(r))}: {})})),
     spectators:(room.spectators||[]).map(p=>({id:p.id,name:p.name,connected:p.connected!==false})),
     challengeLosses:(room.challengeLosses||[]).map(q=>({kind:'lose',loserId:q.loserId,reason:q.reason,lossCount:q.lossCount||1,decisionId:q.decisionId})),
     pending:room.pending?{...pending,...(pending.kind==='informationShare'?{roles:undefined,indices:undefined}:{}),...(pending.kind==='information'?{unknownIndices:undefined}:{}),claimantName:player(room,pending.claimantId)?.name,targetName:player(room,pending.targetId)?.name}:null,
@@ -331,6 +331,7 @@ function performAction(room,id,action,targetId) {
   if(needsTarget&&(!target?.alive||target.id===id))return{ok:false,error:'Choose an opponent who has not been eliminated.'};
   if(action==='loot')return performLoot(room,p,target);
   if(room.mandatoryPurge&&action!=='purge')return{ok:false,error:'You have 10 or more coins and must use Purge this turn.'};
+  if(action==='tax'&&isRiot(room))return{ok:false,error:'Tax is unavailable while the treasury is empty.'};
   if(action==='extort' && target.coins<1)return{ok:false,error:'Extort requires a target with at least 1 coin.'};
   if(action==='curse'&&target.coins<5)return{ok:false,error:'Curse requires a target with at least 5 coins.'};
   if (action==='earn') {

@@ -27,7 +27,7 @@ const shapes={
   setRevealFactions:{enabled:boolean}, setTreasuryMode:{enabled:optional(boolean),coinsPerPlayer:optional(value=>[5,6,7].includes(value))},
   setChallengeTimer:{enabled:optional(boolean),seconds:optional(value=>Number.isInteger(value)&&value>=10&&value<=60)},
   setMaxPlayers:{maxPlayers:value=>Number.isInteger(value)&&value>=2&&value<=6},
-  ready:{ready:boolean}, startGame:{}, rematch:{},
+  ready:{ready:boolean}, startGame:{bots:optional(v=>v===3)}, rematch:{},
   action:{action:word,targetId:optional(id)},
   passChallenge:{}, challenge:{}, loseInfluence:{cardIndex:slot}, declineCounter:{},
   counter:{counter:word},

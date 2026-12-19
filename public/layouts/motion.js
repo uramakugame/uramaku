@@ -42,7 +42,7 @@
   function capture(preview){
     return preview.querySelector('.drawn .room-role-card,.private-draw .room-role-card')?.getBoundingClientRect();
   }
-  function show(preview,old,v,cmd,value,source){
+  function show(preview,old,v,cmd,value,source,onDealt){
     const stage=preview.querySelector('.stage');
     if(!stage)return;
     const enabled=!!stage.animate&&!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -100,6 +100,7 @@
         preview.removeAttribute('aria-busy');
         sound(v.kind==='turn'?'turn':'response');
         preview.querySelector('.prompt')?.focus({preventScroll:true});
+        onDealt?.();
       });
       return;
     }
@@ -114,7 +115,7 @@
     if(cmd==='play'){
       sound(actionSounds[old.action]||'confirm');
       const target=old.target&&seat(old.target);
-      const actor=seat('you');
+      const actor=seat(old.actorId||old.you.id);
       if(enabled&&target){
         const a=actor.getBoundingClientRect(),b=target.getBoundingClientRect();
         const dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2;
@@ -207,7 +208,7 @@
       animate(badge,[{opacity:0,transform:'translateY(5px)'},{opacity:1,offset:.18},{opacity:1,offset:.72},{opacity:0,transform:'translateY(-18px)'}],1050);
       later(1040,()=>badge.remove());
     }
-    if(room.status==='finished')sound(room.winner==='You'?'victory':'defeat');
+    if(room.status==='finished')sound(room.players.find(p=>p.id===v.you.id)?.name===room.winner?'victory':'defeat');
   }
   root.URAMAKU_STUDY_MOTION={show,clear,capture,handoff,pause,busy:()=>locked};
 })(window);

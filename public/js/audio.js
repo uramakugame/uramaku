@@ -74,7 +74,7 @@
   else if(kind==='error')note(220,.15,{type:'triangle',volume:.019,endFrequency:170});
  }
  document.addEventListener('click',e=>{
-  const button=e.target.closest('button');
+  const button=(e.composedPath?.()[0]||e.target).closest?.('button');
   if(!button||button.disabled||button.closest('.sound-controls'))return;
   // Claim/counter/loss sounds follow confirmed state, not a rejected click.
   play('click');

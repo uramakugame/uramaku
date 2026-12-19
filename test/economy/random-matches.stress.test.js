@@ -72,6 +72,7 @@ function step(r){
   if(p.coins>=costs[purge])actions.push([purge,choose(others).id]);
   for(const role of r.cast){
     const action=g.ROLES[role].actionId;
+    if(riot&&action==='tax')continue;
     if(p.coins<(costs[action]||0))continue;
     const options=action==='curse'?rich:action==='extort'?wealth:others;
     if(options.length)actions.push([action,choose(options).id]);

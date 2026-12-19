@@ -1,0 +1,205 @@
+/* Adapt the same decision board used in practice to the server's public and
+   private snapshots. Selection stays local until a player confirms a move. */
+(function(root){
+  'use strict';
+  const node=typeof module==='object'&&module.exports;
+  const game=node?require('../../shared/game'):root.URAMAKU_GAME;
+  const feedback=node?require('../js/components/game-feedback'):root.URAMAKU_FEEDBACK;
+  const i18n=node?require('../../shared/i18n'):root.URAMAKU_I18N;
+  const board=node?require('./board'):root.URAMAKU_BOARD;
+  const views=node?require('./views'):root.URAMAKU_VIEWS;
+
+  function waiting(room,you){
+    const q=room.pending,loss=room.challengeLosses?.[0];
+    const name=id=>room.players.find(p=>p.id===id)?.name||'A player';
+    const player=name(room.turnPlayerId);
+    if(room.status==='finished')return {headline:room.winner+' wins',message:room.winType==='economy'?'Wealth victory':'Last player standing'};
+    if(loss||q?.kind==='lose')return {headline:q?.reason||'Influence lost',message:name((loss||q).loserId)+' is choosing an influence to lose.'};
+    if(!q)return {headline:player+' is choosing an action',message:!you.id?'You’re watching this match.':!you.alive?'You’re out. You can keep watching the match.':''};
+    if(['claim','counterClaim'].includes(q.kind)){
+      const copy=feedback.challengeCopy(room,you);
+      return {headline:copy.title,message:copy.summary+' Waiting for challenges.'};
+    }
+    const headline=q.purpose==='draft'?'Opening draw':q.action?i18n.action(q.action,'en'):'Choose an influence';
+    const deciding=['counterOffer','payment','information'].includes(q.kind)?q.targetId:q.claimantId;
+    const verb={counterOffer:'is considering a counter',information:'is deciding what to reveal',payment:'is deciding whether to pay',
+      deckChoice:'is choosing a deck',inspect:'is inspecting the deck',summon:'is inspecting a draw',renounce:'is choosing an influence to discard'};
+    return {headline,message:q.kind==='gossip'?'Waiting for the players to show their influences.':name(deciding)+' '+(verb[q.kind]||'is choosing influences')+'.'};
+  }
+
+  function snapshot(room,me,selection={}){
+    const you=me||{id:null,alive:false,coins:0,influences:[],selectedSlots:[],intrigueEligibleTargets:[]};
+    let kind='waiting';
+    if(room.status==='finished')kind='finished';
+    else if(you.alive){
+      if(game.lossDecision(room,you.id))kind='lose';
+      else if(!room.challengeLosses?.length&&feedback.decisionKey(room,you))kind=room.pending.kind;
+      else if(you.investigated)kind='look';
+      else if(!room.pending&&!room.challengeLosses?.length&&room.turnPlayerId===you.id)kind='turn';
+    }
+    const action=kind==='turn'?(selection.action||null):null;
+    const choice=board.selection(room,you,action);
+    return {room,you,kind,live:true,count:room.players.length,chooseCard:board.choosing(kind,you),action,
+      drawer:kind==='turn'&&!!selection.drawer,target:choice.eligible.includes(selection.target)?selection.target:null,
+      ...choice,...(['waiting','finished'].includes(kind)?waiting(room,you):{})};
+  }
+
+  function command(v,cmd,value){
+    const {kind,you,target,action}=v;
+    if(cmd==='play'&&kind==='turn'&&action&&!v.reason&&(!v.needsTarget||v.eligible.includes(target)))
+      return ['action',{action,...(v.needsTarget?{targetId:target}:{})}];
+    if(['claim','counterClaim'].includes(kind)&&['pass','challenge'].includes(cmd))return [cmd==='pass'?'passChallenge':'challenge',{}];
+    if(cmd==='counter'&&['counterOffer','information'].includes(kind))return ['counter',{counter:value}];
+    if(cmd==='decline'&&kind==='counterOffer')return ['declineCounter',{}];
+    if(cmd==='discard'&&kind==='summon')return ['summonChoice',{choice:'discard'}];
+    if(cmd==='close'&&kind==='look')return ['closeLook',{lookId:you.lookId}];
+    if(cmd==='deck'&&kind==='deckChoice')return ['chooseDeck',{faction:value}];
+    if(cmd==='inspect'&&kind==='inspect')return ['returnInspection',{reverse:value==='reverse'}];
+    if(cmd==='payment'&&kind==='payment')return ['choosePayment',{pay:value==='yes'}];
+    if(cmd==='card'&&board.canPick(v,Number(value))){
+      const cardIndex=Number(value);
+      if(kind==='summon')return ['summonChoice',{choice:'replace',cardIndex}];
+      return [{lose:'loseInfluence',information:'intrigueReveal'}[kind]||'chooseCard',{cardIndex}];
+    }
+    return null;
+  }
+
+  function create({app,send,toolbar,bindToolbar,clock}){
+    const motion=root.URAMAKU_STUDY_MOTION;
+    let preview,bar,view,request,timer,warned,choice={},layout='table';
+    try{if(root.localStorage.getItem('uramaku-layout')==='hand')layout='hand';}catch{}
+    function clear(){
+      if(!preview)return;
+      clearTimeout(timer);
+      motion.clear(preview);
+      preview=bar=view=request=warned=null;choice={};
+      app.classList.remove('live-match');
+    }
+    function mount(){
+      if(preview)return;
+      app.classList.add('live-match');
+      app.innerHTML='<div id="liveTools"></div><div id="liveNotice" role="status" hidden></div><div id="liveBoard"></div>';
+      bar=app.querySelector('#liveTools');
+      // Keep the legacy lobby and reference styles outside the shared board.
+      const host=app.querySelector('#liveBoard');
+      const scope=host.attachShadow?.({mode:'open'})||host;
+      scope.innerHTML='<link rel="stylesheet" href="/css/source/10-turn-feedback.css">'+
+        '<link rel="stylesheet" href="/layouts/layouts.css"><link rel="stylesheet" href="/css/season-table.css"><div id="preview"></div>';
+      preview=scope.querySelector('#preview');
+      preview.addEventListener('keydown',event=>{
+        if(event.key==='Escape'&&(view?.drawer||view?.action)){event.preventDefault();run('back');}
+      });
+    }
+    function notice(text){
+      const label=app.querySelector('#liveNotice');
+      if(label){label.textContent=text;label.hidden=!text;}
+      if(text&&request){request=null;preview.inert=false;}
+    }
+    function countdown(){
+      clearTimeout(timer);
+      const label=preview.querySelector('[data-time-left]');
+      if(!label)return;
+      const seconds=Math.max(0,Math.ceil((view.room.pending.challengeDeadline-clock())/1000));
+      const text=seconds?seconds+'s':'Time’s up';
+      if(label.textContent!==text)label.textContent=text;
+      if(seconds<=2&&seconds){
+        const key=feedback.decisionKey(view.room,view.you);
+        if(key&&key!==warned){warned=key;root.UramakuAudio?.play('deadline');}
+      }
+      if(seconds)timer=setTimeout(countdown,200);
+      else for(const b of preview.querySelectorAll('[data-pass],[data-challenge]'))b.disabled=true;
+    }
+    function paint(next){
+      motion.clear(preview);
+      view=next;
+      preview.setAttribute('data-season',next.room.season||'');
+      preview.setAttribute('data-chaos',String(!!next.room.riot));
+      preview.innerHTML=views.render(next,layout);
+      preview.inert=!!request;
+      board.bind(preview,run);
+      const controls=toolbar(layout);
+      if(bar.dataset.markup!==controls){
+        bar.innerHTML=controls;bar.dataset.markup=controls;
+        for(const toggle of bar.querySelectorAll('[data-layout]'))toggle.onclick=()=>{
+          if(motion.busy()||request||layout===toggle.dataset.layout)return;
+          layout=toggle.dataset.layout;
+          try{root.localStorage.setItem('uramaku-layout',layout);}catch{}
+          paint(view);
+        };
+        bindToolbar();
+      }
+      countdown();
+    }
+    function run(cmd,value){
+      if(!view||request||motion.busy())return;
+      if(board.select(view,choice,cmd,value)){
+        const old=view;
+        paint(snapshot(view.room,view.you,choice));
+        motion.show(preview,old,view,cmd,value);
+        if(cmd==='action'||cmd==='target'||cmd==='drawer')preview.querySelector('.prompt')?.focus({preventScroll:true});
+        return;
+      }
+      const packet=command(view,cmd,value);
+      if(!packet)return;
+      request={cmd,value,source:motion.capture(preview),sequence:view.you.commandSequence};
+      preview.inert=true;
+      if(!send(...packet)){request=null;preview.inert=false;}
+    }
+    function present({room,you,previous,previousYou,current,complete}){
+      mount();
+      const opening=previous?.status==='lobby';
+      let old=view;
+      if(!old||old.room.turnNumber!==room.turnNumber||room.pending||room.status!=='playing'||room.turnPlayerId!==you?.id)choice={};
+      if(room.mandatoryPurge&&(!old||old.room.turnNumber!==room.turnNumber))choice.action='purge';
+      const next=snapshot(room,you,choice);
+      const confirmed=request&&you?.commandSequence>request.sequence?request:null;
+      if(confirmed||!old||old.room.turnNumber!==room.turnNumber||old.kind!==next.kind)request=null;
+      let {cmd='sync',value,source}=confirmed||{};
+      const q=room.pending;
+      // Other seats passing do not change this player's controls. Keep keyboard
+      // focus and the current animation while the challenge clock runs.
+      if(old&&old.kind===next.kind&&!confirmed&&q?.stage==='challenge'&&
+          q.decisionId===previous?.pending?.decisionId&&q.passedBy?.length>(previous?.pending?.passedBy?.length||0)){
+        view=next;complete();return;
+      }
+      const outcome=previous&&!opening?root.URAMAKU_PANELS.latestOutcome({log:feedback.newLogEntries(previous,room)}):null;
+      if(opening){
+        // The lobby's deck is empty and its seats may still be in join order.
+        const before={...room,players:room.players.map(p=>({...p,influenceCount:0})),
+          drawPile:{count:room.cast.length*3},revealedCards:[],cardMoves:[],cardMoveNumber:0,pending:null};
+        old={room:before,you:previousYou||next.you,kind:'ready'};
+        cmd='deal';
+      }else if(!old)cmd='reset';
+      else if(previous?.pending?.purpose==='draft')cmd='deck';
+      else if(q?.kind==='claim'&&q.decisionId!==previous?.pending?.decisionId){
+        old={...old,action:q.action,target:q.targetId,actorId:q.claimantId};cmd='play';
+      }else if(q?.kind==='counterClaim'&&q.decisionId!==previous?.pending?.decisionId)cmd='counter';
+      if(cmd==='sync'&&old&&!old.room.pending&&old.room.turnPlayerId!==you?.id){
+        // General actions have no claim window, so an observer sees the cost
+        // and the result in a single snapshot.
+        const action=({Purge:'purge',Overthrow:'overthrow'})[q?.reason]||outcome?.action;
+        if(['earn','loot','purge','overthrow'].includes(action)){
+          const target=q?.loserId||room.revealedCards[old.room.revealedCards.length]?.playerId;
+          old={...old,action,target,actorId:old.room.turnPlayerId};cmd='play';
+        }
+      }
+      if(old&&old.kind!==next.kind&&feedback.decisionKey(room,next.you))root.UramakuAudio?.play('response');
+      const interim=old&&!opening&&motion.handoff(old.room,old.you,next);
+      if(interim){
+        if(outcome?.action)interim.headline=outcome.title;
+        paint(interim);motion.show(preview,old,interim,cmd,value,source);
+        motion.pause(preview,()=>{
+          if(!current()||!preview)return;
+          paint(next);motion.show(preview,interim,next,'income');complete();
+        });
+      }else{
+        paint(next);motion.show(preview,old,next,cmd,value,source,complete);
+        if(!motion.busy())complete();
+      }
+    }
+    return {clear,present,notice};
+  }
+  const api={snapshot,command,create};
+  if(node)module.exports=api;
+  else root.URAMAKU_LIVE=api;
+})(typeof window==='undefined'?null:window);

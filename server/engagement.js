@@ -17,12 +17,12 @@ function record(db,next,previous,remove=false,now=Date.now()){
  };
  if(remove){if(previous?.status==='lobby')add('lobbies_closed_without_start');return;}
  if(!previous&&next.status==='lobby')add('rooms_created');
- const joined=(key)=>(next[key]||[]).filter(p=>!(previous?.[key]||[]).some(old=>old.id===p.id)).length;
+ const joined=(key)=>(next[key]||[]).filter(p=>!p.bot&&!(previous?.[key]||[]).some(old=>old.id===p.id)).length;
  // A restored snapshot is already present, so presence changes never count as joins.
  add('player_seat_joins',joined('players'));add('spectator_seat_joins',joined('spectators'));
  if(previous?.status==='lobby'&&next.status==='playing'){
   db.prepare('INSERT INTO engagement_active VALUES(?,?,?)').run(next.code,now,kind);
-  add('matches_started',1,kind);add('player_participations',next.players.length,kind);
+  add('matches_started',1,kind);add('player_participations',next.players.filter(p=>!p.bot).length,kind);
   add(next.visibility==='public'?'public_starts':'private_starts',1,kind);
  }
  if(previous?.status==='playing'&&next.status==='finished'){

@@ -1,8 +1,7 @@
 /* Practice uses the shared board's palette, art and typography. */
-body {--chrome:152px;display:flex;flex-direction:column;min-height:100svh;background:
+body {--chrome:104px;display:flex;flex-direction:column;min-height:100svh;background:
   radial-gradient(ellipse at 47% 0%,#30524a73,transparent 66%),#102320}
 body>main {flex:auto}
-body:has(#preview .table) {--chrome:104px}
 #tools.practice-tools {flex-direction:row;flex-wrap:wrap;min-height:58px;height:auto;gap:8px;padding:7px clamp(12px,3vw,48px);
   justify-content:space-between;background:#0d1918;border-bottom-color:#ffe3af2b}
 .practice-tools a {color:#f8dca4;text-decoration:none;font:600 14px var(--sans);padding-block:10px}
@@ -14,7 +13,7 @@ body:has(#preview .table) {--chrome:104px}
 #tools.practice-tools #practiceNav button:hover {background:#3c5248}
 #tools.practice-tools #scene {width:clamp(176px,23vw,286px)}
 #tools.practice-tools #reset {font-size:20px}
-#practiceNav[hidden],#lessonLibrary[hidden],#lessonCoach[hidden],#preview[hidden] {display:none}
+#practiceNav[hidden],#lessonLibrary[hidden],#preview[hidden] {display:none}
 #lessonLibrary {max-width:1240px;margin:auto;padding:clamp(24px,4vw,64px) 4vw 64px;color:#fbf1de}
 .course-intro {display:flex;align-items:center;flex-wrap:wrap;gap:22px;justify-content:space-between;
   padding-bottom:clamp(19px,2.5vw,35px);border-bottom:1px solid #f1d59b40}
@@ -36,17 +35,14 @@ body:has(#preview .table) {--chrome:104px}
 .lesson-tile strong {display:block;font:500 clamp(17px,1.34vw,22px)/1.12 var(--serif)}
 .lesson-tile b {margin-left:auto;padding-inline:3px;color:#c0c8bb;font-size:16px}
 .lesson-tile.complete b {color:#99e3c5}
-#lessonCoach {background:#f1e6cd;color:#34291d;padding:11px 3vw;min-height:46px;text-align:center;font:530 14px/1.5 var(--sans);text-wrap:balance;outline:none}
 footer {background:#0d1918;color:#bed0c8}
 @media(max-width:1060px){
   .lesson-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:760px){
-  body {--chrome:225px}
-  body:has(#preview .table) {--chrome:161px}
+  body {--chrome:161px}
   #tools.practice-tools #practiceNav {order:3;width:100%}
   #tools.practice-tools #scene {flex:1;min-width:0;max-width:330px}
-  #lessonCoach {font-size:13px;padding:9px 12px}
   .lesson-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
   .lesson-tile {gap:8px;padding:8px}
   .lesson-tile img {width:36px;height:50px}

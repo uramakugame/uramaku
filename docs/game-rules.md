@@ -31,7 +31,7 @@ Classic mixes the cards into one deck. Shiki can use a custom cast. Each include
 | Order | Lord | Tax collects 2 from the treasury. | Authority blocks Intrigue. |
 | Order | Swordsman | Contract costs 5 and removes 1 influence. It cannot be countered. | Retaliate costs 5, blocks Assassinate and removes 1 attacker influence. |
 | Order | Magistrate | Summon draws 1 privately. Discard the draw or replace a held card. | Enforce blocks Extort. The attacker chooses to pay the Magistrate 2 or lose 1 influence. Short funds force the loss. |
-| Order | Shrine Maiden | Divine takes 1 if available, inspects the top card privately and returns it. | Purify blocks Curse. |
+| Order | Shrine Maiden | Divine takes 1 coin, inspects the top influence privately and returns it. | Purify blocks Curse. |
 | Veil | Courtesan | Intrigue makes the target privately show each held card or pay the investigator 1 per card concealed. | Gossip blocks Intrigue. Each participant chooses 1 surviving card to show the other in private. No payment. |
 | Veil | Assassin | Assassinate costs 3 and removes 1 influence. | False Trail blocks Assassinate. |
 | Veil | Kingpin | Extort takes up to 2 coins from an opponent with coins. | Intimidate blocks Extort. |
@@ -60,4 +60,4 @@ Start in Spring and advance once per round, returning to Spring after Winter. Wi
 
 ## Riot
 
-Riot adds immediate wealth victory, removes mandatory Purge and uses a fixed coin supply. An empty treasury triggers Chaos immediately, including during Income. Loot replaces Earn and Overthrow replaces Purge. Payments to the treasury restore Order immediately. See [Riot examples and checks](treasury-mode.md).
+Riot adds immediate wealth victory, removes mandatory Purge and uses a fixed coin supply. An empty treasury triggers Chaos immediately, including during Income. Loot replaces Earn and Overthrow replaces Purge. During Chaos, Tax is unavailable. Selecting a held Lord explains why Tax would return 0 coins. Divine still allows inspection when there are no coins to take. Payments to the treasury restore Order immediately. See [Riot examples and checks](treasury-mode.md).

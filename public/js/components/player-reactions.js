@@ -12,7 +12,11 @@
  function install({container,document=container.ownerDocument,window=root,socket=null,getRoom,getYou,getLanguage,report=()=>{},clock=()=>Date.now(),preview=false}){
   if(instances.has(container))return instances.get(container);
   const bubbles=new Map();let code=null,match=null,open=false,nextAt=0,inFlight=false,cooldownTimer,generation=0;
-  const find=id=>Array.from(container.querySelectorAll('.player[data-player-id]')).find(el=>el.dataset.playerId===id);
+  const find=id=>{
+   const board=container.querySelector('#liveBoard');
+   if(board)return Array.from((board.shadowRoot||board).querySelectorAll('[data-seat]')).find(el=>el.dataset.seat===id);
+   return Array.from(container.querySelectorAll('.player[data-player-id]')).find(el=>el.dataset.playerId===id);
+  };
   function remove(entry){clearTimeout(entry.timer);entry.animation?.cancel?.();entry.element.remove();if(bubbles.get(entry.id)===entry)bubbles.delete(entry.id);}
   function reset(){generation++;open=false;nextAt=0;inFlight=false;clearTimeout(cooldownTimer);for(const entry of [...bubbles.values()])remove(entry);}
   function place(entry){

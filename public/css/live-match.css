@@ -1,0 +1,38 @@
+/* Room controls sit above the board, leaving the center for decisions. */
+.room-entry-backdrop.solo-starting .room-entry-dialog>:not(.room-entry-dialog-head),.lobby-ready-footer #start[hidden] {display:none}
+.room-entry-backdrop.solo-starting {cursor:progress;animation:show-solo-progress .15s .25s backwards}
+@keyframes show-solo-progress {from{opacity:0}to{opacity:1}}
+.lobby-entry-buttons #playBots {grid-column:1/-1;background:#203c35;color:#fff3db;border-color:#617567}
+.lobby-entry-buttons #playBots:hover {background:#2b5147}
+.live-match {--live-tools:56px;background:#132825;min-height:100svh}
+#liveTools,.live-tools-end,#liveTools nav {display:flex;align-items:center;gap:6px}
+#liveTools {min-height:var(--live-tools);padding:8px 165px 8px 2.6vw;background:#11191a;color:#e9ede7;
+  font:13px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  border-bottom:1px solid #f7db9d40;flex-wrap:wrap;gap:8px 15px;position:relative;z-index:12}
+.live-tools-end {margin-left:auto;flex-wrap:wrap}
+#liveTools nav {border-radius:7px;background:#090f10;padding:3px;gap:3px}
+#liveTools button:not(.reaction-menu button) {color:#efebe1;background:transparent;border:1px solid transparent;
+  font:inherit;min-height:30px;box-shadow:none;border-radius:5px;cursor:pointer;white-space:nowrap;padding:5px 12px}
+#liveTools button:not(.reaction-menu button):enabled:hover {background:#ffffff14}
+#liveTools nav button[aria-pressed=true],#liveTools nav button[aria-pressed=true]:enabled:hover {background:#f4eddf;color:#30271f}
+#liveTools button:focus-visible {outline:2px solid #f0c980;outline-offset:2px}
+#liveTools #matchCode {letter-spacing:.15em;border-color:#ffffff30;font-weight:700}
+#liveTools :is(#matchCode,.solo-label) {color:#efd39a}
+#liveTools button:disabled {opacity:.6;cursor:default}
+#liveNotice {padding:9px 20px;text-align:center;background:#502b21;color:#fff6df;font:14px/1.35 system-ui,sans-serif}
+body:has(.live-match) .sound-controls {top:12px;bottom:auto;position:absolute;right:2.6vw}
+body:has(.live-match) .sound-settings-panel {top:42px;bottom:auto}
+@media(max-width:760px) {
+  .live-match {--live-tools:92px}
+  #liveTools {padding:8px 14px;gap:4px 12px}
+  #liveTools button:not(.reaction-menu button) {padding:5px 8px}
+  #liveTools .live-tools-end {width:100%;margin-left:0;justify-content:flex-end}
+  #liveTools .live-tools-end>button:first-child {margin-right:auto}
+  #liveTools .solo-label {font-size:11px}
+}
+@media(max-width:410px) {
+  #liveTools .solo-label {display:none}
+  #liveTools #matchCode {padding:4px 5px;letter-spacing:.05em}
+  body:has(.live-match) .sound-controls {right:6px}
+  body:has(.live-match) .sound-controls button {padding-inline:6px}
+}

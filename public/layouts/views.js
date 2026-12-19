@@ -8,6 +8,7 @@
   const cards=node?require('../js/components/role-cards'):root.URAMAKU_ROLE_CARDS;
   const feedback=node?require('../js/components/game-feedback'):root.URAMAKU_FEEDBACK;
   const i18n=node?require('../../shared/i18n'):root.URAMAKU_I18N;
+  const board=node?require('./board'):root.URAMAKU_BOARD;
   const designs={
     table:{
       name:'Table',title:'Read the room',
@@ -56,11 +57,12 @@
     if(v.you.selectedSlots.includes(i))return `<div class="selected-card">${roleCard(id,i,'Selected')}</div>`;
     const caption=select?choice:v.layout==='hand'?role.action+' · '+role.counter:'';
     const art=roleCard(id,i,caption);
+    if(select&&!board.canPick(v,i))return art;
     if(!select&&v.kind!=='turn')return art;
     const reason=select?'':feedback.unavailableReason(v.room,v.you,role.actionId,'en');
-    const label=reason||(select?choice+' '+role.name:role.name+' · '+role.action+' / '+role.counter);
+    const label=reason?role.name+' · '+reason:(select?choice+' '+role.name:role.name+' · '+role.action+' / '+role.counter);
     return `<button class="face ${select?'pick':''} ${v.action===role.actionId?'marked':''}" data-do="${select?'card':'action'}"
-      ${reason?'disabled':''} aria-label="${escape(label)}" data-value="${select?i:role.actionId}"${v.layout==='table'?'':` title="${escape(label)}"`}>${art}</button>`;
+      aria-label="${escape(label)}" data-value="${select?i:role.actionId}">${art}</button>`;
   }
   function seat(v,p,index){
     const {room,you}=v,own=p.id===you.id,active=p.id===room.turnPlayerId&&room.status==='playing';
@@ -71,10 +73,10 @@
       hand.push(`<div class="lost">${roleCard(card.role,hand.length,'Lost')}</div>`);
     }
     while(hand.length<room.handSize)hand.push('<span class="empty-card" aria-label="Waiting for an influence"></span>');
-    return `<article data-seat="${p.id}" class="seat seat-${index} ${own?'self':''} ${active?'active':''} ${target?'targetable':''} ${chosen?'chosen':''}">
-      <div class="identity"><b>${p.name}</b>${coin(p.coins)}${active?'<em>Turn</em>':p.alive?'':'<em>Out</em>'}</div>
+    return `<article data-seat="${escape(p.id)}" class="seat seat-${index} ${own?'self':''} ${active?'active':''} ${target?'targetable':''} ${chosen?'chosen':''}">
+      <div class="identity"><b>${escape(p.name)}</b>${coin(p.coins)}${p.connected===false?'<em>Offline</em>':''}${active?'<em>Turn</em>':p.alive?'':'<em>Out</em>'}</div>
       <div class="cards">${hand.join('')}</div>
-      ${target?`<button class="select-seat" data-do="target" data-value="${p.id}" aria-pressed="${chosen}" aria-label="Target ${p.name}"><span>${chosen?'Selected':'Target'}</span></button>`:''}
+      ${target?`<button class="select-seat" data-do="target" data-value="${escape(p.id)}" aria-pressed="${chosen}" aria-label="Target ${escape(p.name)}"><span>${chosen?'Selected':'Target'}</span></button>`:''}
     </article>`;
   }
   function actions(v,group='all'){
@@ -110,21 +112,27 @@
     const caption=role?(you.influences.includes(role.id)?'In hand':'Bluff')+' · '+role.name:'General action';
     const reactive=role?`<p class="reaction"><b>${role.counter}</b> · ${effect(panels.ability(room,role.id,'counter'))}</p>`:'';
     const targets=needsTarget&&layout!=='table'?`<div class="targets">${room.players.filter(p=>v.eligible.includes(p.id))
-      .map(p=>cmd('target',p.name+' '+coin(p.coins),p.id,target===p.id?'selected':'')).join('')}</div>`:'';
-    const ready=!needsTarget||who;
-    const play=ready?cmd('play',(role?'Claim '+role.name:'Use '+name)+(who?' on '+who.name:''),'','primary'):'';
-    return `<div class="kicker">Your turn · ${caption}</div><h2>${name}</h2><p>${desc}</p>
+      .map(p=>cmd('target',escape(p.name)+' '+coin(p.coins),p.id,target===p.id?'selected':'')).join('')}</div>`:'';
+    const reason=v.reason||feedback.unavailableReason(room,you,action,'en');
+    const emptyTax=action==='tax'&&room.riot;
+    const ready=!reason&&(!needsTarget||who);
+    const play=ready?cmd('play',(role?'Claim '+role.name:'Use '+name)+(who?' on '+escape(who.name):''),'','primary'):'';
+    const instruction=reason?`<strong role="status" class="requirement">${emptyTax?desc:escape(reason)}</strong>`:
+      v.hint?`<p class="step-hint">${escape(v.hint)}</p>`:needsTarget&&!who?'<strong class="instruction">Choose an opponent</strong>':'';
+    return `<div class="kicker">Your turn · ${caption}</div><h2>${name}</h2>${v.hint?instruction:''}${emptyTax||(reason&&action==='curse')?'':`<p>${desc}</p>`}
       ${layout==='table'?'':reactive}
-      ${needsTarget&&!who?'<strong class="instruction">Choose an opponent</strong>':''}
-      ${targets}<div class="buttons">${cmd('back','Cancel')}${play}</div>`;
+      ${v.hint?'':instruction}
+      ${reason?'':targets}<div class="buttons">${cmd('back','Cancel')}${play}</div>`;
   }
   function decision(v){
     const {room,you,layout,kind}=v;
     const active=room.players.find(p=>p.id===room.turnPlayerId);
-    const turn=active?.id===you.id?'Your turn':active?.name+'’s turn';
-    const title=(label,description='')=>`<h2>${label}</h2>${description?`<p>${description}</p>`:''}`;
-    const top=`<div class="kicker">${turn}</div>`;
-    if(kind==='handoff')return top+title('Turn complete',v.nextPlayer==='You'?'You play next.':v.nextPlayer+' plays next.');
+    const turn=active?.id===you.id?'Your turn':active?escape(active.name)+'’s turn':'Opening draw';
+    const title=(label,description='')=>`<h2>${label}</h2>${v.hint?`<p class="step-hint">${escape(v.hint)}</p>`:description?`<p>${description}</p>`:''}`;
+    const timer=v.live&&v.room.pending?.stage==='challenge'&&Number.isFinite(v.room.pending.challengeDeadline)?' <span class="time-left" aria-live="off" data-time-left></span>':'';
+    const top=`<div class="kicker">${turn}${timer}</div>`;
+    if(kind==='waiting'||kind==='finished')return top+title(escape(v.headline),escape(v.message||''));
+    if(kind==='handoff')return top+title(escape(v.headline||'Turn complete'),v.nextPlayer==='You'?'You play next.':escape(v.nextPlayer)+' plays next.');
     if(kind==='ready')return '<div class="kicker">Opening draw</div>'+title('Deal influences',
       room.revealFactions?'Choose Order or Veil on each pass.':'Everyone draws '+room.handSize+' influences, one per pass.')+
       '<div class="buttons">'+cmd('deal','Start deal','','primary')+'</div>';
@@ -136,7 +144,6 @@
     }
     if(kind==='turn'){
       if(v.action)return picked(v);
-      if(v.lessonLabel)return top+title(escape(v.lessonLabel));
       if(layout==='hand'&&v.drawer)return top+title('Claim a role','Choose any role, including one you don’t hold.')+actions(v,'roles')+cmd('back','Back to hand');
       const help={
         table:'Choose an action below or select one of your influences.',
@@ -144,43 +151,46 @@
         hand:'Select an influence to use its action or claim any role.'
       };
       const eyebrow=`<div class="kicker">Round ${room.roundNumber} · Turn ${room.turnNumber}</div>`;
-      const lead=eyebrow+title('Your turn',room.mandatoryPurge?'You have 10 or more coins. You must use Purge.':help[layout]);
+      const lead=eyebrow+title(escape(v.lessonLabel||'Your turn'),room.mandatoryPurge?'You have 10 or more coins. You must use Purge.':help[layout]);
       if(layout==='gallery')return lead+actions(v);
       if(layout==='hand')return lead+cmd('drawer','Claim any role <span aria-hidden="true">↗</span>','','primary role-open')+actions(v,'general');
       return lead;
     }
     if(kind==='claim'||kind==='counterClaim'){
       const lessonTitle={bluff:'Challenge Tax',defense:'Pass on Assassinate'}[v.lessonId];
-      return top+panels.challenge({room,you,lessonTitle});
+      return top+panels.challenge({room,you,lessonTitle,instruction:v.hint});
     }
     if(kind==='counterOffer'){
-      const action=room.pending.claimantName+' targets you with '+i18n.action(room.pending.action,'en');
+      const action=escape(room.pending.claimantName)+' targets you with '+i18n.action(room.pending.action,'en');
       const heading=v.lessonId==='springIntrigue'?title('Gossip or hide 2 influences',action):title(action);
       return top+heading+panels.counter({room,you});
     }
-    if(kind==='lose')return top+title('Lose an influence','Select one of your influences to turn face up permanently.');
+    if(kind==='lose'){
+      const reason=v.live&&game.lossDecision(room,you.id)?.reason;
+      return top+title('Lose an influence',(reason?escape(reason)+' · ':'')+'Select one of your influences to turn face up permanently.');
+    }
     if(kind==='summon')return top+`<div class="drawn">${roleCard(you.summonDrawnRole,2)}
       <div>${title('Summon','Select an influence in your hand to replace.') }${cmd('discard','Discard draw')}</div></div>`;
     if(kind==='information'){
       if(v.chooseCard)return top+title('Intrigue',panels.influenceChoice('hide',room.pending.hideCount||1,you.selectedSlots.length));
       const task=v.lessonId==='springIntrigue'?'Hide 2 influences':'Intrigue';
-      return top+title(task,'Mei wants to see your influences. Pay 1 coin for each influence you hide.')+panels.information({room,you});
+      return top+title(task,escape(room.pending.claimantName)+' wants to see your influences. Pay 1 coin for each influence you hide.')+panels.information({room,you});
     }
     if(kind==='look'){
       const intel=you.investigated;
-      return `<div class="kicker">Private look · ${intel.playerName}</div><div class="drawn">
+      return `<div class="kicker">Private look · ${escape(intel.playerName)}</div>${v.hint?`<p class="step-hint">${escape(v.hint)}</p>`:''}<div class="drawn">
         ${intel.roles.map((r,i)=>roleCard(r,i)).join('')}${cmd('close','Return influences')}</div>`;
     }
     if(v.lessonResult){
       const {passed,detail,last}=v.lessonResult;
       return title(passed?'Scene complete':'Try again',detail)+`<div class="buttons">
         ${cmd('reset','Replay','',passed?'':'primary')}
-        ${passed||layout!=='table'?cmd('next',last?'All scenes':'Next scene','',passed?'primary':''):''}</div>`;
+        ${passed?cmd('next',last?'All scenes':'Next scene','',passed?'primary':''):''}</div>`;
     }
     // Only the public exchange log may identify a discarded influence.
     const observed=v.observing?room.cardMoves.filter(m=>m.playerId!==you.id&&m.reason!=='proof'):[];
     const last=observed.at(-1);
-    let heading=room.winner?room.winner+' wins':you.alive?'Turn complete':'You’re out';
+    let heading=room.winner?escape(room.winner)+' wins':you.alive?'Turn complete':'You’re out';
     const canContinue=you.alive&&room.status==='playing';
     let hint=room.winner?'Match complete.':you.alive?'Continue to your next turn or replay this decision.':'Your influences are face up.';
     if(last&&!room.winner&&you.alive){
@@ -194,7 +204,9 @@
   }
   function render(view,layout){
     const v={...view,layout};
-    const [me,...others]=v.room.players.map((p,i)=>seat(v,p,i));
+    const players=v.room.players;
+    const offset=Math.max(0,players.findIndex(p=>p.id===v.you.id));
+    const [me,...others]=[...players.slice(offset),...players.slice(0,offset)].map((p,i)=>seat(v,p,i));
     const redundant=layout==='table'&&v.kind==='inspect'&&!v.room.revealFactions;
     const note=redundant||['done','look','lose','handoff'].includes(v.kind)||v.drawer?'':panels.seasonNote(v.room,v.action);
     const prompt=`<section class="prompt prompt-${v.kind} ${v.action?'picked':''}" tabindex="-1" aria-live="polite">${decision(v)}${note}</section>`;

@@ -38,7 +38,7 @@ function effects(before,after,choice=null){return feedback.changes(before?.[0],a
  assert.equal(feedback.unavailableReason(state,you,'summon'),'');
  assert.match(feedback.unavailableReason({...state,turnPlayerId:'b'},you,'earn'),/your turn/);
  assert.match(feedback.unavailableReason({...state,mandatoryPurge:true},you,'tax'),/must use Purge/);
- assert.equal(feedback.unavailableReason({...state,riot:true},you,'tax'),'');
+ assert.match(feedback.unavailableReason({...state,riot:true},you,'tax'),/treasury is empty/);
  const riot={...state,riot:true,pending:{kind:'summon'}};
  assert.equal(feedback.unavailableReason(riot,you,'loot'),require('../../shared/i18n').get('actionDecisionPending','en'));
  assert.equal(feedback.unavailableReason(riot,you,'loot','jp'),require('../../shared/i18n').get('actionDecisionPending','jp'));

@@ -22,7 +22,7 @@ const practice=(search='',enabled=true,animate=false)=>preview(search,enabled,an
   h.click('[data-do="play"]');
   assert.equal(h.find('.prompt-done h2').textContent,'Scene complete');
   h.click('[data-do="next"]');
-  assert.equal(h.find('.decision-question').textContent,'Tax');
+  assert.equal(h.find('.decision-question').textContent,'Challenge Tax');
   h.click('[data-pass]');
   assert.equal(h.find('.prompt-done h2').textContent,'Try again');
   h.click('#allLessons');
@@ -76,6 +76,12 @@ for(const layout of ['table','hand']){
     curse(){act('curse',true);},ward(){counter('abbot');card(0);},
     spring(){act('tax');},
     springIntrigue(){h.click('[data-decline]');assert(!h.find('[data-counter="concealAll"]'));counter('keepTwo');card(0);card(1);},
+    divineBasic(){
+      act('divinate');
+      assert.equal(h.find('.prompt').querySelectorAll('.room-role-card').length,1);
+      assert(!h.find('[data-inspect="reverse"]'));
+      h.click('[data-inspect="keep"]');
+    },
     divinate(){
       act('divinate');
       assert.equal(h.find('[data-draw-order="1"] .draw-number').textContent,'1st draw');
@@ -93,14 +99,14 @@ for(const layout of ['table','hand']){
     h.click('[data-lesson="'+id+'"]');
     assert(h.window.location.search.includes('lesson='+(id==='divinate'?'divine':id)));
     assert(h.find('.'+layout+'.n4'));
-    assert.equal(h.find('#lessonCoach').hidden,layout==='table');
+    assert(!h.find('#lessonCoach'));
     assert(!h.find('.scene-guide'));
-    if(layout==='table'){
-      const title=h.find('.table-center h2')||h.find('.table-center .decision-question');
-      assert(title?.textContent,id);
-      if(id==='tax')assert.equal(title.textContent,'Tax');
-      if(id==='bluff')assert.equal(title.textContent,'Challenge Tax');
-    }else assert(h.find('#lessonCoach').textContent.length>12,id);
+    const title=h.find('.prompt h2')||h.find('.prompt .decision-question');
+    assert(title?.textContent,id);
+    const hint=h.find('.prompt .step-hint')||h.find('.prompt .challenge-claim-summary');
+    assert(hint?.textContent.length>12,id);
+    if(id==='tax')assert.equal(title.textContent,'Tax');
+    if(id==='bluff')assert.equal(title.textContent,'Challenge Tax');
     assert(!h.find('[data-do="next"]'));
     steps[id]();
     assert.equal(h.find('.prompt-done h2')?.textContent,'Scene complete',id);
