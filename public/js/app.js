@@ -33,7 +33,7 @@ function syncMandatoryPurgeTargeting(){
 }
 function mandatoryPurgeExplainer(){
  if(!state?.mandatoryPurge||state.status!=='playing'||state.turnPlayerId!==me?.id||state.pending||!forcedPurgeExplainerOpen||forcedPurgeTargetSubmitted)return '';
- return `<aside class="forced-purge-explainer" role="status" aria-label="Mandatory Purge explanation"><div class="forced-purge-heading"><strong>Mandatory Purge</strong><button type="button" id="dismissMandatoryPurge" aria-label="Dismiss explanation">×</button></div><p>Purge was selected automatically because you have <strong>10 or more coins after Income</strong>.</p><p><strong>Select an opponent's player card</strong> to eliminate an influence. Purge costs ${state.purgeCost??7} coins and cannot be challenged.</p></aside>`;
+ return `<aside class="forced-purge-explainer" role="status" aria-label="Mandatory Purge explanation"><div class="forced-purge-heading"><strong>Mandatory Purge</strong><button type="button" id="dismissMandatoryPurge" aria-label="Dismiss explanation">×</button></div><p>Purge was selected automatically because you have <strong>10 or more coins after Income</strong>.</p><p><strong>Select an opponent</strong> to eliminate an influence. Purge costs ${state.purgeCost??7} coins and cannot be challenged.</p></aside>`;
 }
 const ACTION_ANNOUNCEMENT_DURATION=2500;
 const ACTION_FADE_OUT_MS=540;
@@ -175,7 +175,7 @@ function renderActionFlow(){
  const extra=window.URAMAKU_PANELS.decision({room:state,you:me,lang:referenceLanguage});
  if(extra)return flow(extra.title,extra.message,'',extra.mine);
  if(q.kind==='information'&&q.stage==='selectHidden'&&me?.id===q.targetId)
-   return flow(roleAction('intrigue'),t('selectHidden',{count:(q.hideCount||1)-(me.selectedSlots?.length||0)}),'',true);
+   return flow(roleAction('intrigue'),window.URAMAKU_PANELS.influenceChoice('hide',q.hideCount||1,me.selectedSlots?.length||0,referenceLanguage),'',true);
  const labels=Object.fromEntries(['earn','tax','intrigue','extort','assassinate','summon','purge','overthrow','hireBlade','curse','divinate'].map(id=>[id,i18n.action(id,referenceLanguage)]));
  const action=labels[q.action]||(q.kind==='information'?'Intrigue':labels[String(q.reason||'').toLowerCase()]||'the current action');
  // A counterclaim is made by the target, not the player who initiated the action.
@@ -630,7 +630,7 @@ function announcementForLog(entry){
  if((m=entry.match(/^(.+?) claims (.+?) \((Authority|Gossip|Retaliate|False Trail|Intimidate|Enforce|Purify|Renounce)\)\.$/)))return `${m[1]} claims ${m[2]} (${m[3]})`;
  if((m=entry.match(/^(.+?) successfully challenges (.+?)\./)))return `${m[1]}'s challenge succeeds! ${m[2]} must lose an Influence`;
  if((m=entry.match(/^(.+?)'s challenge fails\./)))return `${m[1]}'s challenge fails`;
- if((m=entry.match(/^(.+?) uses Gossip with (.+?)\. Both players privately show/)))return `${m[1]} and ${m[2]} privately show their chosen cards`;
+ if((m=entry.match(/^(.+?) uses Gossip with (.+?)\. Both players privately show/)))return `${m[1]} and ${m[2]} privately show their chosen influences`;
  if((m=entry.match(/^(.+?) uses Intimidate to block (.+?)’s Extort\./)))return `${m[1]}'s Intimidate succeeds.`;
  if((m=entry.match(/^(.+?) uses (Authority|False Trail|Retaliate|Intimidate|Enforce|Purify|Renounce) (?:to block|against) (.+?)’s (Intrigue|Assassinate|Extort|Curse)\./)))
    return `${m[1]} resolves ${m[2]} against ${m[3]}`;
@@ -638,7 +638,7 @@ function announcementForLog(entry){
  if((m=entry.match(/^(.+?) takes (\d+) coins? from (.+?) through Extort\./)))return `${m[1]} takes ${m[2]} coin${m[2]==='1'?'':'s'} from ${m[3]}`;
  if((m=entry.match(/^(.+?) investigates (.+?)\./)))return `${m[1]} investigates ${m[2]}`;
  if((m=entry.match(/^(.+?) pays (\d+) coins? to (.+?) (?:to keep|to conceal|and chooses)/)))return `${m[1]} pays ${m[2]} coin${Number(m[2])===1?'':'s'} to conceal information`;
- if((m=entry.match(/^(.+?) declines to pay\./)))return `${m[1]} shows the remaining cards privately`;
+ if((m=entry.match(/^(.+?) declines to pay\./)))return `${m[1]} shows the remaining influences privately`;
  if((m=entry.match(/^(.+?) has no coins; Intrigue reveals/)))return `${m[1]} cannot conceal their influences`;
  if((m=entry.match(/^(.+?) shares Intrigue information about (.+?):/)))return `${m[1]} reveals Intrigue results about ${m[2]}`;
  if((m=entry.match(/^(.+?) keeps Intrigue information about (.+?) private\./)))return `${m[1]} keeps Intrigue results private`;

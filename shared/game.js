@@ -515,7 +515,7 @@ function finishGossip(room,q){
   const a=player(room,q.claimantId),b=player(room,q.targetId);
   recordInvestigation(room,a,b,q.chosen[b.id]);
   recordInvestigation(room,b,a,q.chosen[a.id]);
-  room.log.push(`${b.name} uses Gossip with ${a.name}. Both players privately show their chosen cards.`);
+  room.log.push(`${b.name} uses Gossip with ${a.name}. Both players privately show their chosen influences.`);
   return finishTurn(room,q.claimantId);
 }
 function offerPayment(room,action,actor,target,turnId){
@@ -610,7 +610,7 @@ function requestLoss(room,q) {
 function loseInfluence(room,id,cardIndex) {
   const q=lossDecision(room,id); if(!q)return{ok:false,error:'You are not currently required to lose influence.'};
   const p=player(room,id); if(!p||p.influences.length<=1)return{ok:false,error:'Your final influence is lost automatically.'};
-  if(!Number.isInteger(cardIndex)||cardIndex<0||cardIndex>=p.influences.length)return{ok:false,error:'Choose one of your own influence cards.'};
+  if(!Number.isInteger(cardIndex)||cardIndex<0||cardIndex>=p.influences.length)return{ok:false,error:'Choose one of your own influences.'};
   return resolveLoss(room,q,cardIndex);
 }
 function resolveLoss(room,q,cardIndex,count=1) {
@@ -779,7 +779,7 @@ function drawNext(room,q,from){
     return finishTurn(room,q.targetId);
   }
   if(!first){
-    room.log.push(`${p.name} cannot draw a card with Summon.`);
+    room.log.push(`${p.name} cannot draw an influence with Summon.`);
     return finishTurn(room,p.id);
   }
   if(q.purpose==='divinate'){
@@ -787,10 +787,10 @@ function drawNext(room,q,from){
       canReorder:drawn.length===2&&(!room.revealFactions||faction(first)===faction(drawn[1]))};
   }else if(drawn.length===2){
     room.pending={kind:'winterSummon',action:'summon',claimantId:p.id,drawnRoles:drawn,chosen:[]};
-    room.log.push(`${p.name} draws two cards with Summon.`);
+    room.log.push(`${p.name} draws two influences with Summon.`);
   }else{
     room.pending={kind:'summon',action:'summon',claimantId:p.id,stage:'preview',drawnRole:first};
-    room.log.push(`${p.name} draws a card with Summon.`);
+    room.log.push(`${p.name} draws an influence with Summon.`);
   }
   return {ok:true};
 }
@@ -805,12 +805,12 @@ function returnInspection(room,id,reverse=false){
   if(room.status!=='playing'||q?.kind!=='inspect'||q.claimantId!==id||typeof reverse!=='boolean'||(reverse&&!q.canReorder))
     return {ok:false,error:'Invalid inspection choice.'};
   room.deck.push(...(reverse?q.drawnRoles:q.drawnRoles.slice().reverse()));
-  room.log.push(`${player(room,id).name} returns the inspected cards face down.`);
+  room.log.push(`${player(room,id).name} returns the inspected influences face down.`);
   return finishTurn(room,id);
 }
 function chooseCard(room,id,index){
   const q=room.pending,p=player(room,id);
-  const invalid={ok:false,error:'Choose one of your own influence cards.'};
+  const invalid={ok:false,error:'Choose one of your own influences.'};
   if(room.status!=='playing'||!p?.alive||!Number.isInteger(index)||index<0)return invalid;
   const n=p.influences.length;
   if(q?.kind==='gossip'&&q.choosers.includes(id)&&index<n){
@@ -840,7 +840,7 @@ function chooseCard(room,id,index){
       noteCardExchange(room,id,i,'summon');
     }
   }
-  room.log.push(`${p.name} discards two cards with Summon.`);
+  room.log.push(`${p.name} discards two influences with Summon.`);
   return finishTurn(room,id);
 }
 function discardSummonDraw(room) {
@@ -856,12 +856,12 @@ function chooseSummon(room,id,choice,cardIndex) {
     return{ok:false,error:'You do not have a Summon decision.'};
   if(q.stage==='preview'&&choice==='discard'){
     discardSummonDraw(room);
-    room.log.push(`${p.name} discards the card drawn with Summon.`);
+    room.log.push(`${p.name} discards the influence drawn with Summon.`);
     return finishTurn(room,id);
   }
   if(q.stage==='preview'&&choice==='replace'){
     if(!Number.isInteger(cardIndex)||cardIndex<0||cardIndex>=p.influences.length)
-      return{ok:false,error:'Choose one of your own influence cards.'};
+      return{ok:false,error:'Choose one of your own influences.'};
     room.discard.push(p.influences[cardIndex]);
     invalidateInfluenceKnowledge(room,id,cardIndex);
     p.influences[cardIndex]=q.drawnRole;
@@ -900,9 +900,9 @@ function revealIntrigue(room,id,cardIndex){
   const q=room.pending;
   if(!q||q.kind!=='information'||q.stage!=='selectHidden'||q.targetId!==id)return{ok:false,error:'You are not choosing an influence to keep hidden.'};
   const t=player(room,id),claimant=player(room,q.claimantId);
-  if(!Number.isInteger(cardIndex)||cardIndex<0||cardIndex>=t.influences.length)return{ok:false,error:'Choose one of your influence cards to keep hidden.'};
+  if(!Number.isInteger(cardIndex)||cardIndex<0||cardIndex>=t.influences.length)return{ok:false,error:'Choose one of your influences to keep hidden.'};
   q.hidden??=[];
-  if(!q.unknownIndices.includes(cardIndex)||q.hidden.includes(cardIndex))return{ok:false,error:'Choose one of your own influence cards.'};
+  if(!q.unknownIndices.includes(cardIndex)||q.hidden.includes(cardIndex))return{ok:false,error:'Choose one of your own influences.'};
   q.hidden.push(cardIndex);delete q.decisionId;
   if(q.hidden.length<(q.hideCount||1))return {ok:true};
   recordInvestigation(room,claimant,t,q.unknownIndices.filter(i=>!q.hidden.includes(i)));
@@ -916,7 +916,7 @@ function closeLook(room,id,lookId){
   p.privateInvestigations={};p.lastInvestigation=null;
   return {ok:true};
 }
-function sharePrivateIntel(){return {ok:false,error:'Private cards cannot be shown publicly.'};}
+function sharePrivateIntel(){return {ok:false,error:'Private influences cannot be shown publicly.'};}
 function chooseIntrigueSharing(room,id,share){
   const q=room.pending;
   if(share||q?.kind!=='informationShare'||q.claimantId!==id)return sharePrivateIntel();

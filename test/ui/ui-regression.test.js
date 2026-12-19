@@ -32,7 +32,7 @@ assert(app.includes('p.influenceFactions?.[slot]'),'faction backs must use per-s
  paint('host');
  assert(!h.app.querySelector('#seasons').disabled);
  assert(!r.seasons);assert.equal(r.handSize,3);
- assert(h.app.querySelector('.setup-summary').textContent.includes('3 cards · 2 coins'));
+ assert(h.app.querySelector('.setup-summary').textContent.includes('3 influences · 2 coins'));
  change('seasons',true);
  assert(engine.configureShiki(r,'host',h.sent.at(-1)[1]).ok);
  assert(r.seasons);

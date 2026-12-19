@@ -11,11 +11,27 @@ img:is(.portrait-shrineMaiden,.portrait-abbot),.move:is([data-value=divinate],[d
 }
 .reference-role img:is(.portrait-shrineMaiden,.portrait-abbot){aspect-ratio:1;height:auto!important}
 
+@property --chaos-shade {syntax:"<number>";inherits:true;initial-value:0}
 @property --dusk {syntax:"<color>";inherits:true;initial-value:#151c20}
 @property --sky {syntax:"<color>";inherits:true;initial-value:#415b55}
 @property --sun {syntax:"<color>";inherits:true;initial-value:#ffcb91}
 @property --petal {syntax:"<color>";inherits:true;initial-value:#edd39a}
-#preview,body {transition:--sky .95s,--dusk 1s,--sun 1s,--petal .9s}
+body {transition:--sky .95s,--dusk 1s,--sun 1s,--petal .9s}
+/* The preview survives prompt changes. Fade only when the treasury crosses zero. */
+#preview {transition:--sky .95s,--dusk 1s,--sun 1s,--petal .9s,--chaos-shade .85s ease}
+#preview[data-chaos=true] {--chaos-shade:1}
+.stage:is(.table,.hand)::after {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:var(--chaos-shade,0);
+  background:radial-gradient(ellipse at center,#06060a36,#09050970 74%,#160a0d99);
+  box-shadow:inset 0 0 6cqw #ba4e2536;
+}
+@media(prefers-reduced-motion:no-preference){
+  #preview[data-chaos=true] .stage:is(.table,.hand)::after {animation:treasury-embers 4s ease-in-out infinite alternate}
+  @keyframes treasury-embers {
+    from {box-shadow:inset 0 0 6cqw #ba4e2536}
+    to {box-shadow:inset 0 0 9cqw #db6a364a}
+  }
+}
 [data-season=spring] {--dusk:#291e30;--sky:#775364;--sun:#ffd0b3;--petal:#ffd9df}
 [data-season=summer] {--dusk:#092322;--sky:#216760;--sun:#f1d184;--petal:#e3f59b}
 [data-season=fall] {--dusk:#2c1719;--sky:#93432d;--sun:#ffbd6a;--petal:#ff9554}
@@ -35,7 +51,7 @@ body[data-season] .game-shell .table-match-info .table-season{background:var(--d
   --accent:var(--sun);--muted:#eee5df;--rule:color-mix(in srgb,var(--petal) 27%,transparent);
   --deep:var(--dusk);--base:var(--dusk);
 }
-.table.seasonal {
+.table.seasonal,.hand.seasonal {
   background:
     radial-gradient(ellipse at 53% 40%,transparent 0%,var(--dusk) 100%),
     repeating-linear-gradient(15deg,#ffffff07 0 1px,transparent 1px 4px),var(--sky);
@@ -45,9 +61,6 @@ body[data-season] .game-shell .table-match-info .table-season{background:var(--d
   border-color:var(--rule);
 }
 .table.seasonal .ring:before,.table.seasonal .ring:after {background:var(--dusk);border-color:var(--sun)}
-.hand.seasonal {
-  background:radial-gradient(ellipse at 29% 85%,var(--sky),transparent 68%),linear-gradient(145deg,#120f1b,var(--dusk) 65%,#110f18);
-}
 .hand.seasonal .foreground:before {
   background:linear-gradient(155deg,color-mix(in srgb,var(--sun) 39%,transparent),transparent 76%);
   box-shadow:0 0 0 1px var(--rule),0 0 0 11px #ffedd010,0 0 0 12px var(--rule),0 0 0 21px #ffedd004,0 0 0 22px var(--rule);

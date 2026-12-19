@@ -17,7 +17,7 @@ for(const mode of [false,true]){
  // Summon's private held draw survives an unrelated/challenger departure, or is discarded when its owner leaves.
  for(const departing of ['a','b','e']){
   const r=fixture(mode);r.players[0].influences=['magistrate','lord'];ok(g.performAction(r,'a','summon'));ok(g.challenge(r,'c'));ok(g.forfeitPlayer(r,departing));assert(g.lossDecision(r,'c'));ok(g.loseInfluence(r,'c',0));
-  if(departing!=='a'){assert.equal(r.pending.kind,'summon');ok(g.chooseSummon(r,'a','discard'));}else{assert(r.discard.includes('magistrate'));assert(!r.log.some(line=>line.includes('draws a card with Summon')),'Canceled Summon never draws its extra card');}
+  if(departing!=='a'){assert.equal(r.pending.kind,'summon');ok(g.chooseSummon(r,'a','discard'));}else{assert(r.discard.includes('magistrate'));assert(!r.log.some(line=>/draws (?:an influence|a card) with Summon/.test(line)),'Canceled Summon never draws its extra card');}
   assert.equal(r.turnNumber,1);assert.equal(current(r),departing==='b'?'c':'b');assert(g.treasuryInvariant(r));
  }
 }

@@ -111,9 +111,9 @@
   if(/loses? (an? |both )?influence|has been eliminated/.test(msg))return 'eliminate';
   if(/challeng/.test(msg)&&!/passes on challenging/.test(msg))return 'challenge';
   if(/claims .+? \((authority|gossip|hire guard|false trail|intimidate|enforce)\)|uses? (authority|gossip|hire guard|false trail|intimidate|enforce)|counter/.test(msg))return 'counter';
-  if(/draws a card with summon/.test(msg))return 'draw';
+  if(/draws (?:an influence|a card) with summon/.test(msg))return 'draw';
   if(/replaces an influence with summon/.test(msg))return 'replace';
-  if(/discards the card drawn with summon/.test(msg))return 'discard';
+  if(/discards the (?:influence|card) drawn with summon/.test(msg))return 'discard';
   if(/intrigue|investigat|conceal/.test(msg))return 'intrigue';
   if(/coin|tax|earn|income|extort|loot/.test(msg))return 'coin';
   return 'confirm';

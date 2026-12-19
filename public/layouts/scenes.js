@@ -9,7 +9,8 @@
   const scenes={
     turn:'Your turn',deal:'Opening draw',target:'Choose a target',challenge:'Challenge a claim',counter:'Counter an attack',
     bluff:'Question a Tax',protect:'Defend against Extort',privacy:'Defend against Intrigue',
-    loss:'Lose an influence',summon:'Summon',gossip:'Gossip',intrigue:'Hide a card',
+    loss:'Lose an influence',summon:'Summon',gossip:'Gossip',intrigue:'Hide an influence',
+    opponentSummon:'Opponent · Summon',renounce:'Opponent · Renounce',
     divinate:'Divine',curse:'Counter a Curse',chaos:'Empty treasury'
   };
   const seats=[
@@ -21,7 +22,7 @@
     if(!result?.ok)throw Error(result?.error||'Could not resolve the example.');
   };
   function available(scene,modes){
-    return Object.hasOwn(scenes,scene)&&(!['divinate','curse'].includes(scene)||modes.shiki||modes.seasons)&&
+    return Object.hasOwn(scenes,scene)&&(!['divinate','curse','renounce'].includes(scene)||modes.shiki||modes.seasons)&&
       (scene!=='chaos'||modes.riot);
   }
   function advanceOthers(room){
@@ -39,6 +40,12 @@
         check(game.passChallenge(room,voter.id));
       }else if(q.kind==='counterOffer'&&q.targetId!=='you'){
         check(game.declineCounter(room,q.targetId));
+      }else if(q.kind==='renounce'&&q.claimantId!=='you'){
+        check(game.chooseCard(room,q.claimantId,0));
+      }else if(q.kind==='summon'&&q.claimantId!=='you'){
+        check(game.chooseSummon(room,q.claimantId,'replace',0));
+      }else if(q.kind==='winterSummon'&&q.claimantId!=='you'){
+        check(game.chooseCard(room,q.claimantId,q.chosen.length));
       }else if(q.kind==='information'&&q.targetId!=='you'){
         check(game.chooseCounter(room,q.targetId,'revealAll'));
       }else if(q.kind==='gossip'&&q.choosers.some(id=>id!=='you')){
@@ -92,10 +99,11 @@
       // then arrange a repeatable midgame position for the comparison.
       deal();
       const deck=room.cast.flatMap(id=>[id,id,id]);
-      const turn=['challenge','counter','loss','gossip','intrigue','curse','bluff','protect','privacy'].includes(scene)?1:0;
+      const turn=['challenge','counter','loss','gossip','intrigue','curse','bluff','protect','privacy','opponentSummon'].includes(scene)?1:0;
       const roundNumber=modes.seasons?Math.max(0,seasons.indexOf(options.season))+1:4;
       for(const [i,p] of players.entries()){
         p.influences=seats[i].slice(2,2+room.handSize);
+        if(scene==='opponentSummon'&&p.id==='mei')p.influences[1]='magistrate';
         p.intrigueVisibility=p.influences.map(()=>0);
         for(const role of p.influences){
           const idx=deck.indexOf(role);
@@ -126,17 +134,23 @@
       Object.assign(room,{deck,turn,pending:null,log:[],roundNumber,lastTurnSeat:turn,
         turnNumber:(roundNumber-1)*count+1+turn,mandatoryPurge:false});
       if(scene==='summon'||scene==='divinate')check(game.performAction(room,'you',scene));
+      if(scene==='renounce'){
+        // Start at Mei's counterclaim. Leave the challenge decision to the viewer.
+        check(game.performAction(room,'you','curse','mei'));
+        for(const p of players.slice(1))check(game.passChallenge(room,p.id));
+        check(game.chooseCounter(room,'mei','abbot'));
+      }
       if(turn===1){
-        const action={bluff:'tax',protect:'extort',privacy:'intrigue',gossip:'intrigue',intrigue:'intrigue',loss:'purge',curse:'curse'}[scene]||'assassinate';
+        const action={opponentSummon:'summon',bluff:'tax',protect:'extort',privacy:'intrigue',gossip:'intrigue',intrigue:'intrigue',loss:'purge',curse:'curse'}[scene]||'assassinate';
         check(game.performAction(room,'mei',action,game.requiresTarget(action)?'you':undefined));
-        if(!['challenge','bluff','loss'].includes(scene))check(game.passChallenge(room,'you'));
+        if(!['challenge','bluff','loss','opponentSummon'].includes(scene))check(game.passChallenge(room,'you'));
         advanceOthers(room);
         if(scene==='gossip')check(game.chooseCounter(room,'you','courtesan'));
         if(scene==='intrigue')check(game.declineCounter(room,'you'));
       }
       advanceOthers(room);
     }
-    const state={scene,count,modes,action:scene==='target'?'extort':null,target:null,drawer:false,ended:false};
+    const state={scene,count,modes,observing:scene==='renounce'||scene==='opponentSummon',action:scene==='target'?'extort':null,target:null,drawer:false,ended:false};
     function snapshot(){
       const pub=game.publicState(room),you=game.privateState(room,'you');
       const loss=game.lossDecision(pub,'you');
@@ -167,6 +181,7 @@
       }
       if(cmd==='continue'&&view.kind==='done'&&view.you.alive&&view.room.status==='playing'){
         const previous=nextTurn(room);
+        state.observing=false;
         state.ended=false;
         return previous;
       }

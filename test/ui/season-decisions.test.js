@@ -90,9 +90,9 @@ for(const layout of ['table','hand']){
   h.click('[data-decline]');
   assert(!h.find('[data-counter="concealAll"]'));
   h.click('[data-counter="keepTwo"]');
-  assert(h.find('.prompt-information').textContent.includes('Choose 2 more'));
+  assert(h.find('.prompt-information').textContent.includes('Choose 2 influences'));
   h.click('[data-do="card"]');
-  assert(h.find('.prompt-information').textContent.includes('Choose 1 more'));
+  assert(h.find('.prompt-information').textContent.includes('Choose 1 more influence'));
   h.click('[data-do="card"]');
   assert(h.find('.prompt-done'));
   h.scene('gossip');

@@ -9,7 +9,7 @@ const styles=fs.readFileSync(path.join(__dirname,'../../public/css/game.css'),'u
 const names={lord:['Tax','Authority'],courtesan:['Intrigue','Gossip'],swordsman:['Contract','Retaliate'],assassin:['Assassinate','False Trail'],magistrate:['Summon','Enforce'],kingpin:['Extort','Intimidate']};
 const wanted={
  lord:['Collect 2 coins from the treasury.','Block Intrigue.'],
- courtesan:["For each hidden card, the target shows it to you privately or pays you 1 coin to hide it.",'Block Intrigue. Each player chooses 1 card to show the other privately.'],
+ courtesan:["For each hidden influence, the target shows it to you privately or pays you 1 coin to hide it.",'Block Intrigue. Each player chooses 1 influence to show the other privately.'],
  swordsman:["Pay 5 coins; Target loses an influence.",'Pay 5 coins; Block Assassinate. The attacker loses an influence.'],
  assassin:["Pay 3 coins; Target loses an influence.",'Block Assassinate.'],
  magistrate:['Draw 1 influence; Discard 1 influence.','Block Extort. The attacker chooses to pay you 2 coins or lose an influence.'],

@@ -35,7 +35,11 @@
  function challengeCopy(room,you,lang='en'){
   const q=room.pending||{}, names=id=>(room.players||[]).find(p=>p.id===id)?.name||word('unknownPlayer',lang);
   const params={player:names(q.claimantId),target:names(q.targetId),role:i18n.role(q.role,lang),action:i18n.action(q.action,lang),counter:i18n.action({lord:'authority',courtesan:'gossip',swordsman:'hireGuard',assassin:'falseTrail',magistrate:'enforce',kingpin:'intimidate',abbot:'renounce',shrineMaiden:'purify'}[q.role],lang)};
-  const key=q.kind==='counterClaim'?'challengeCounterSummary':q.targetId?'challengeTargetSummary':'challengeActionSummary';
+  // Practice seats use the pronoun You. Keep actual player names in live summaries.
+  const yourClaim=q.targetId===you?.id&&params.target==='You';
+  const key=q.kind==='counterClaim'
+    ?(yourClaim?'challengeYourCounterSummary':'challengeCounterSummary')
+    :(q.targetId?'challengeTargetSummary':'challengeActionSummary');
   return {title:q.kind==='counterClaim'?params.counter:params.action,summary:word(key,lang,params),risk:''};
  }
  function decisionKey(room,you){
@@ -126,7 +130,7 @@
   }
   if(old?.kind==='summon'&&old.claimantId===you?.id&&q?.kind!=='summon'){
    const kept=entries.some(line=>line===`${uniqueName(after,you.id)} replaces an influence with Summon.`);
-   const discarded=entries.some(line=>line===`${uniqueName(after,you.id)} discards the card drawn with Summon.`);
+   const discarded=['influence','card'].some(noun=>entries.includes(`${uniqueName(after,you.id)} discards the ${noun} drawn with Summon.`));
    if(kept||discarded){
     result.sounds.push(kept?'replace':'discard');
     if(discarded)result.cards.push({id:you.id,type:'discard'});
@@ -172,7 +176,7 @@
    if(card.type==='draw'){const faction=after.roles?.[you?.summonDrawnRole]?.faction;result.motions.push({id:card.id,kind:'draw',faction:after.revealFactions&&faction?(faction.includes('Order')?'order':'underworld'):null});}
    if(card.type==='discard'&&oldYou?.summonDrawnRole)result.motions.push({id:card.id,kind:'discard',fromRole:oldYou.summonDrawnRole,faction:after.revealFactions?after.discardPile?.topFaction:null});
   }
-  if(entries.some(line=>/discards the card drawn with Summon\.$/.test(line))&&!result.motions.some(m=>m.kind==='discard')){result.pileDiscard=true;result.pileDiscardFaction=after.revealFactions?after.discardPile?.topFaction:null;}
+  if(entries.some(line=>/discards the (?:influence|card) drawn with Summon\.$/.test(line))&&!result.motions.some(m=>m.kind==='discard')){result.pileDiscard=true;result.pileDiscardFaction=after.revealFactions?after.discardPile?.topFaction:null;}
   if(after.pending?.kind==='summon'&&before.pending?.kind!=='summon'&&after.pending.claimantId!==you?.id)result.pileDraw=true;
   if(entries.includes('The discard pile was shuffled to form a new deck.'))result.reshuffle=true;
   return result;

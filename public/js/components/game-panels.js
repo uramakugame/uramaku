@@ -120,7 +120,7 @@
    else if((m=entry.match(/^(.+?) loots (\d+) coins? from (.+?) during Chaos\.$/)))result={action:'loot',title:m[1]+' → '+m[3]+' · '+i18n.action('loot',lang),detail:word('outcomeTransfer',lang,{from:m[3],to:m[1],count:m[2]})};
    else if((m=entry.match(/^(.+?) uses Enforce against (.+?)’s Extort\. \2 pays (\d+) coins to \1\.$/)))result={action:'extort',title:m[1]+' · '+i18n.translate('Enforce',lang),detail:word('outcomeTransfer',lang,{from:m[2],to:m[1],count:m[3]})};
    else if((m=entry.match(/^(.+?) loses (an influence|both influences)(?: \((.+?)\))?\.$/)))result={action:attack?.to===m[1]?attack.action:null,title:attack?.to===m[1]?attack.from+' → '+m[1]+' · '+actionWord(attack.action):m[1],detail:word(m[2]==='both influences'?'outcomeLoss':'outcomeLossOne',lang,{player:m[1],count:m[2]==='both influences'?2:1})};
-   else if(/uses (?:Authority|False Trail|Intimidate|Purify) to block|uses Renounce|returns the inspected|to the treasury for Curse|discards two cards with Summon|uses Gossip with|investigates .+?\.|replaces an influence with Summon|discards the card drawn with Summon|shares Intrigue information|successfully challenges|wins (?:the game|by accumulating)/.test(entry))result={title:i18n.translate(entry,lang),detail:''};
+   else if(/uses (?:Authority|False Trail|Intimidate|Purify) to block|uses Renounce|returns the inspected|to the treasury for Curse|discards two (?:influences|cards) with Summon|uses Gossip with|investigates .+?\.|replaces an influence with Summon|discards the (?:influence|card) drawn with Summon|shares Intrigue information|successfully challenges|wins (?:the game|by accumulating)/.test(entry))result={title:i18n.translate(entry,lang),detail:''};
   }
   return result;
  }
@@ -141,9 +141,9 @@
  function counterButtons(room,you,lang){
   return (room.pending?.options||[]).map(id=>{const role=room.roles[id],held=(you?.influences||[]).includes(id),label=word('claimCounter',lang,{role:i18n.role(id,lang),counter:lang==='jp'?role.counterJp:role.counter});return `<button type="button" class="small counter-choice${held?' held':''}" data-counter="${id}">${esc(label)}${id==='swordsman'?' · '+esc(word('actionCoinCost',lang,{count:room.rules?.costs.hireGuard??5})):''}</button>`;}).join('');
  }
- function challenge({room,you,lang='en'}){
+ function challenge({room,you,lang='en',lessonTitle}){
   const copy=feedback.challengeCopy(room,you,lang);
-  return `<p class="decision-question">${esc(copy.title)}</p><p class="challenge-claim-summary">${esc(copy.summary)}</p><div class="row decision-buttons"><button type="button" class="small" data-challenge>${esc(word('challengeChoice',lang))}</button><button type="button" class="small" data-pass>${esc(word('passChoice',lang))}</button></div>`;
+  return `<p class="decision-question">${esc(lessonTitle||copy.title)}</p><p class="challenge-claim-summary">${esc(copy.summary)}</p><div class="row decision-buttons"><button type="button" class="small" data-challenge>${esc(word('challengeChoice',lang))}</button><button type="button" class="small" data-pass>${esc(word('passChoice',lang))}</button></div>`;
  }
  function counter({room,you,lang='en'}){
   return `<p class="decision-question">${esc(word('counterQuestion',lang))}</p><div class="row decision-buttons">${counterButtons(room,you,lang)}<button type="button" class="small" data-decline>${esc(word('allowAction',lang))}</button></div>`;
@@ -159,6 +159,13 @@
   });
   return `<div class="row decision-buttons"><button type="button" class="small" data-counter="revealAll">${esc(word('revealAll',lang))}</button>${choices.join('')}</div>`;
  }
+ // Say “more” only after a selection. These decisions ask for one or two influences.
+ function influenceChoice(kind,total,selected=0,lang='en'){
+   const remaining=total-selected;
+   let key={gossip:'gossipChoice',hide:'selectHidden',discard:'winterSummon'}[kind];
+   if(remaining===1)key=kind+(selected?'More':'One');
+   return word(key,lang,{count:remaining});
+ }
  function decision({room,you,lang='en'}){
    const q=room.pending;
    if(!q||!['deckChoice','payment','gossip','renounce','inspect','winterSummon'].includes(q.kind))return null;
@@ -168,7 +175,7 @@
    const t=(k,params)=>word(k,lang,params);
    const title=q.kind==='deckChoice'&&['draft','proof'].includes(q.purpose)?t(q.purpose):i18n.action(q.action,lang);
    if(!mine)return {title,message:t('waitingForChoice',{player:actors.map(name).join(', ')}),mine,controls:''};
-   const left=(n)=>n-(you.selectedSlots?.length||0);
+   const selected=you.selectedSlots?.length||0;
    let message='',controls='';
    const button=(key,value,label)=>`<button class="small" type="button" data-${key}="${value}">${esc(label)}</button>`;
    if(q.kind==='deckChoice'){
@@ -179,12 +186,12 @@
      message=t('payment',{count:q.amount});
      controls=button('payment','yes',q.action==='curse'?t('payBank'):t('payOpponent',{player:name(q.claimantId)}))+button('payment','no',t('takeLoss'));
    }
-   if(q.kind==='gossip')message=t('gossipChoice',{count:left(q.count)});
+   if(q.kind==='gossip')message=influenceChoice('gossip',q.count,selected,lang);
    if(q.kind==='renounce')message=t(room.rules.privateRenounce?'summerRenounce':'renounceChoice');
    if(q.kind==='inspect'||q.kind==='winterSummon'){
      const inspect=q.kind==='inspect';
      const pair=inspect&&you.privateDraw?.length===2;
-     message=inspect?t(pair?(q.canReorder?'inspectPair':'inspectSplit'):'inspect'):t('winterSummon',{count:left(2)});
+     message=inspect?t(pair?(q.canReorder?'inspectPair':'inspectSplit'):'inspect'):influenceChoice('discard',2,selected,lang);
      controls=`<div class="private-draw">${(you.privateDraw||[]).map((role,i)=>{
         const index=i+you.influences.length,chosen=you.selectedSlots?.includes(index);
         const card=cards.revealed({role,name:i18n.role(role,lang),classes:chosen?['card-chosen']:[],
@@ -211,6 +218,6 @@
   const own=debts.some(q=>q.loserId===you?.id);
   return `<p class="challenge-penalty-note" role="status">${esc(word(own?'challengeLossChoose':'challengeLossWaiting',lang,{players:debts.map(q=>room.players.find(p=>p.id===q.loserId)?.name||'').join(', ')}))}</p>`;
  }
- const api={actions,seasonNote,change,ability,generalHint,decision,roleHint,challenge,counter,information,summon,deck,board,boardTreasury,matchInfo,outcome,latestOutcome,challengeLoss};
+ const api={actions,seasonNote,change,ability,generalHint,decision,roleHint,challenge,counter,information,influenceChoice,summon,deck,board,boardTreasury,matchInfo,outcome,latestOutcome,challengeLoss};
  if(node)module.exports=api;if(root)root.URAMAKU_PANELS=api;
 })(typeof window!=='undefined'?window:null);

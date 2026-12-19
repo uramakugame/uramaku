@@ -1,7 +1,7 @@
 (function(){
   'use strict';
   const {scenes,create,available,seasons}=window.URAMAKU_SCENES;
-  const {designs,render,compare,reference}=window.URAMAKU_VIEWS;
+  const {designs,render,compare}=window.URAMAKU_VIEWS;
   const motion=window.URAMAKU_STUDY_MOTION;
   const params=new URLSearchParams(window.location.search);
   const lessons=window.URAMAKU_LESSONS;
@@ -16,13 +16,14 @@
   const keys=['shiki','seasons','factions','riot'];
   const modes={};
   let view=validView(params.get('layout'))?params.get('layout'):'table';
-  let model,course,lesson,closeReference;
+  let model,course,lesson;
   function updateTabs(){
     for(const tab of tabs)tab.setAttribute('aria-pressed',String(tab.dataset.view===view));
   }
   function library(focus=true){
     motion.clear(preview);
-    model=lesson=closeReference=null;
+    model=lesson=null;
+    preview.removeAttribute('data-chaos');
     const menu=el('lessonLibrary');
     preview.innerHTML='';
     preview.hidden=el('practiceNav').hidden=el('lessonCoach').hidden=true;
@@ -43,8 +44,8 @@
     else library(false);
   }
   const notes={
-    spring:'Spring · Income +2. Tax +3. Gossip shows two cards. Intrigue must reveal at least one.',
-    summer:'Summer · Earn +2. Divine inspects two cards. Curse asks for 3 coins or 1 influence. Renounce discards privately.',
+    spring:'Spring · Income +2. Tax +3. Gossip shows 2 influences. Intrigue must reveal at least 1.',
+    summer:'Summer · Earn +2. Divine inspects 2 influences. Curse asks for 3 coins or 1 influence. Renounce discards privately.',
     fall:'Fall · Purge, Overthrow, Contract, Assassinate and Retaliate cost 1 less.',
     winter:'Winter · No income. Loot 2. Extort and Enforce 3. Summon draws two and discards two.'
   };
@@ -56,55 +57,19 @@
   }
   const observer=typeof ResizeObserver==='function'?new ResizeObserver(scaleFrames):null;
   if(!observer)window.addEventListener('resize',scaleFrames);
-  // The reference uses the reserved decision space. Hovering never changes
-  // a choice or moves the hand. A touch still selects the action directly.
-  function bindReference(data){
-    const panel=preview.querySelector('.move-reference');
-    if(!panel)return;
-    const center=panel.parentElement;
-    panel.id='tableReference';
-    let active;
-    closeReference=()=>{
-      if(!active)return false;
-      active.removeAttribute('aria-describedby');
-      active=null;
-      center.classList.remove('reading-move');
-      panel.hidden=true;
-      panel.innerHTML='';
-      return true;
-    };
-    for(const move of preview.querySelectorAll('[data-reference]')){
-      const open=()=>{
-        if(active===move||motion.busy())return;
-        closeReference();
-        active=move;
-        panel.innerHTML=reference(data,move.dataset.reference);
-        panel.hidden=false;
-        center.classList.add('reading-move');
-        move.setAttribute('aria-describedby',panel.id);
-      };
-      const close=()=>{if(active===move)closeReference();};
-      // Movement, not a synthetic enter on rerender, opens a new preview.
-      move.onpointermove=e=>{if(e.pointerType!=='touch'&&!e.buttons)open();};
-      move.onpointerleave=move.onblur=move.onpointerdown=close;
-      move.onfocus=()=>{if(move.matches?.(':focus-visible')!==false)open();};
-    }
-  }
   function paint(focus=false,snapshot=model.snapshot()){
-    closeReference=null;
     observer?.disconnect();
     motion.clear(preview);
     let data=snapshot;
     const current=data.room.season;
     preview.setAttribute('data-season',current||'');
+    preview.setAttribute('data-chaos',String(!!data.room.riot));
     const selected=keys.filter(key=>modes[key]);
     if(lessons){
       const header=el('lessonCoach');
       header.hidden=view==='table';
-      if(view==='table'){
-        const coach=data.lessonResult||data.kind==='handoff'?'':lessons.hint(lesson,data,view);
-        data={...data,coach,lessonLabel:lesson.label,lessonStart:!data.action&&['turn','ready','claim','counterOffer'].includes(data.kind)};
-      }else header.textContent=lessons.hint(lesson,data,view);
+      if(view==='table')data={...data,lessonLabel:lesson.label,lessonId:lesson.id};
+      else header.textContent=lessons.hint(lesson,data,view);
     }else{
       season.hidden=!modes.seasons;
       if(current)season.value=current;
@@ -120,7 +85,8 @@
       button.setAttribute('aria-pressed',String(key==='classic'?!selected.some(id=>id!=='shiki'):!!modes[key]));
     }
     const comparing=view==='compare';
-    el('note').textContent=lessons?lesson.group+' · '+(course.indexOf(lesson)+1)+' of '+course.length:notes[current]||(data.room.riot?'Chaos · Loot and Overthrow replace Earn and Purge until coins return to the treasury.':
+    const watch=data.observing&&['claim','counterClaim'].includes(data.kind);
+    el('note').textContent=watch?'Pass to watch Mei discard and draw. Challenge to see her prove the claim first.':lessons?lesson.group+' · '+(course.indexOf(lesson)+1)+' of '+course.length:notes[current]||(data.room.riot?'Chaos · Loot and Overthrow replace Earn and Purge until coins return to the treasury.':
       'Practice with scripted opponents. Combine modes or switch layouts at any step.');
     preview.innerHTML=comparing?compare(data):render(data,view);
     if(comparing){
@@ -130,7 +96,6 @@
       }
       scaleFrames();
     }else{
-      if(view==='table')bindReference(data);
       for(const name of ['pass','challenge','decline','counter','deck','inspect','payment','choose-card']){
         const attr='data-'+name;
         for(const button of preview.querySelectorAll('['+attr+']')){
@@ -218,7 +183,6 @@
     scene.onchange=el('reset').onclick=()=>reset();
     document.addEventListener('keydown',event=>{
       if(event.key!=='Escape'||!model)return;
-      if(closeReference?.())return;
       const v=model.snapshot();
       if(v.action||v.drawer)run('back');
     });

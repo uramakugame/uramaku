@@ -37,15 +37,15 @@ const practice=(search='',enabled=true,animate=false)=>preview(search,enabled,an
   assert(!h.find('[data-do="next"]'));
   h.click('[data-do="reset"]');
   h.click('[data-decline]');
-  assert.match(h.find('#tableGuide').textContent,/Pay 2 to hide 2/);
+  assert.equal(h.find('.prompt h2').textContent,'Hide 2 influences');
   h.click('[data-counter="keepOne"]');
-  assert.match(h.find('#tableGuide').textContent,/Choose 1 card/);
+  assert.match(h.find('.prompt').textContent,/Choose 1 influence/);
   h.click('[data-do="card"][data-value="0"]');
   assert(!h.find('[data-do="next"]'));
   h.click('[data-do="reset"]');
   h.click('[data-counter="courtesan"]');
   h.click('[data-do="card"][data-value="0"]');
-  assert.match(h.find('#tableGuide').textContent,/1 more card/);
+  assert.match(h.find('.prompt').textContent,/1 more influence/);
   h.click('[data-do="card"][data-value="1"]');
   h.click('[data-do="close"]');
   assert(h.find('[data-do="next"]'));
@@ -94,8 +94,13 @@ for(const layout of ['table','hand']){
     assert(h.window.location.search.includes('lesson='+(id==='divinate'?'divine':id)));
     assert(h.find('.'+layout+'.n4'));
     assert.equal(h.find('#lessonCoach').hidden,layout==='table');
-    const guide=h.find(layout==='table'?'.table-center .scene-guide':'#lessonCoach');
-    assert(guide?.textContent.length>12,id);
+    assert(!h.find('.scene-guide'));
+    if(layout==='table'){
+      const title=h.find('.table-center h2')||h.find('.table-center .decision-question');
+      assert(title?.textContent,id);
+      if(id==='tax')assert.equal(title.textContent,'Tax');
+      if(id==='bluff')assert.equal(title.textContent,'Challenge Tax');
+    }else assert(h.find('#lessonCoach').textContent.length>12,id);
     assert(!h.find('[data-do="next"]'));
     steps[id]();
     assert.equal(h.find('.prompt-done h2')?.textContent,'Scene complete',id);

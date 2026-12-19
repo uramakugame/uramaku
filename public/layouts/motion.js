@@ -7,10 +7,13 @@
   const actionSounds={earn:'coin',loot:'coin',extort:'coin',tax:'coin',summon:'confirm',intrigue:'intrigue',
     hireBlade:'attackHireBlade',assassinate:'attackAssassinate',purge:'attackPurge',overthrow:'attackOverthrow',
     divinate:'intrigue',curse:'challenge'};
-  let locked=false;
+  let locked=false,afterExchange=null;
+  const exchanges=new Set();
   const jobs=[],moving=[];
   function later(delay,fn){jobs.push(setTimeout(fn,delay));}
   function clear(preview){
+    afterExchange=null;
+    exchanges.clear();
     while(jobs.length)clearTimeout(jobs.pop());
     for(const item of moving.splice(0)){cards.cancel(item);flip.cancel(item);}
     locked=false;
@@ -32,7 +35,9 @@
     preview.setAttribute('aria-busy','true');
     preview.querySelector('.stage').inert=true;
     // clear() cancels this alongside the other effects on reset or layout change.
-    later(850,finish);
+    // A public discard needs time to flip before its face-down replacement.
+    // Let it finish alongside the pause rather than cutting off the draw.
+    later(850,()=>{if(exchanges.size)afterExchange=finish;else finish();});
   }
   function capture(preview){
     return preview.querySelector('.drawn .room-role-card,.private-draw .room-role-card')?.getBoundingClientRect();
@@ -164,8 +169,18 @@
       const p=room.players.find(p=>p.id===move.playerId);
       if(!el||!enabled)continue;
       moving.push(el);
-      cards.animate(el,{kind:'replace',fromRole:move.playerId==='you'?old.you.influences[move.slot]:move.shownRole,
-        oldFaction:faction(old.room.players.find(x=>x.id===p.id),move.slot),faction:faction(p,move.slot),reveal:p.id==='you'});
+      const own=p.id===v.you.id;
+      if(!own)exchanges.add(el);
+      const complete=()=>{
+        if(!exchanges.delete(el)||exchanges.size)return;
+        const finish=afterExchange;
+        afterExchange=null;
+        finish?.();
+      };
+      const started=cards.animate(el,{kind:'replace',fromRole:own?old.you.influences[move.slot]:move.shownRole,
+        oldFaction:faction(old.room.players.find(x=>x.id===p.id),move.slot),faction:faction(p,move.slot),
+        reveal:own,revealDiscard:!own&&!!move.shownRole,onComplete:complete});
+      if(!started)complete();
     }
     const losses=room.revealedCards.slice(old.room.revealedCards.length);
     if(losses.length){
