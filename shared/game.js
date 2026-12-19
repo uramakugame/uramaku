@@ -14,6 +14,10 @@ function validShikiCast(roles,size){
   if(roles.length===ROLE_KEYS.length)return size===2||size===3;
   return size===2&&roles.length===ROLE_KEYS.length-2&&SHIKI_PAIRS.some(pair=>pair.every(id=>!roles.includes(id)));
 }
+// The first choice is the default whenever a host changes decks.
+const CLASSIC_SUPPLIES=Object.freeze([5,6,7]);
+const SHIKI_SUPPLIES=Object.freeze([7,8,9]);
+const treasurySupplies=shiki=>shiki?SHIKI_SUPPLIES:CLASSIC_SUPPLIES;
 const FACTIONS = ['order','underworld'];
 const SEASONS = ['spring','summer','fall','winter'];
 const cast = room => room.cast || (room.shiki ? ROLE_KEYS : BASE_ROLES);
@@ -40,7 +44,7 @@ function configureShiki(room,id,settings={}) {
   if(enabled){
     if(!validShikiCast(roles,cards))return invalid;
   }else if(cards!==2||seasons||!Array.isArray(roles)||roles.length!==BASE_ROLES.length||!BASE_ROLES.every(k=>roles.includes(k)))return invalid;
-  if(enabled!==room.shiki)room.treasuryCoinsPerPlayer=enabled?7:5;
+  if(enabled!==room.shiki)room.treasuryCoinsPerPlayer=treasurySupplies(enabled)[0];
   room.shiki=enabled;
   // Including the expansion does not opt a room into the seasonal cycle.
   room.seasons=enabled&&(seasons??false);
@@ -78,8 +82,9 @@ function configureTreasuryMode(room,id,settings={}){
   if(!settings||typeof settings!=='object'||Array.isArray(settings))return{ok:false,error:'Invalid Riot Mode settings.'};
   const {enabled,coinsPerPlayer}=settings;
   if((enabled===undefined&&coinsPerPlayer===undefined)||(enabled!==undefined&&typeof enabled!=='boolean'))return{ok:false,error:'Invalid Riot Mode settings.'};
-  if(coinsPerPlayer!==undefined&&![5,6,7].includes(coinsPerPlayer))return{ok:false,error:'Treasury coin supply must be 5, 6 or 7 coins per player.'};
-  if(room.shiki&&coinsPerPlayer!==undefined&&coinsPerPlayer!==7)return{ok:false,error:'Shiki uses 7 coins per player.'};
+  if(coinsPerPlayer!==undefined&&!treasurySupplies(room.shiki).includes(coinsPerPlayer)){
+    return {ok:false,error:room.shiki?'Shiki coin supply must be 7, 8 or 9 coins per player.':'Treasury coin supply must be 5, 6 or 7 coins per player.'};
+  }
   if(enabled!==undefined)room.treasuryMode=enabled;
   if(coinsPerPlayer!==undefined)room.treasuryCoinsPerPlayer=coinsPerPlayer;
   return{ok:true};
@@ -123,7 +128,7 @@ function startGame(room,{shuffleSeats=true}={}) {
   room.deck=room.revealFactions?FACTIONS.flatMap(f=>shuffle(all.filter(r=>faction(r)===f))):shuffle(all);
   room.discard=[];room.revealedCards=[];room.sharedInvestigations=[];
   const coins=room.shiki?2:1;
-  room.treasuryCoinsPerPlayer=room.shiki?7:(room.treasuryCoinsPerPlayer??5);
+  room.treasuryCoinsPerPlayer??=treasurySupplies(room.shiki)[0];
   room.totalCoins=room.treasuryMode?room.treasuryCoinsPerPlayer*n:null;
   room.treasuryCoins=room.treasuryMode?room.totalCoins-coins*n:null;
   room.economyWinThreshold=room.treasuryMode?(n===2?10:n===3?12:14)+(room.shiki?2:0):null;
@@ -235,7 +240,7 @@ function publicState(room) {
   const {drawnRole,drawnRoles,unknownIndices,hidden,chosen,viewers,continuation,slot,indices,roles,...pending}=room.pending||{};
   return { code:room.code,shiki:!!room.shiki,seasons:!!room.seasons,season:season(room),rules:rules(room),cast:cast(room).slice(),handSize:handSize(room),
     ...(room.revealFactions?{factionPiles:{draw:counts(room.deck),discard:counts(room.discard)}}:{}),name:room.name||`${player(room,room.hostId)?.name||room.code}'s room`,visibility:room.visibility==='public'?'public':'private',revision:room.revision||0,matchNumber:room.matchNumber||1,status:room.status,maxPlayers:room.maxPlayers??MAX_PLAYERS,revealFactions:room.revealFactions===true,treasuryMode:isTreasury(room),treasuryCoins:room.treasuryCoins,totalCoins:room.totalCoins,economyWinThreshold:room.economyWinThreshold,riot:isRiot(room),purgeCost:purgeCost(room),mandatoryPurge:room.mandatoryPurge===true,turnNumber:room.turnNumber||0,roundNumber:room.roundNumber||1,winType:room.winType||null,hostId:room.hostId,turnPlayerId:current(room)?.id||null,nextTurnPlayerId:nextTurn(room)?.id||null,
-    challengeTimerEnabled:room.challengeTimerEnabled!==false,challengeDurationSeconds:room.challengeDurationSeconds??15,treasuryCoinsPerPlayer:room.treasuryCoinsPerPlayer??5,
+    challengeTimerEnabled:room.challengeTimerEnabled!==false,challengeDurationSeconds:room.challengeDurationSeconds??15,treasuryCoinsPerPlayer:room.treasuryCoinsPerPlayer??treasurySupplies(room.shiki)[0],
     players:room.players.map(p=>({id:p.id,name:p.name,...(p.bot?{bot:true}:{}),coins:p.coins,alive:p.alive,ready:p.ready,connected:p.connected!==false,influenceCount:p.influences.length,...(room.status!=='lobby'&&room.revealFactions===true?{influenceFactions:p.influences.map(r=>faction(r))}: {})})),
     spectators:(room.spectators||[]).map(p=>({id:p.id,name:p.name,connected:p.connected!==false})),
     challengeLosses:(room.challengeLosses||[]).map(q=>({kind:'lose',loserId:q.loserId,reason:q.reason,lossCount:q.lossCount||1,decisionId:q.decisionId})),
@@ -1063,7 +1068,7 @@ function addSpectator(room, id, name) {
   if(room.players.some(p=>p.name.toLowerCase()===clean.toLowerCase())||(room.spectators||[]).some(p=>p.name.toLowerCase()===clean.toLowerCase()))return{ok:false,error:'That nickname is already in use.'};
   room.spectators ||= []; room.spectators.push({id,name:clean,connected:true}); room.log.push(`${clean} joined as a spectator.`); return{ok:true};
 }
-const api={MAX_PLAYERS,BASE_ROLES,SHIKI_PAIRS,validShikiCast,counterOptions,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
+const api={MAX_PLAYERS,BASE_ROLES,treasurySupplies,SHIKI_PAIRS,validShikiCast,counterOptions,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
 
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.URAMAKU_GAME=api;

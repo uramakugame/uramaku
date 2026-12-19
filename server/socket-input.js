@@ -9,6 +9,9 @@ const slot=value=>Number.isInteger(value)&&value>=0&&value<=2;
 const optional=check=>value=>value===undefined||check(value);
 const code=value=>typeof value==='string'&&/^[a-z0-9]{4}$/i.test(value.trim());
 const reactions=require('../shared/reactions');
+const {treasurySupplies}=require('./game');
+// Check the union at the transport boundary. The room enforces its own deck.
+const supplies=new Set([...treasurySupplies(false),...treasurySupplies(true)]);
 const shapes={
   createRoom:{nickname:name}, joinRoom:{code,nickname:name}, joinSpectator:{code,nickname:name},
   prepareEntry:{kind:value=>['create','join','spectator'].includes(value),code:optional(code),nickname:name},
@@ -24,7 +27,7 @@ const shapes={
   chooseDeck:{faction:v=>['order','underworld'].includes(v)},
   chooseCard:{cardIndex:v=>Number.isInteger(v)&&v>=0&&v<=4},
   choosePayment:{pay:boolean},returnInspection:{reverse:boolean},
-  setRevealFactions:{enabled:boolean}, setTreasuryMode:{enabled:optional(boolean),coinsPerPlayer:optional(value=>[5,6,7].includes(value))},
+  setRevealFactions:{enabled:boolean}, setTreasuryMode:{enabled:optional(boolean),coinsPerPlayer:optional(value=>supplies.has(value))},
   setChallengeTimer:{enabled:optional(boolean),seconds:optional(value=>Number.isInteger(value)&&value>=10&&value<=60)},
   setMaxPlayers:{maxPlayers:value=>Number.isInteger(value)&&value>=2&&value<=6},
   ready:{ready:boolean}, startGame:{bots:optional(v=>v===3)}, rematch:{},

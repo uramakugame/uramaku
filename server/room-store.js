@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {Database}=require('node:sqlite');
-const ROLES=require('../shared/roles');
+const {ROLES,treasurySupplies}=require('./game');
 const VERSION=1,SCHEMA_VERSION=2;
 const engagement=require('./engagement');
 
@@ -21,7 +21,7 @@ function validate(room){
   if(room.handSize!==undefined&&![2,3].includes(room.handSize))throw Error('Invalid saved hand size');
   for(const role of [...(room.pending?.drawnRoles||[]),...room.deck,...room.discard,...room.players.flatMap(p=>p.influences)])if(!Object.hasOwn(ROLES,role))throw Error('Unknown saved role');
   if(!Number.isInteger(room.turn)||!Number.isInteger(room.turnNumber)||!room.log.every(line=>typeof line==='string'))throw Error('Invalid saved turn');
-  if(room.treasuryCoinsPerPlayer!==undefined&&![5,6,7].includes(room.treasuryCoinsPerPlayer))throw Error('Invalid saved Treasury coin supply');
+  if(room.treasuryCoinsPerPlayer!==undefined&&!treasurySupplies(room.shiki).includes(room.treasuryCoinsPerPlayer))throw Error('Invalid saved Treasury coin supply');
   if(room.challengeLosses!==undefined&&(!Array.isArray(room.challengeLosses)||room.challengeLosses.some(q=>q.kind!=='lose'||q.parallel!==true||!room.players.some(p=>p.id===q.loserId&&p.alive)||!Number.isInteger(q.lossCount)||q.lossCount<1)))throw Error('Invalid saved challenge penalties');
   if(room.pending?.responseDecisionId!==undefined&&(typeof room.pending.responseDecisionId!=='string'||!room.pending.responseDecisionId.length||room.pending.responseDecisionId.length>128))throw Error('Invalid saved target response ID');
   if(room.pending?.targetResponse!==undefined&&!['undecided','allow'].includes(room.pending.targetResponse))throw Error('Invalid saved target response');

@@ -92,7 +92,7 @@ for(let seats=2;seats<=6;seats++)for(let game=0;game<12;game++){
   const r=g.createGame('SIM',participants[0]);
   r.players=participants;r.revealFactions=factions;r.treasuryMode=riot;r.challengeTimerEnabled=false;
   assert(g.configureShiki(r,'p0',setup).ok);
-  if(riot&&!setup.enabled)r.treasuryCoinsPerPlayer=[5,6,7][game%3];
+  if(riot)assert(g.configureTreasuryMode(r,'p0',{coinsPerPlayer:g.treasurySupplies(r.shiki)[game%3]}).ok);
   g.startGame(r);
   const expected=r.cast.flatMap(k=>[k,k,k]).sort();
   try{

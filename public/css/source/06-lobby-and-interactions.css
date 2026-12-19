@@ -74,7 +74,6 @@
 .lobby-options summary::marker{color:#896633}
 .lobby-options summary:hover{color:#82313a}
 .lobby-options[open]{padding-bottom:10px}
-.lobby-options .lobby-room-settings{margin-top:2px}
 .lobby-options+.lobby-reference-actions{border-top:1px solid #cdbba1;margin-top:0;padding-top:16px}
 @media(max-width:780px){
  .lobby-dashboard .lobby-intro{gap:9px}
@@ -175,12 +174,6 @@ img[src*="/assets/portraits/swordsman.jpg"]{object-position:75% 12%!important}
 
 /* Room metadata and discovery extend the existing lobby/dialog styles. */
 .lobby-intro-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.lobby-room-settings{display:flex;flex-direction:column;gap:8px;margin:15px 0 20px}
-.lobby-room-settings label{font-size:13px;font-weight:700}
-.lobby-room-settings input,.lobby-room-settings select{min-width:0;width:100%;min-height:40px;background:#f9efde;color:#38271e;border:1px solid #b99d79;border-radius:5px;padding:8px}
-.lobby-room-settings small{font-size:12px;line-height:1.5;color:#6b5945}
-.lobby-room-name-input{display:flex;gap:8px;align-items:center}
-.lobby-room-name-input input{flex:1}.lobby-room-name-input button{flex:none}
 .room-browser-dialog{width:min(94vw,800px);max-height:90dvh;overflow-y:auto}
 .room-browser-search{display:flex;gap:10px;align-items:stretch}
 .room-browser-search input{min-width:0;flex:1;margin:0}

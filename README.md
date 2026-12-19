@@ -13,7 +13,7 @@ npm ci
 npm start
 ```
 
-Open http://localhost:3000. Create a room, browse public lobbies, or join a four-character code from another browser or tab. Mark every player ready, then start the match. The host chooses the deck before selecting optional modes. The base game starts with 2 cards and 1 coin. Shiki adds Shrine Maiden and Abbot and starts with 3 cards and 2 coins. Seasons is off by default and available with Shiki. Factions and Riot work with either deck. Riot supplies 5 coins per player by default, or 7 with Shiki, including starting coins. Room options control capacity and visibility. In Shiki, choose a starting hand alongside the deck settings. Two influences allow one optional role-pair swap. Advanced settings hold the challenge timer. The timer starts at 15 seconds and can be set to 10–60 seconds or disabled.
+Open http://localhost:3000. Create a room, browse public lobbies, or join a four-character code from another browser or tab. Mark every player ready, then start the match. The host chooses the deck before selecting optional modes. Classic starts with 2 influences and 1 coin. Shiki adds Shrine Maiden and Abbot and starts with 3 influences and 2 coins. With Shiki, the host can choose 2 influences and optionally exclude a single pair. The room summary shows the hand size and any excluded pair. Seasons is off by default and available with Shiki. Factions and Riot work with either deck. Riot supplies 5, 6 or 7 coins per player with Classic (default 5) and 7, 8 or 9 with Shiki (default 7), including starting coins. Use the pencil next to the room name to rename it. Set visibility and capacity above the player list. Advanced settings hold the challenge timer. The timer starts at 15 seconds and can be set to 10–60 seconds or disabled.
 
 The server now saves rooms and reconnect credentials in SQLite at `data/uramaku.sqlite` by default. Restarting it restores the saved hands, deck, turn and pending decision. Keep the `data/` directory when updating the application. A browser tab's private token restores its original seat; language and sound preferences stay in browser storage. Recovery after closing the tab is not guaranteed. No database installation is needed with Node 26.
 
@@ -31,11 +31,9 @@ The language switch is controlled by `languageToggleEnabled` in `shared/i18n.js`
 
 Open [Practice scenes](https://uramaku-development.up.railway.app/tutorial.html) or select **Practice scenes** from the lobby. Pick any ability or decision and play it on Table. Links saved with Hand still open the correct scene. A scene ends with feedback, replay and navigation controls. The browser keeps completion marks locally. No multiplayer room is created. See [scene coverage](docs/tutorial.md).
 
-## Review the home page and lobby
+## Home page and lobby
 
-[Open Jade](https://uramaku-development.up.railway.app/?style=jade), [Ink](https://uramaku-development.up.railway.app/?style=ink) or [Festival](https://uramaku-development.up.railway.app/?style=festival). Switch designs within the home page and any real waiting room. The choice stays in the URL and leaves the room settings unchanged. The regular address keeps the current design.
-
-**Sample lobby** adds `&preview=lobby`. This four-seat example runs locally without connecting to a match. Try the settings, ready status or a character swap, then select Home to create a playable room. The sample checks the same Shiki feature flag as practice scenes.
+[Open the development game](https://uramaku-development.up.railway.app/) or [try the sample lobby](https://uramaku-development.up.railway.app/?preview=lobby). Both use Jade. The sample uses the same setup controls with four simulated players and the server’s Shiki availability setting. It does not create a room or connect to multiplayer. Leave the sample to host a game.
 
 ## Archived game layout studies
 
