@@ -45,7 +45,7 @@ module.exports=function preview(search,enabled=true,animate=false,page=html){
     return {then(fn){result=fn(result);return this;}};
   };
   const context=vm.createContext({window,document,URLSearchParams,structuredClone,console,setTimeout(fn,delay){
-    if(!animate)return;
+    // Reading time still applies when the browser prefers reduced motion.
     timers.set(++serial,{fn,delay});return serial;
   },clearTimeout(id){timers.delete(id);}});
   for(const script of scripts){

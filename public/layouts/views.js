@@ -65,7 +65,7 @@
       aria-label="${escape(label)}" data-value="${select?i:role.actionId}">${art}</button>`;
   }
   function seat(v,p,index){
-    const {room,you}=v,own=p.id===you.id,active=p.id===room.turnPlayerId&&room.status==='playing';
+    const {room,you}=v,own=p.id===you.id,active=p.alive&&p.id===room.turnPlayerId&&room.status==='playing';
     const target=v.eligible.includes(p.id),chosen=v.target===p.id;
     const hand=Array.from({length:p.influenceCount},(_,i)=>own?face(v,you.influences[i],i):
       cards.hidden({slot:i,faction:p.influenceFactions?.[i]}));
@@ -75,7 +75,7 @@
     while(hand.length<room.handSize)hand.push('<span class="empty-card" aria-label="Waiting for an influence"></span>');
     const reactions=own&&v.live&&root?.URAMAKU_PLAYER_REACTIONS?.controls({room,you,compact:true});
     const stack=`<div class="cards">${hand.join('')}</div>`;
-    return `<article data-seat="${escape(p.id)}" class="seat seat-${index} ${own?'self':''} ${active?'active':''} ${target?'targetable':''} ${chosen?'chosen':''}">
+    return `<article data-seat="${escape(p.id)}" ${!p.alive&&p.influenceCount===0&&room.revealedCards.some(c=>c.playerId===p.id)?'style="opacity:.62"':''} class="seat seat-${index} ${own?'self':''} ${active?'active':''} ${target?'targetable':''} ${chosen?'chosen':''}">
       <div class="identity"><b>${escape(p.name)}</b>${coin(p.coins)}${p.connected===false?'<em>Offline</em>':''}${active?'<em>Turn</em>':p.alive?'':'<em>Out</em>'}</div>
       ${reactions?`<div class="own-hand">${stack}${reactions}</div>`:stack}
       ${target?`<button class="select-seat" data-do="target" data-value="${escape(p.id)}" aria-pressed="${chosen}" aria-label="Target ${escape(p.name)}"><span>${chosen?'Selected':'Target'}</span></button>`:''}
@@ -133,6 +133,10 @@
     const title=(label,description='')=>`<h2>${label}</h2>${v.hint?`<p class="step-hint">${escape(v.hint)}</p>`:description?`<p>${description}</p>`:''}`;
     const timer=v.live&&v.room.pending?.stage==='challenge'&&Number.isFinite(v.room.pending.challengeDeadline)?' <span class="time-left" aria-live="off" data-time-left></span>':'';
     const top=`<div class="kicker">${turn}${timer}</div>`;
+    if(v.announcement){
+      const color={challenge:'#f2bd62',proof:'#7fe0b4',bluff:'#ff9292'}[v.announcement];
+      return '<div role="status"><h2'+(color?' style="color:'+color+'"':'')+'>'+escape(v.headline)+'</h2><p>'+escape(v.message)+'</p></div>';
+    }
     if(kind==='finished')return '<div class="kicker">Match complete</div>'+title(escape(v.headline),escape(v.message||''));
     if(kind==='waiting')return top+title(escape(v.headline),escape(v.message||''));
     if(kind==='handoff')return top+title(escape(v.headline||'Turn complete'),v.nextPlayer==='You'?'You play next.':escape(v.nextPlayer)+' plays next.');
@@ -215,7 +219,7 @@
     const offset=Math.max(0,players.findIndex(p=>p.id===v.you.id));
     const [me,...others]=[...players.slice(offset),...players.slice(0,offset)].map((p,i)=>seat(v,p,i));
     const redundant=layout==='table'&&v.kind==='inspect'&&!v.room.revealFactions;
-    const note=redundant||['done','look','lose','handoff'].includes(v.kind)||v.drawer?'':panels.seasonNote(v.room,v.action);
+    const note=v.announcement||redundant||['done','look','lose','handoff'].includes(v.kind)||v.drawer?'':panels.seasonNote(v.room,v.action);
     const prompt=`<section class="prompt prompt-${v.kind} ${v.action?'picked':''}" tabindex="-1" aria-live="polite">${decision(v)}${note}</section>`;
     let body;
     if(layout==='table'){
@@ -243,7 +247,60 @@
         <div class="frame"><div inert>${render(view,key)}</div></div>
         <h2>${d.title}</h2><p>${d.text}</p><p>${d.trade}</p></article>`).join('')}</div></div>`;
   }
-  const api={render,compare,designs};
+  // Build read-only views from public events. A proof deck choice or a
+  // manual loss can arrive in a later packet than the challenge itself.
+  function challengeFrames(old,next,lang=i18n.getLanguage()){
+    const {room,you}=next,event=room.lastChallenge;
+    if(!event||!old||old.room.status!=='playing'||old.room.matchNumber!==room.matchNumber)return [];
+    const fresh=event.number!==(old.room.lastChallenge?.number||0);
+    const loser=event.proved?event.challengerId:event.claimantId;
+    const losses=room.revealedCards.slice(old.room.revealedCards.length)
+      .filter(c=>c.playerId===loser&&/^Failed /.test(c.reason));
+    if(!fresh&&!losses.length)return [];
+    const t=(key,params)=>i18n.get(key,lang,params);
+    const name=id=>id===you.id?(lang==='jp'?'あなた':'You'):room.players.find(p=>p.id===id)?.name;
+    const frames=[];
+    function add(base,announcement,headline,message,duration){
+      frames.push({...base,room:{...base.room,pending:null,challengeLosses:[]},
+        kind:'waiting',action:null,drawer:false,eligible:[],target:null,chooseCard:false,
+        announcement,headline,message,duration});
+    }
+    const before=old.room,after=room;
+    const role=game.ROLES[event.role];
+    if(fresh){
+      const own=event.claimantId===you.id;
+      add(old,'challenge',t('challengeIntro'),t(event.challengerId===you.id?'challengeByYou':'challengeBy',
+        {player:name(event.challengerId),target:own&&lang==='en'?'you':name(event.claimantId)}),1200);
+      // Apply only the proved player's replacement. Losses, coins, victory
+      // and the incoming player's private hand must wait for their own step.
+      let proof=old;
+      if(event.proved&&after.cardMoveNumber>before.cardMoveNumber){
+        const moves=after.cardMoves.filter(m=>m.number>before.cardMoveNumber&&m.reason==='proof'&&m.playerId===event.claimantId);
+        if(moves.length){
+          const players=before.players.map((p,i)=>p.id!==event.claimantId?p:
+            {...p,influenceFactions:after.players[i].influenceFactions});
+          proof={...old,room:{...before,players,cardMoves:moves,cardMoveNumber:moves.at(-1).number,
+            discardPile:after.discardPile,drawPile:after.drawPile,factionPiles:after.factionPiles},
+            you:own?{...old.you,influences:you.influences}:old.you};
+        }
+      }
+      add(proof,event.proved?'proof':'bluff',t(event.proved?'challengeTrue':'challengeFalse'),
+        t(event.proved?(own?'challengeRevealYou':'challengeReveal'):'challengeBluff',
+          {player:name(event.claimantId),role:i18n.role(event.role,lang)}),1500);
+    }
+    if(losses.length){
+      const out=!after.players.find(p=>p.id===loser)?.alive;
+      const attack=event.proved?role:game.ROLES.assassin;
+      const key=event.proved&&event.counter?'counter':'action';
+      const action=attack[key+(lang==='jp'?'Jp':'')];
+      add(next,'loss',t(out?(loser===you.id?'challengeOutYou':'challengeOut'):'challengePenalty',{player:name(loser)}),
+        t(losses.length>1?'challengeDouble':'challengeSingle',{player:name(loser),action,
+          cause:t(event.proved?'challengeFailedCause':'challengeBluffCause')}),losses.length>1?2000:1500);
+    }
+    return frames;
+  }
+
+  const api={render,compare,designs,challengeFrames};
   if(node)module.exports=api;
   else root.URAMAKU_VIEWS=api;
 })(typeof window==='undefined'?null:window);

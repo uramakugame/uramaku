@@ -57,6 +57,10 @@ assert(!html.includes('socket.io'));
   assert(h.find('#preview').inert);
   assert.match(h.find('.prompt').textContent,/Mei claims Lord/);
   h.click('#nextStep');
+  assert.match(h.find('.prompt').textContent,/Akira challenges Mei/);
+  h.fire(1200);
+  assert.match(h.find('.prompt').textContent,/Mei reveals Lord/);
+  h.fire(1500);
   assert(!h.find('#preview').inert);
   h.click('#autoPlay');
   h.fire(1800);
@@ -76,6 +80,13 @@ assert(!html.includes('socket.io'));
   assert(h.find('#nextStep').disabled);
   assert(!h.find('#backStep').disabled);
   h.click('#backStep');h.click('#nextStep');
+  assert.match(h.find('.prompt').textContent,/Sora challenges you/);
+  assert.equal(h.find('#stepLabel').textContent,'');
+  h.fire(1200);
+  assert.match(h.find('.prompt').textContent,/You reveal Magistrate/);
+  h.fire(1500);
+  assert.match(h.find('.prompt').textContent,/Sora is eliminated/);
+  h.fire(1500);
   assert.equal(h.find('.prompt h2').textContent,'You win');
 }
 {

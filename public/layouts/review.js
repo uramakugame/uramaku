@@ -33,9 +33,9 @@
       el('watchSeat').disabled=busy||finished;
       el('watchSeat').setAttribute('aria-pressed',String(watch));
       el('watchSeat').textContent=watch?'Take my seat':'Watch bots';
-      const mode=finished?'Match complete':replay?'Replay':busy?'Dealing':input?'Your move':watch?'Watching':'Bot table';
+      const mode=busy?'Resolving':finished?'Match complete':replay?'Replay':input?'Your move':watch?'Watching':'Bot table';
       el('stepCount').textContent=mode+' · '+(match.index+1)+(replay?' / '+match.length:'');
-      el('stepLabel').textContent=label;
+      el('stepLabel').textContent=busy?'':label;
       if(auto&&!busy&&!input&&!document.hidden)timer=setTimeout(()=>move(()=>match.next(watch)),1800);
     }
     function paint(previous,rewind=false){

@@ -23,21 +23,34 @@
   // incoming seat just paid coins or was the target of Extort.
   function handoff(outgoing,oldYou,after){
     if(!outgoing.turnNumber||outgoing.turnNumber+1!==after.room.turnNumber||
-       root.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return null;
+       (root.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&(!after.live||after.room.lastChallenge?.number===outgoing.lastChallenge?.number)))return null;
     const frames=root.URAMAKU_FEEDBACK.timeline(outgoing,after.room,oldYou,after.you);
     if(!frames[1]?.turn)return null;
     const next=after.room.players.find(p=>p.id===after.room.turnPlayerId);
     return {...after,...frames[0],kind:'handoff',action:null,eligible:[],target:null,chooseCard:false,
       lessonResult:null,nextPlayer:next.id===after.you.id?'You':next.name};
   }
-  function pause(preview,finish){
+  function pause(preview,finish,duration=850){
     locked=true;
     preview.setAttribute('aria-busy','true');
     preview.querySelector('.stage').inert=true;
     // clear() cancels this alongside the other effects on reset or layout change.
     // A public discard needs time to flip before its face-down replacement.
     // Let it finish alongside the pause rather than cutting off the draw.
-    later(850,()=>{if(exchanges.size)afterExchange=finish;else finish();});
+    later(duration,()=>{if(exchanges.size)afterExchange=finish;else finish();});
+  }
+  function playChallenge(preview,old,next,paint,finish){
+    const frames=root.URAMAKU_VIEWS.challengeFrames(old,next);
+    if(!frames.length)return false;
+    function advance(prior){
+      const frame=frames.shift();
+      if(!frame)return finish(prior);
+      paint(frame);
+      show(preview,prior,frame,frame.announcement);
+      pause(preview,()=>advance(frame),frame.duration);
+    }
+    advance(old);
+    return true;
   }
   function capture(preview){
     return preview.querySelector('.drawn .room-role-card,.private-draw .room-role-card')?.getBoundingClientRect();
@@ -188,10 +201,11 @@
       sound('discard');
       for(const id of new Set(losses.map(c=>c.playerId))){
         const p=old.room.players.find(x=>x.id===id);
+        if(v.announcement==='loss'&&!room.players.find(x=>x.id===id)?.alive)animate(seat(id),[{opacity:1},{opacity:.62}],300,losses.length>1?750:400);
         const items=Array.from(seat(id).querySelectorAll('.lost .room-role-card'));
-        for(const item of items.slice(-losses.filter(c=>c.playerId===id).length)){
+        for(const [index,item] of items.slice(-losses.filter(c=>c.playerId===id).length).entries()){
           const card=losses.find(c=>c.playerId===p.id&&item.classList.contains('portrait-'+c.role));
-          reveal(item,room.revealFactions?room.roles[card?.role]?.factionId:null,cmd==='play'?300:0);
+          reveal(item,room.revealFactions?room.roles[card?.role]?.factionId:null,(cmd==='play'?300:0)+index*350);
         }
       }
     }
@@ -210,7 +224,7 @@
       coinChange(seat(p.id).querySelector('.coin'),p.coins-old.room.players[i].coins);
     }
     if(room.treasuryMode)coinChange(preview.querySelector('.bank .coin'),room.treasuryCoins-old.room.treasuryCoins);
-    if(room.status==='finished')sound(room.players.find(p=>p.id===v.you.id)?.name===room.winner?'victory':'defeat');
+    if(room.status==='finished'&&!v.announcement)sound(room.players.find(p=>p.id===v.you.id)?.name===room.winner?'victory':'defeat');
   }
-  root.URAMAKU_STUDY_MOTION={show,clear,capture,handoff,pause,busy:()=>locked};
+  root.URAMAKU_STUDY_MOTION={show,playChallenge,clear,capture,handoff,pause,busy:()=>locked};
 })(window);

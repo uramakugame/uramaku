@@ -67,7 +67,7 @@ for(const layout of ['table','hand']){
   const card=i=>h.click('[data-do="card"][data-value="'+i+'"]');
   const steps={
     deal(){cmd('deal');assert.equal(h.find('.self').querySelectorAll('.room-role-card').length,2);},
-    earn(){act('earn');}, tax(){act('tax');}, bluff(){h.click('[data-challenge]');assert(h.find('[data-seat="mei"] .lost'));},
+    earn(){act('earn');}, tax(){act('tax');}, bluff(){h.click('[data-challenge]');assert.match(h.find('.prompt').textContent,/You challenge Mei/);h.drain();assert(h.find('[data-seat="mei"] .lost'));},
     extort(){act('extort',true);},intrigue(){act('intrigue',true);cmd('close');},summon(){act('summon');card(1);},
     assassinate(){act('assassinate',true);},contract(){act('hireBlade',true);},purge(){act('purge',true);},
     defense(){h.click('[data-pass]');counter('swordsman');},protect(){counter('magistrate');},
@@ -83,8 +83,8 @@ for(const layout of ['table','hand']){
       assert.match(h.find('.prompt').textContent,/draw from Order/);
     },
     factionProof(){
-      act('tax');assert.match(h.find('.prompt').textContent,/Mei challenged/);
-      h.click('[data-deck="underworld"]');assert(h.find('[data-seat="mei"] .lost'));
+      act('tax');assert.match(h.find('.prompt').textContent,/Mei challenges you/);h.drain();assert.match(h.find('.prompt').textContent,/Mei challenged/);
+      h.click('[data-deck="underworld"]');h.drain();assert(h.find('[data-seat="mei"] .lost'));
       assert.match(h.find('.prompt').textContent,/from Veil/);
     },
     riotEarn(){

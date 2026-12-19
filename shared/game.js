@@ -140,7 +140,7 @@ function startGame(room,{shuffleSeats=true}={}) {
   room.totalCoins=room.treasuryMode?room.treasuryCoinsPerPlayer*n:null;
   room.treasuryCoins=room.treasuryMode?room.totalCoins-coins*n:null;
   room.economyWinThreshold=room.treasuryMode?wealthGoal(room.shiki,n):null;
-  Object.assign(room,{mandatoryPurge:false,turnNumber:0,roundNumber:0,lastTurnSeat:null,stateTransitionNumber:0,stateTransitions:[],cardMoveNumber:0,cardMoves:[],status:'playing',turn:0,pending:null,challengeLosses:[],finishAfterChallengesId:null,pendingWealthWinnerId:null});
+  Object.assign(room,{lastChallenge:null,mandatoryPurge:false,turnNumber:0,roundNumber:0,lastTurnSeat:null,stateTransitionNumber:0,stateTransitions:[],cardMoveNumber:0,cardMoves:[],status:'playing',turn:0,pending:null,challengeLosses:[],finishAfterChallengesId:null,pendingWealthWinnerId:null});
   for(const p of room.players)Object.assign(p,{influences:[],coins,alive:true,ready:true,connected:true,intrigueVisibility:[],lastInvestigation:null,privateInvestigations:{}});
   room.log.push(`The game has begun. Everyone starts with ${coins} coin${coins===1?'':'s'}.`);
   if(room.revealFactions)return continueDraft(room);
@@ -256,6 +256,7 @@ function publicState(room) {
     challengeTimerEnabled:room.challengeTimerEnabled!==false,challengeDurationSeconds:room.challengeDurationSeconds??15,treasuryCoinsPerPlayer:room.treasuryCoinsPerPlayer??treasurySupplies(room.shiki)[0],
     players:room.players.map(p=>({id:p.id,name:p.name,...(p.bot?{bot:true}:{}),coins:p.coins,alive:p.alive,ready:p.ready,connected:p.connected!==false,influenceCount:p.influences.length,...(room.status!=='lobby'&&room.revealFactions===true?{influenceFactions:p.influences.map(r=>faction(r))}: {})})),
     spectators:(room.spectators||[]).map(p=>({id:p.id,name:p.name,connected:p.connected!==false})),
+    lastChallenge:room.lastChallenge?{...room.lastChallenge}:null,
     challengeLosses:(room.challengeLosses||[]).map(q=>({kind:'lose',loserId:q.loserId,reason:q.reason,lossCount:q.lossCount||1,decisionId:q.decisionId})),
     pending:room.pending?{...pending,...(pending.kind==='informationShare'?{roles:undefined,indices:undefined}:{}),...(pending.kind==='information'?{unknownIndices:undefined}:{}),claimantName:player(room,pending.claimantId)?.name,targetName:player(room,pending.targetId)?.name}:null,
     cardMoveNumber:room.cardMoveNumber||0,cardMoves:clone(room.cardMoves||[]),
@@ -398,6 +399,10 @@ function challenge(room,id,now=Date.now()) {
   if(q.kind==='claim'&&q.targetId===id)q.targetChallenged=true;
   const claimant=player(room,q.claimantId); const idx=claimant.influences.indexOf(q.role);
   q.wasCounter = q.kind==='counterClaim';
+  // One decision can resolve the proof, losses and turn in a single snapshot.
+  // Only the claim and its verdict are public, never the proof slot or draw.
+  room.lastChallenge={number:(room.lastChallenge?.number||0)+1,challengerId:id,
+    claimantId:q.claimantId,role:q.role,proved:idx!==-1,counter:q.wasCounter};
   if(idx===-1) {
     // A failed Retaliate or False Trail bluff costs one influence
     // for the failed counter and one for the original Assassinate.

@@ -146,6 +146,10 @@
     if(view==='table'||view==='hand'){
       const outgoing=cmd==='continue'&&lastTurn?lastTurn:before.room;
       const handoff=motion.handoff(outgoing,before.you,after);
+      if(lessons&&motion.playChallenge(preview,before,handoff||after,frame=>paint(true,frame),prior=>{
+        paint(true,after);
+        motion.show(preview,prior,after,handoff?'income':'sync');
+      }))return;
       if(handoff){
         if(lessons&&handoff.room.treasuryMode&&outgoing.treasuryCoins!==handoff.room.treasuryCoins)
           handoff.headline='Treasury · '+outgoing.treasuryCoins+' → '+handoff.room.treasuryCoins;
