@@ -9,6 +9,7 @@
     ({action,art:art[action],label,goal,detail,options,scene:'turn'});
   const respond=(scene,label,image,goal,options={})=>({scene,label,art:art[image]||image,goal,options});
   const deal=(label,goal,options={})=>respond('deal',label,'/assets/card-backs/'+(options.factions?'order':'standard')+'.png',goal,options);
+  const riot=(coins,hand=['lord','courtesan'])=>({riot:true,coins,hand});
   const groups=[
     ['First steps',{
       deal:deal('Your opening hand','Start the deal. You start with 2 hidden influences. Lose both and you’re out.'),
@@ -37,11 +38,26 @@
       protect:respond('protect','Stop Extort','summon','Mei wants your coins. Try Intimidate to block her or Enforce to demand payment.'),
       privacy:respond('privacy','Authority or Gossip','intrigue','Keep your hand private with Authority or trade a glimpse with Gossip. You hold both roles.'),
       hide:respond('intrigue','Pay for secrecy','earn','The counter window has closed. Decide how much to pay to keep influences hidden from Mei.'),
-      loss:respond('loss','Lose an influence','purge','Mei used Purge. Choose which influence to turn face up. The other influence stays hidden.')
+      loss:respond('loss','Lose an influence','purge','Mei pays 7 coins. Purge cannot be challenged or countered. Continue to choose which influence you lose.',{introducePurge:true})
     }],
-    ['Game modes',{
-      factions:deal('Factions','Start the draft. Choose Order or Veil for each draw. Other players see the faction of each influence.',{factions:true}),
-      riot:respond('chaos','Riot','loot','The treasury is empty. Try Loot to take a coin or Overthrow to spend 5 and remove an influence.',{riot:true})
+    ['Factions',{
+      factions:deal('Opening draft','Start the draft. Choose Order or Veil for each draw. Other players see the faction of each influence.',{factions:true}),
+      factionSummon:play('summon','Claim Magistrate with Summon. Choose which faction to draw from, then decide whether to keep the influence.',
+        '',{factions:true,hand:['magistrate','courtesan']},'Summon from a faction'),
+      factionProof:play('tax','Claim Lord with Tax. Mei will challenge you. Prove your Lord and choose a replacement deck.',
+        '',{factions:true,challenge:'tax'},'Replace a proven influence')
+    }],
+    ['Riot',{
+      riotEarn:play('earn','Take 1 coin with Earn. Watch the treasury as your turn ends and Mei receives income.',
+        'Earn took 1 coin from the treasury, leaving 3. Mei took 1 more as income, leaving 2.',riot([4,4,4,4]),'Draw from the treasury'),
+      riotTax:play('tax','Only 2 coins remain in the treasury. Claim Lord with Tax to take both and trigger Chaos.',
+        'Tax emptied the treasury. Mei received no income. Loot and Overthrow replace Earn and Purge until a coin returns.',riot([5,5,4,4]),'Trigger Chaos'),
+      riot:respond('chaos','Loot or Extort','loot','Use Loot or Extort on an opponent. Both take coins directly from a player. You can also select your Lord to see why Tax is unavailable.',
+        riot([4,6,5,5],['lord','kingpin'])),
+      riotOverthrow:play('overthrow','Spend 5 coins on Overthrow. Choose an opponent and watch what happens to the empty treasury.',
+        'Overthrow returned 5 coins and your target lost an influence. Order returned, so Mei received 1 coin as income. The treasury now holds 4.',riot([5,5,5,5]),'Restore order'),
+      riotWealth:respond('turn','Win by wealth','earn','You have 13 coins. Reach 14 this turn to win. Earn can take the last treasury coin without a challenge.',
+        riot([13,2,2,2],['lord','kingpin']))
     }],
     ['Shiki',{
       shiki:deal('The expanded hand','Deal three influences each. Shiki adds Shrine Maiden and Abbot. Seasons is off for this scene.',shiki),
@@ -86,21 +102,23 @@
   function hint(item,v,layout){
     if(v.lessonResult||v.kind==='handoff')return '';
     if(v.kind==='turn'){
-      if(item.id==='riot'&&v.drawer)return 'Choose Back to hand to find Loot and Overthrow.';
-      if(item.id==='riot'&&v.action&&!['loot','overthrow'].includes(v.action))return 'Cancel and choose Loot or Overthrow to complete this scene.';
+      if(item.id==='riot'&&v.drawer)return 'Choose Extort here or go back to your hand for Loot.';
+      if(item.id==='riot'&&v.action&&!['loot','extort'].includes(v.action))return 'Cancel and choose Loot or Extort to complete this scene.';
       if(v.action&&item.action&&v.action!==item.action)return 'You can explore this move. To finish this scene, cancel and choose '+i18n.action(item.action,'en')+'.';
       if(v.action&&v.needsTarget&&!v.target)return v.action==='curse'?'Choose an opponent with 5 or more coins.':'Select a highlighted opponent. You can change your target before confirming.';
       if(v.action)return 'Confirm your selection to use '+i18n.action(v.action,'en')+'.';
       if(v.drawer&&item.action)return 'Choose '+i18n.action(item.action,'en')+' from the cast. You can claim a role even if it isn’t in your hand.';
-      const extra=layout==='hand'&&item.action&&!['earn','purge'].includes(item.action)&&
+      const extra=layout==='hand'&&item.action&&!['earn','purge','loot','overthrow'].includes(item.action)&&
         !v.you.influences.some(id=>root.URAMAKU_ROLES[id].actionId===item.action);
       return item.goal+(extra?' Open “Claim any role” to find it.':'');
     }
+    if(v.kind==='deckChoice'&&v.room.pending.purpose==='proof')return 'Mei challenged your Lord. You proved it. Choose Order or Veil for your replacement before Tax resolves.';
+    if(v.kind==='deckChoice'&&item.id==='factionSummon')return 'Draw from Order or Veil. Only you see the influence. Everyone can see which deck you chose.';
     if(v.kind==='counterOffer'&&item.id==='defense')return 'False Trail blocks for free. Retaliate costs 5 coins and makes the attacker lose an influence.';
     if(item.id==='springIntrigue'&&v.kind==='information'&&!v.chooseCard)return 'Choose “Pay 2 to hide 2”. Mei must see at least 1 influence in Spring.';
     if(v.kind==='gossip'||(v.kind==='information'&&v.chooseCard)||v.kind==='winterSummon')return '';
     const hints={
-      look:'Only you can see this view. Return the influences when you’re ready.',
+      look:v.room.pending?.action==='gossip'?'You each see the other player’s choice. Return the influences to finish Gossip.':'Only you see this reveal. Return the influences to end your turn.',
       deckChoice:'Choose a pile for this draw. The two counts track how many influences are left in each deck.',
       summon:'Select an influence in your hand to replace it or discard the draw to keep both influences.',
       inspect:v.you.privateDraw?.length===1?'Only you can see this influence. Select Return influence to put it back on top.':'The 1st draw was on top. Choose which influence will be drawn next.',
@@ -120,9 +138,24 @@
     if(item.id==='bluff')return challenged?[true,'Mei couldn’t prove Lord. Tax failed and she lost an influence.']:[false,'Mei collected 2 coins. Replay and try challenging her claim.'];
     if(item.id==='defense'&&challenged)return [false,'Mei proved Assassin. The failed challenge and the attack cost you both influences. Try passing first.'];
     if(item.id==='divinate')return [true,'The '+(inspect==='reverse'?'2nd':'1st')+' draw is now on top. You gained 1 coin and kept your original hand.'];
-    if(item.id==='riot')return ['loot','overthrow'].includes(action)?
-      [true,action==='loot'?'Loot took 1 coin. Chaos continues while the treasury is empty.':'Overthrow returned 5 coins to the treasury. Earn and Purge are available again.']:
-      [false,'That role still works during Chaos. Try Loot or Overthrow to see how the general actions change.'];
+    if(item.id==='factionSummon'||item.id==='factionProof'){
+      const deck=i18n.get(record.deck,'en');
+      if(item.id==='factionSummon')return [!!record.deck,record.discard?
+        'You discarded the draw from '+deck+'. Your hand stayed the same.':
+        'You kept the draw from '+deck+' and discarded one influence. The new back shows its faction.'];
+      const proved=v.room.cardMoves.some(move=>move.reason==='proof'&&move.playerId===v.you.id);
+      return [!!record.deck&&proved,'You replaced Lord from '+deck+'. Mei lost an influence for the failed challenge. Tax still paid you 2 coins.'];
+    }
+    if(item.id==='riotWealth'){
+      const {winType,winner,economyWinThreshold:goal}=v.room;
+      if(winType!=='economy'||!v.room.players.some(p=>p.id===v.you.id&&p.name===winner))return [false,'You still need to reach '+goal+' coins. Replay and try Earn.'];
+      const how=v.room.treasuryCoins===0?'You took the last treasury coin.':'You took coins from another player.';
+      return [true,how+' You won with '+v.you.coins+' coins. Reaching '+goal+' ends this match immediately, even with opponents still in play.'];
+    }
+    if(item.id==='riot')return ['loot','extort'].includes(action)?
+      [true,action==='loot'?'Loot took 1 coin without a challenge. The treasury stayed empty, so Chaos continues.':
+        'Extort took 2 coins from your opponent. They could have challenged or countered. The treasury stayed empty.']:
+      [false,'Choose Loot or Extort to take coins from another player during Chaos.'];
     if(item.id==='springIntrigue'){
       if(counter==='courtesan')return [true,'Gossip showed two influences each in Spring. You each kept your third influence private.'];
       if(record.concealment!=='keepTwo'){
@@ -153,10 +186,11 @@
   function create(item,last){
     const model=root.URAMAKU_SCENES.create(item.scene,4,item.options);
     const record={};
-    let lessonResult;
+    let lessonResult,watching=!!model.opening;
     function dispatch(cmd,value,layout){
       const before=model.snapshot();
       if(lessonResult)return;
+      if(watching){if(cmd==='continue')watching=false;return;}
       model.dispatch(cmd,value);
       const v=model.snapshot();
       if(cmd==='play')record.action=before.action;
@@ -164,6 +198,8 @@
       if(cmd==='counter'&&before.kind==='information')record.concealment=value;
       if(cmd==='challenge')record.challenged=true;
       if(cmd==='inspect')record.inspect=value;
+      if(cmd==='deck')record.deck=value;
+      if(cmd==='discard')record.discard=true;
       if(v.kind==='done'||(item.scene==='deal'&&v.kind==='turn')){
         const [passed,detail]=outcome(item,record,v,layout);
         lessonResult={passed,detail,last};
@@ -172,9 +208,10 @@
     }
     function snapshot(){
       const v=model.snapshot();
+      if(watching)return {...v,kind:'purgeIntro',chooseCard:false};
       return lessonResult?{...v,kind:'done',lessonResult}:v;
     }
-    return {dispatch,snapshot};
+    return {dispatch,snapshot,opening:model.opening};
   }
   root.URAMAKU_LESSONS={catalog,menu,hint,create};
 })(window);

@@ -24,7 +24,7 @@ const server=http.createServer(app);
 const io=new Server(server,{maxHttpBufferSize:16384,allowRequest:(request,callback)=>callback(null,allowOrigin(request,runtime))});
 const rooms=new Map();
 const socketsByPlayer=new Map();
-const challengeTimers=new Map();
+const decisionTimers=new Map();
 const bots=require('./bots');
 const botTimers=new Map();
 const store=new RoomStore(runtime.filename,{onTransaction:(ms,ok)=>{metricRuntime.recordTransaction(ms,ok);telemetry?.recordTransaction(ms,ok);}});
@@ -64,27 +64,51 @@ function reply(socket,cb,result){
   if(!result.ok){cb({error:result.error});error(socket,result.error);return false;}
   cb(result);return true;
 }
-function syncChallengeTimer(room){
+// Give a disconnected viewer time to reconnect. Solo play stays paused
+// while its owner is away. Connected viewers have no reading deadline.
+function offlineViewers(room){
   const q=room.pending;
-  const active=room.status==='playing'&&['claim','counterClaim'].includes(q?.kind)&&q.stage==='challenge'&&Number.isFinite(q.challengeDeadline);
-  const key=active?`${q.decisionId}:${q.challengeDeadline}`:null;
-  const previous=challengeTimers.get(room.code);
+  if(q?.kind!=='look'||!room.players.some(p=>!p.bot&&p.connected))return [];
+  return q.viewers.filter(id=>member(room,id)?.connected===false);
+}
+function syncDecisionTimer(room){
+  const q=room.pending;
+  const challenge=room.status==='playing'&&['claim','counterClaim'].includes(q?.kind)&&q.stage==='challenge'&&Number.isFinite(q.challengeDeadline);
+  const offline=offlineViewers(room);
+  const active=challenge||offline.length>0;
+  const key=active?`${q.decisionId}:${challenge?q.challengeDeadline:offline.join(',')}`:null;
+  const previous=decisionTimers.get(room.code);
   if(active&&previous?.key===key)return;
-  if(previous){clearTimeout(previous.timer);challengeTimers.delete(room.code);}
+  if(previous){clearTimeout(previous.timer);decisionTimers.delete(room.code);}
   if(!active||shuttingDown)return;
-  const timer=setTimeout(()=>{
-    if(challengeTimers.get(room.code)?.key!==key)return;
-    challengeTimers.delete(room.code);
-    if(rooms.get(room.code)?.pending?.decisionId!==q.decisionId)return;
-    try{if(!expireRoom(room.code))syncChallengeTimer(room);}
-    catch{
-      // A failed write never advances the published game. Retry the same
-      // saved deadline; there is no fresh challenge window.
-      const retry=setTimeout(()=>{challengeTimers.delete(room.code);syncChallengeTimer(room);},1000);retry.unref();
-      challengeTimers.set(room.code,{key,timer:retry});
-    }
-  },Math.max(0,q.challengeDeadline-Date.now()));
-  timer.unref();challengeTimers.set(room.code,{key,timer});
+  function schedule(delay){
+    const timer=setTimeout(()=>{
+      if(decisionTimers.get(room.code)?.timer!==timer)return;
+      decisionTimers.delete(room.code);
+      if(rooms.get(room.code)?.pending?.decisionId!==q.decisionId)return;
+      try{
+        if(challenge){
+          if(!expireRoom(room.code))syncDecisionTimer(room);
+          return;
+        }
+        const result=transitions.run(room.code,null,'returnOfflineLooks',{},next=>{
+          for(const id of offlineViewers(next)){
+            if(!offline.includes(id))continue;
+            const returned=game.closeLook(next,id,member(next,id).lookId);
+            if(!returned.ok)return returned;
+          }
+          return {ok:true};
+        });
+        if(result.ok)emitRoom(room.code);
+        else syncDecisionTimer(room);
+      }catch{
+        // Retry the same decision if the transaction was not committed.
+        schedule(1000);
+      }
+    },delay);
+    timer.unref();decisionTimers.set(room.code,{key,timer});
+  }
+  schedule(challenge?Math.max(0,q.challengeDeadline-Date.now()):30000);
 }
 function notifyDirectory(){
   const signature=JSON.stringify(availableRooms(rooms));
@@ -123,7 +147,7 @@ function emitRoom(code){
   try{if(cleanupRoom(code))return;}catch{console.error('Room cleanup could not be saved.');}
   notifyDirectory();
   const room=rooms.get(code);if(!room)return;
-  syncChallengeTimer(room);
+  syncDecisionTimer(room);
   syncBots(room);
   const publicRoom=game.publicState(room),serverNow=Date.now();
   publicRoom.shikiAvailable=runtime.shikiEnabled||!!room.shiki;
@@ -136,7 +160,7 @@ function cleanupRoom(code,now=Date.now()){
   const room=rooms.get(code);if(!room||!shouldRemove(room,now,config.lobbyTtl))return false;
   // Removal, credential revocation and receipt/entry cleanup commit together.
   transitions.run(code,null,'deleteEmptyRoom',{},()=>({ok:true}),{remove:true});
-  const timer=challengeTimers.get(code);if(timer)clearTimeout(timer.timer);challengeTimers.delete(code);cancelBot(code);
+  const timer=decisionTimers.get(code);if(timer)clearTimeout(timer.timer);decisionTimers.delete(code);cancelBot(code);
   notifyDirectory();return true;
 }
 function sweepRooms(){
@@ -296,7 +320,7 @@ io.on('connection',socket=>{
     if(!reply(socket,cb,result))return;
     socketsByPlayer.delete(id);socket.data.playerId=null;socket.data.room=null;
     if(closing){
-      const timer=challengeTimers.get(code);if(timer)clearTimeout(timer.timer);challengeTimers.delete(code);cancelBot(code);
+      const timer=decisionTimers.get(code);if(timer)clearTimeout(timer.timer);decisionTimers.delete(code);cancelBot(code);
       for(const p of room.spectators||[]){const peer=socketsByPlayer.get(p.id);if(peer){peer.data.playerId=null;peer.data.room=null;peer.emit('kicked',{message:'The host closed the room.'});}socketsByPlayer.delete(p.id);}
     }else emitRoom(code);
     notifyDirectory();
@@ -385,7 +409,7 @@ io.on('connection',socket=>{
   });
 });
 // Replay no commands or randomness: restore and expire each saved deadline once.
-for(const room of rooms.values()){if(cleanupRoom(room.code))continue;expireRoom(room.code);syncChallengeTimer(room);}
+for(const room of rooms.values()){if(cleanupRoom(room.code))continue;expireRoom(room.code);syncDecisionTimer(room);}
 cleanupTimer=setTimeout(sweepRooms,config.cleanupInterval);cleanupTimer.unref();
 telemetry?.start(()=>({connections:abuse.total,rooms:rooms.size}));
 server.listen(runtime.port,runtime.host,()=>console.log(`Uramaku running on http://localhost:${server.address().port}`));
@@ -393,7 +417,7 @@ function shutdown(){
   if(shuttingDown)return;shuttingDown=true;
   if(directoryTimer)clearTimeout(directoryTimer);if(cleanupTimer)clearTimeout(cleanupTimer);browserSubscribers.clear();
   for(const code of botTimers.keys())cancelBot(code);
-  for(const {timer} of challengeTimers.values())clearTimeout(timer);challengeTimers.clear();
+  for(const {timer} of decisionTimers.values())clearTimeout(timer);decisionTimers.clear();
   telemetry?.stop();
   io.close(()=>{store.close();if(server.listening)server.close();});
 }

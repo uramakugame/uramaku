@@ -26,7 +26,13 @@ function validate(room){
   if(room.pending?.responseDecisionId!==undefined&&(typeof room.pending.responseDecisionId!=='string'||!room.pending.responseDecisionId.length||room.pending.responseDecisionId.length>128))throw Error('Invalid saved target response ID');
   if(room.pending?.targetResponse!==undefined&&!['undecided','allow'].includes(room.pending.targetResponse))throw Error('Invalid saved target response');
   if(room.pending?.targetChallenged!==undefined&&typeof room.pending.targetChallenged!=='boolean')throw Error('Invalid saved target challenge');
-  if(room.pending&&(!['claim','counterClaim','counterOffer','lose','information','informationShare','summon','deckChoice','winterSummon','renounce','gossip','payment','inspect'].includes(room.pending.kind)))throw Error('Invalid pending decision');
+  if(room.pending?.kind==='look'){
+    const {viewers,claimantId,targetId}=room.pending;
+    if(!Array.isArray(viewers)||!viewers.length||viewers.some(id=>
+      ![claimantId,targetId].includes(id)||!room.players.find(p=>p.id===id)?.lastInvestigation))
+      throw Error('Invalid private reveal');
+  }
+  if(room.pending&&(!['look','claim','counterClaim','counterOffer','lose','information','informationShare','summon','deckChoice','winterSummon','renounce','gossip','payment','inspect'].includes(room.pending.kind)))throw Error('Invalid pending decision');
 }
 class RoomStore{
   constructor(filename,{beforeCommit,onTransaction}={}){

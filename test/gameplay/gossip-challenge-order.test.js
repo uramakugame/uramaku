@@ -13,7 +13,7 @@ for(const mode of [false,true])for(const hand of [['courtesan','kingpin'],['king
  assert(g.lossDecision(r,challenger));assert(!g.chooseCard(r,'a',0).ok);ok(g.loseInfluence(r,challenger,0));
  if(hand.length>1)ok(g.chooseCard(r,'b',slot));
  if(challenger!=='a')ok(g.chooseCard(r,'a',1));
- assert.equal(r.pending,null);assert.equal(exchanges(r),1);assert.equal(r.turnNumber,1);
+ assert.equal(r.pending.kind,'look');assert.equal(exchanges(r),1);assert.equal(r.turnNumber,0);
  assert.deepEqual(known(r,'a','b'),{[slot]:'magistrate'},'A new proof replacement can be shown');
  assert.deepEqual(known(r,'b','a'),{[challenger==='a'?0:1]:'lord'});
  assert.deepEqual(known(r,'c','b'),{});assert.equal(g.privateState(r,'spectator'),null);
@@ -21,6 +21,8 @@ for(const mode of [false,true])for(const hand of [['courtesan','kingpin'],['king
  assert(!g.sharePrivateIntel(r,'a','b',slot).ok);assert.equal(count(r),total);assert(g.treasuryInvariant(r));
  const proof=r.log.findIndex(s=>s.includes('discards the proved')),loss=r.log.findIndex(s=>s.includes('loses an influence')),exchange=r.log.findIndex(s=>s.includes('uses Gossip with'));
  assert(proof>=0&&proof<loss&&loss<exchange);
+ for(const id of ['a','b'])ok(g.closeLook(r,id,g.privateState(r,id).lookId));
+ assert.equal(r.pending,null);assert.equal(r.turnNumber,1);assert(g.treasuryInvariant(r));
 }
 for(const twoPlayers of [false,true]){
  const r=fixture();if(twoPlayers)r.players.pop();r.players[0].influences=['courtesan'];declare(r);ok(g.challenge(r,'a'));

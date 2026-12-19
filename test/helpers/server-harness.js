@@ -3,11 +3,12 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const serverDirectory=path.resolve(__dirname,'../../server');
-module.exports=function serverHarness(env={}){
+module.exports=function serverHarness(env={},timers=null){
   let io;
   class Server {constructor(){io=this;}use(fn){this.admit=fn;}on(event,fn){if(event==='connection')this.connect=fn;}close(fn){fn();}}
   const express=()=>({use(){},get(){}});express.static=()=>()=>{};
   const context=vm.createContext({__dirname:serverDirectory,Date,console,process:{env:{PORT:0,SQLITE_PATH:':memory:',...env}},require(id){
+    if(id==='node:timers'&&timers)return timers;
     if(id==='express')return express;
     if(id==='socket.io')return {Server};
     if(id==='http')return {createServer:()=>({listen(){}})};

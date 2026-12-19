@@ -37,6 +37,10 @@ function step(r){
     seen.add(q.kind);
     const p=find(q.claimantId),target=find(q.targetId);
     switch(q.kind){
+      case 'look':{
+        const id=choose(q.viewers);
+        return g.closeLook(r,id,g.privateState(r,id).lookId);
+      }
       case 'claim':case 'counterClaim':{
         const id=choose(alive.filter(other=>other!==p&&!q.passedBy?.includes(other.id))).id;
         return (Math.random()<.17?g.challenge:g.passChallenge)(r,id);

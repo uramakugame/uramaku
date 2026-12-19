@@ -124,7 +124,8 @@
     }
     paint();
     if(lessons&&animate)preview.querySelector('.prompt').focus({preventScroll:true});
-    if(animate&&view!=='compare')motion.show(preview,before,model.snapshot(),'reset');
+    if(model.opening)motion.show(preview,model.opening,model.snapshot(),'play');
+    else if(animate&&view!=='compare')motion.show(preview,before,model.snapshot(),'reset');
   }
   function run(cmd,value){
     if(cmd==='open'&&validView(value)){view=value;paint(true);return;}
@@ -142,10 +143,12 @@
     const source=motion.capture(preview);
     const lastTurn=model.dispatch(cmd,value,view);
     const after=model.snapshot();
-    if(view==='table'){
+    if(view==='table'||view==='hand'){
       const outgoing=cmd==='continue'&&lastTurn?lastTurn:before.room;
       const handoff=motion.handoff(outgoing,before.you,after);
       if(handoff){
+        if(lessons&&handoff.room.treasuryMode&&outgoing.treasuryCoins!==handoff.room.treasuryCoins)
+          handoff.headline='Treasury · '+outgoing.treasuryCoins+' → '+handoff.room.treasuryCoins;
         paint(true,handoff);
         motion.show(preview,before,handoff,cmd,value,source);
         motion.pause(preview,()=>{

@@ -21,7 +21,7 @@ function matchToolbar(layout){
    ${solo?'<span class="solo-label">Solo · 3 bots</span>':`<button type="button" id="matchCode" aria-label="Copy room code">${esc(state.code)}</button>`}
    <div class="live-tools-end">${kicks}${rematchButtonMarkup()}<button type="button" id="matchRules">Rules</button>
    ${window.URAMAKU_PLAYER_REACTIONS.controls({room:state,you:me,lang:referenceLanguage})}
-   <button type="button" id="matchExit">Leave</button></div>`;
+   </div><button type="button" id="matchExit">${esc(t('leaveMatch'))}</button>`;
 }
 function bindMatchToolbar(){
  app.querySelector('#matchCode')?.addEventListener('click',event=>copyRoomCode(event.currentTarget));
@@ -164,7 +164,27 @@ socket.on('kicked',({message}={})=>{
 });
 function exitCurrentRoom(){
  if(!state)return;
- if(state.status==='playing'&&me?.alive&&!window.confirm('Exit this ongoing match? You will forfeit your remaining influences and cannot rejoin as a player.'))return;
+ if(state.status!=='playing'||!me?.alive)return leaveCurrentSeat();
+ if(document.getElementById('leaveDialog'))return;
+ const savedMatch=state.matchNumber,code=state.code;
+ const dialog=document.createElement('dialog');
+ dialog.id='leaveDialog';dialog.className='victory-backdrop';
+ dialog.setAttribute('aria-labelledby','leaveHeading');
+ const warning=t(state.players.some(p=>p.bot)?'leaveSoloWarning':'leaveWarning');
+ dialog.innerHTML=`<section class="victory-panel"><div class="result-label">Uramaku</div>
+   <h2 id="leaveHeading">${esc(t('leaveQuestion'))}</h2><p>${esc(warning)}</p>
+   <div class="victory-actions"><button class="primary" id="stayMatch" autofocus>${esc(t('stayMatch'))}</button>
+   <button id="confirmExit">${esc(t('leaveMatch'))}</button></div></section>`;
+ document.body.appendChild(dialog);
+ dialog.querySelector('#stayMatch').onclick=()=>dialog.remove();
+ dialog.querySelector('#confirmExit').onclick=()=>{
+   dialog.remove();
+   if(state?.code===code&&state.matchNumber===savedMatch)leaveCurrentSeat();
+ };
+ dialog.addEventListener('cancel',()=>dialog.remove());
+ dialog.showModal();
+}
+function leaveCurrentSeat(){
  socket.emit('leaveRoom',{},result=>{
    if(result?.error){show(result.error);return;}
    try{sessionStorage.removeItem(SEAT_STORAGE_KEY);}catch{}
@@ -281,14 +301,21 @@ function setupOptions(owner){
 }
 function castOptions(owner){
  if(!state.shiki)return '';
- const min=size=>Math.ceil(((state.maxPlayers||6)*size+2)/3);
  const size=state.handSize,cast=state.cast;
- const boxes=Object.keys(i18n.STRINGS.roles).map(id=>{
-   const checked=cast.includes(id);
-   return `<label><input type="checkbox" data-cast="${id}" ${checked?'checked':''} ${!owner||checked&&cast.length<=min(size)?'disabled':''}> ${esc(roleName(id))}</label>`;
+ const buttons=[2,3].map(n=>`<button type="button" data-hand-size="${n}" aria-pressed="${size===n}" ${owner?'':'disabled'}>
+   ${esc(t('handOption',{count:n}))}</button>`).join('');
+ const hand=`<div class="hand-settings"><strong id="startingHandLabel">${esc(t('startingHand'))}</strong>
+   <div role="group" aria-labelledby="startingHandLabel">${buttons}</div></div>`;
+ if(size===3)return hand;
+ const seats=state.maxPlayers||6,min=Math.ceil((seats*size+2)/3);
+ const roles=Object.keys(i18n.STRINGS.roles).map(id=>{
+   const selected=cast.includes(id);
+   return `<button type="button" data-cast="${id}" aria-pressed="${selected}" ${!owner||selected&&cast.length<=min?'disabled':''}>
+     <span aria-hidden="true">${selected?'✓':'+'}</span>${esc(roleName(id))}</button>`;
  });
- return `<label class="lobby-setting-value"><span>${esc(t('startingHand'))}</span><select id="handSize" ${owner?'':'disabled'}>${[2,3].map(n=>`<option value="${n}" ${size===n?'selected':''} ${min(n)>cast.length?'disabled':''}>${n}</option>`).join('')}</select></label>
-   <div class="cast-options"><strong>${esc(t('customCast'))} · ${cast.length}</strong><div>${boxes.join('')}</div><small>${esc(t('castHelp'))}</small></div>`;
+ return hand+`<div class="cast-options"><strong id="castLabel">${esc(t('customCast'))} · ${cast.length}</strong>
+   <div role="group" aria-labelledby="castLabel">${roles.join('')}</div>
+   <small>${esc(t('castMinimum',{count:min,seats}))}</small></div>`;
 }
 function kickEligible(p){return state?.hostId===me?.id&&p.id!==me.id&&(state.status==='lobby'||state.status==='playing'&&p.connected===false&&p.alive&&(p.influenceCount>0||state.pending?.purpose==='draft'));}
 function capacityMarkup(owner){
@@ -361,6 +388,7 @@ function copyRoomCode(button){
 }
 // Room and player-board rendering
 function render(){
+ if(state?.status!=='playing')document.getElementById('leaveDialog')?.remove();
  if(liveMatch&&referenceLanguage==='en'&&state&&state.status!=='lobby'){
    liveMatch.notice(notice);bindRematchButtons();return;
  }
@@ -497,8 +525,17 @@ function render(){
   document.getElementById('baseDeck')?.addEventListener('change',()=>send('setShiki',{enabled:false}));
   const updateSetup=fields=>send('setShiki',{enabled:true,seasons:state.seasons,cast:state.cast,handSize:state.handSize,...fields});
   document.getElementById('seasons')?.addEventListener('change',e=>updateSetup({seasons:e.target.checked}));
-  document.getElementById('handSize')?.addEventListener('change',e=>updateSetup({handSize:Number(e.target.value)}));
-  document.querySelectorAll('[data-cast]').forEach(box=>box.onchange=()=>updateSetup({cast:box.checked?[...state.cast,box.dataset.cast]:state.cast.filter(id=>id!==box.dataset.cast)}));
+  for(const button of app.querySelectorAll('[data-hand-size]'))button.onclick=()=>{
+    const handSize=Number(button.dataset.handSize);
+    if(!owner||handSize===state.handSize)return;
+    // Switching to three influences restores all eight Shiki roles.
+    send('setShiki',{enabled:true,seasons:state.seasons,handSize});
+  };
+  for(const button of app.querySelectorAll('[data-cast]'))button.onclick=()=>{
+    if(!owner||state.handSize!==2)return;
+    const id=button.dataset.cast;
+    updateSetup({cast:state.cast.includes(id)?state.cast.filter(role=>role!==id):[...state.cast,id]});
+  };
   document.getElementById('challengeTimerEnabled')?.addEventListener('change',e=>send('setChallengeTimer',{enabled:e.target.checked}));
   document.getElementById('challengeDurationSeconds')?.addEventListener('change',e=>{if(!e.target.checkValidity()){show(t('challengeDurationInvalid'));return;}send('setChallengeTimer',{seconds:Number(e.target.value)});});
   document.getElementById('treasuryMode')?.addEventListener('change',e=>send('setTreasuryMode',{enabled:e.target.checked}));
@@ -738,10 +775,25 @@ function bindRematchButtons(){
  document.querySelectorAll('[data-rematch]').forEach(button=>{button.disabled=rematchPending;button.onclick=requestRematch;});
 }
 function showVictory(winner,byWealth=false,goal=null){
- const old=document.getElementById('victoryDialog');if(old)old.remove();
- const backdrop=document.createElement('div');backdrop.id='victoryDialog';backdrop.className='victory-backdrop';
- backdrop.innerHTML=`<section class="panel victory-panel" role="dialog" aria-modal="true" aria-label="Match complete"><div class="section-title">Match complete</div><h2>${esc(winner)} ${byWealth?`wins by wealth${goal?` (${goal} coins)`:``}!`:`wins the game!`}</h2>${state?.hostId!==me?.id?`<p>${esc(t('rematchWait'))}</p>`:''}<div class="victory-actions">${rematchButtonMarkup()}<button class="primary" id="victoryLeaveRoom">Leave room</button><button id="dismissVictory">Close</button></div></section>`;
- document.body.appendChild(backdrop);backdrop.querySelector('#dismissVictory').onclick=()=>backdrop.remove();backdrop.querySelector('#victoryLeaveRoom').onclick=()=>{backdrop.remove();exitCurrentRoom();};bindRematchButtons();localizeRoom(backdrop);
+ document.getElementById('leaveDialog')?.remove();
+ document.getElementById('victoryDialog')?.remove();
+ const backdrop=document.createElement('dialog');backdrop.id='victoryDialog';backdrop.className='victory-backdrop';
+ backdrop.setAttribute('aria-labelledby','victoryHeading');
+ const victor=state.players.find(p=>p.name===winner);
+ const title=victor&&victor.id===me?.id?t('wonMatch'):t('namedWinner',{name:winner});
+ const detail=byWealth?t('victoryByWealth',{count:victor?.coins??goal}):t('lastInfluenceWin');
+ backdrop.innerHTML=`<section class="victory-panel">
+   <div class="result-label">${esc(t('matchComplete'))}</div>
+   <h2 id="victoryHeading">${esc(title)}</h2><p class="win-condition">${esc(detail)}</p>
+   ${state.turnNumber?`<p class="win-round">${esc(t('victoryRound',{round:state.roundNumber,turn:state.turnNumber}))}</p>`:''}
+   ${state.hostId!==me?.id?`<p>${esc(t('rematchWait'))}</p>`:''}
+   <div class="victory-actions">${rematchButtonMarkup()}<button id="dismissVictory">${esc(t('viewTable'))}</button><button id="victoryLeaveRoom">${esc(t('leaveRoom'))}</button></div>
+ </section>`;
+ document.body.appendChild(backdrop);
+ backdrop.addEventListener('cancel',()=>backdrop.remove());
+ backdrop.querySelector('#dismissVictory').onclick=()=>backdrop.remove();
+ backdrop.querySelector('#victoryLeaveRoom').onclick=()=>{backdrop.remove();exitCurrentRoom();};
+ bindRematchButtons();backdrop.showModal();
 }
 function show(s){kickPendingId=null;rematchPending=false;notice=s;clearTimeout(noticeTimer);render();noticeTimer=setTimeout(()=>{if(notice===s){notice='';render();}},5000);}
 window.addEventListener('resize',positionActionAnnouncements);

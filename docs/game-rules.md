@@ -13,7 +13,7 @@ The [tabletop comparison](tabletop-parity.md) records the printed sources, chang
 | Riot coins per starting player, including starting coins | 5 by default, with 6 and 7 available | 7 |
 | Riot win at 2 / 3 / 4–6 starting players | 10 / 12 / 14 | 12 / 14 / 16 |
 
-Classic mixes the cards into one deck. Shiki can use a custom cast. Each included role has three copies and can be claimed, even as a bluff. Roles outside the cast have neither an action nor a counter. Factions and Riot work with either deck. Seasons is optional with Shiki and starts disabled.
+Classic mixes the cards into one deck. In the Shiki lobby, choose three influences to include all eight characters. Choose two to toggle individual characters. The cast must supply at least two spare influences after dealing to the maximum number of players. Each included role has three copies and can be claimed, even as a bluff. Roles outside the cast have neither an action nor a counter. Factions and Riot work with either deck. Seasons is optional with Shiki and starts disabled.
 
 ## Turns and claims
 
@@ -37,7 +37,9 @@ Classic mixes the cards into one deck. Shiki can use a custom cast. Each include
 | Veil | Kingpin | Extort takes up to 2 coins from an opponent with coins. | Intimidate blocks Extort. |
 | Veil | Abbot | Curse targets a player with at least 5 coins. They pay 2 to the treasury or lose 1 influence. | Renounce blocks Curse. Publicly discard a hidden card of your choice and replace it. |
 
-The Shrine Maiden and Abbot belong to Shiki. Gossip choices use the surviving hands after proof replacement and challenge losses. Private information can be discussed. The viewer can turn the cards face down and cannot show them to the table. Reveals never remove an influence from play.
+The Shrine Maiden and Abbot belong to Shiki. Gossip choices use the surviving hands after proof replacement and challenge losses. Private information can be discussed. A private reveal never removes an influence from play or lets a player show it to the table.
+
+**Return influences** ends the private look. The next turn and its Income wait for the investigator after Intrigue or for both players after Gossip. A block or full concealment skips this step. A connected player can take as long as needed. If a viewer disconnects while another human player is present, the server returns their influences after 30 seconds unless they reconnect.
 
 ## Faction
 

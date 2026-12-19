@@ -224,7 +224,7 @@ function publicLog(room){
 function publicState(room) {
   // Never spread private decisions into public snapshots. Internal draw
   // buffers, selected slots, continuations and card order stay on the server.
-  const {drawnRole,drawnRoles,unknownIndices,hidden,chosen,continuation,slot,indices,roles,...pending}=room.pending||{};
+  const {drawnRole,drawnRoles,unknownIndices,hidden,chosen,viewers,continuation,slot,indices,roles,...pending}=room.pending||{};
   return { code:room.code,shiki:!!room.shiki,seasons:!!room.seasons,season:season(room),rules:rules(room),cast:cast(room).slice(),handSize:handSize(room),
     ...(room.revealFactions?{factionPiles:{draw:counts(room.deck),discard:counts(room.discard)}}:{}),name:room.name||`${player(room,room.hostId)?.name||room.code}'s room`,visibility:room.visibility==='public'?'public':'private',revision:room.revision||0,matchNumber:room.matchNumber||1,status:room.status,maxPlayers:room.maxPlayers??MAX_PLAYERS,revealFactions:room.revealFactions===true,treasuryMode:isTreasury(room),treasuryCoins:room.treasuryCoins,totalCoins:room.totalCoins,economyWinThreshold:room.economyWinThreshold,riot:isRiot(room),purgeCost:purgeCost(room),mandatoryPurge:room.mandatoryPurge===true,turnNumber:room.turnNumber||0,roundNumber:room.roundNumber||1,winType:room.winType||null,hostId:room.hostId,turnPlayerId:current(room)?.id||null,nextTurnPlayerId:nextTurn(room)?.id||null,
     challengeTimerEnabled:room.challengeTimerEnabled!==false,challengeDurationSeconds:room.challengeDurationSeconds??15,treasuryCoinsPerPlayer:room.treasuryCoinsPerPlayer??5,
@@ -512,12 +512,19 @@ function exchangeGossip(room,original,target){
   if(!q.choosers.length)return finishGossip(room,q);
   return {ok:true};
 }
+// The turn and next income wait for each viewer. Keep the acknowledgement
+// list private along with the actual roles, slots and per-player look IDs.
+function awaitReturns(room,actor,target,action='intrigue'){
+  const viewers=action==='gossip'?[actor.id,target.id]:[actor.id];
+  room.pending={kind:'look',action,claimantId:actor.id,targetId:target.id,viewers};
+  return {ok:true};
+}
 function finishGossip(room,q){
   const a=player(room,q.claimantId),b=player(room,q.targetId);
   recordInvestigation(room,a,b,q.chosen[b.id]);
   recordInvestigation(room,b,a,q.chosen[a.id]);
   room.log.push(`${b.name} uses Gossip with ${a.name}. Both players privately show their chosen influences.`);
-  return finishTurn(room,q.claimantId);
+  return awaitReturns(room,a,b,'gossip');
 }
 function offerPayment(room,action,actor,target,turnId){
   const amount=rules(room)[action];
@@ -713,7 +720,7 @@ function resolveAction(room,q) {
     room.log.push(`${p.name} investigates ${t.name}.`);
     if(!t.coins||unknown.length<=rules(room).minimumShown){
       recordInvestigation(room,p,t,unknown);
-      return finishTurn(room,p.id);
+      return awaitReturns(room,p,t);
     }
     room.pending={kind:'information',claimantId:p.id,targetId:t.id,action:'intrigue',stage:'choice',unknownIndices:unknown};
     return;
@@ -895,7 +902,7 @@ function chooseCounter(room,id,counter) {
   }
   recordInvestigation(room,investigator,t,q.unknownIndices);
   room.log.push(`${t.name} declines to pay. All remaining influence is revealed privately to ${investigator.name}.`);
-  return finishTurn(room,q.claimantId);
+  return awaitReturns(room,investigator,t);
 }
 function revealIntrigue(room,id,cardIndex){
   const q=room.pending;
@@ -907,7 +914,7 @@ function revealIntrigue(room,id,cardIndex){
   q.hidden.push(cardIndex);delete q.decisionId;
   if(q.hidden.length<(q.hideCount||1))return {ok:true};
   recordInvestigation(room,claimant,t,q.unknownIndices.filter(i=>!q.hidden.includes(i)));
-  return finishTurn(room,q.claimantId);
+  return awaitReturns(room,claimant,t);
 }
 
 // Old clients cannot turn a private look into authenticated public evidence.
@@ -915,6 +922,12 @@ function closeLook(room,id,lookId){
   const p=player(room,id);
   if(!p?.lastInvestigation||lookId!==(p.lookId||0))return {ok:false,error:'This decision is no longer available.'};
   p.privateInvestigations={};p.lastInvestigation=null;
+  const q=room.pending;
+  // Older saved games can have a private look from an already completed turn.
+  if(q?.kind==='look'&&q.viewers.includes(id)){
+    q.viewers=q.viewers.filter(viewer=>viewer!==id);
+    if(!q.viewers.length)return finishTurn(room,q.claimantId);
+  }
   return {ok:true};
 }
 function sharePrivateIntel(){return {ok:false,error:'Private influences cannot be shown publicly.'};}

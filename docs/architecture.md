@@ -46,12 +46,15 @@ A browser sends a socket event. A shared input boundary checks packet shape, fie
 | `summon` | Summon claimant | Review the drawn card, then discard it or replace an influence |
 | `deckChoice` | Drawer | Choose a legal faction for this draft, proof, exchange, draw or inspection |
 | `gossip` | Both participants | Choose surviving slots privately, then reveal to each other |
+| `look` | Intrigue investigator or both Gossip participants | Each viewer returns the influences before the next turn begins |
 | `payment` | Curse target or Extort attacker | Pay the bank or Magistrate respectively, or lose one influence |
 | `renounce` | Abbot counter claimant | Choose one card to replace |
 | `inspect` | Shrine Maiden claimant | Return inspected cards, optionally reversing two from the same deck |
 | `winterSummon` | Magistrate claimant | Select any two discards across the held cards and two private draws |
 
 Action and counter claims use the host's lobby timer setting. Timers default to fifteen seconds and accept whole seconds from 10–60. Disabling the timer stores null deadlines and durations, schedules no server timeout, and leaves challenge/pass decisions open until resolved. Settings are validated atomically and locked once the match starts. Everyone passing resolves the window sooner. A timer is tied to its pending decision, so canceled or older timers cannot resolve a newer claim. Reconnecting preserves the current deadline and configured duration. Other selections await the relevant player. Loot is paused while a Summon card choice is pending.
+
+The private reveal is a server decision. Its list of outstanding viewers stays out of `publicState`. Each `closeLook` checks that viewer's `lookId` and clears only their private information. The final return advances the turn once. A connected viewer has no time limit. A disconnected viewer gets 30 seconds to rejoin while another human player is connected. The server cancels this timer when the viewer reconnects or all humans leave. Bots return their own reveals through the same decision.
 
 ## Persistence and upgrades
 

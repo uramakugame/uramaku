@@ -13,9 +13,11 @@
     const q=room.pending,loss=room.challengeLosses?.[0];
     const name=id=>room.players.find(p=>p.id===id)?.name||'A player';
     const player=name(room.turnPlayerId);
-    if(room.status==='finished')return {headline:room.winner+' wins',message:room.winType==='economy'?'Wealth victory':'Last player standing'};
+    if(room.status==='finished')return {headline:room.players.some(p=>p.id===you.id&&p.name===room.winner)?'You win':room.winner+' wins',message:room.winType==='economy'?'Wealth victory':'Last player standing'};
     if(loss||q?.kind==='lose')return {headline:q?.reason||'Influence lost',message:name((loss||q).loserId)+' is choosing an influence to lose.'};
     if(!q)return {headline:player+' is choosing an action',message:!you.id?'You’re watching this match.':!you.alive?'You’re out. You can keep watching the match.':''};
+    if(q.kind==='look')return {headline:q.action==='gossip'?'Gossip':'Intrigue',
+      message:'Waiting for the private influences to be returned.'};
     if(['claim','counterClaim'].includes(q.kind)){
       const copy=feedback.challengeCopy(room,you);
       return {headline:copy.title,message:copy.summary+' Waiting for challenges.'};
@@ -73,13 +75,17 @@
       clearTimeout(timer);
       motion.clear(preview);
       preview=bar=view=request=warned=null;choice={};
+      const sound=app.querySelector('#uramakuSoundControls');
+      if(sound)app.ownerDocument.body.appendChild(sound);
       app.classList.remove('live-match');
     }
     function mount(){
       if(preview)return;
       app.classList.add('live-match');
-      app.innerHTML='<div id="liveTools"></div><div id="liveNotice" role="status" hidden></div><div id="liveBoard"></div>';
+      app.innerHTML='<header id="matchBar"><div id="liveTools"></div></header><div id="liveNotice" role="status" hidden></div><div id="liveBoard"></div>';
       bar=app.querySelector('#liveTools');
+      const sound=app.ownerDocument.getElementById('uramakuSoundControls');
+      if(sound)app.querySelector('#matchBar').appendChild(sound);
       // Keep the legacy lobby and reference styles outside the shared board.
       const host=app.querySelector('#liveBoard');
       const scope=host.attachShadow?.({mode:'open'})||host;

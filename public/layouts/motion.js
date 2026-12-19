@@ -195,12 +195,10 @@
         }
       }
     }
-    for(const [i,p] of room.players.entries()){
-      const delta=p.coins-old.room.players[i].coins;
-      if(!delta)continue;
-      const anchor=seat(p.id).querySelector('.coin');
+    function coinChange(anchor,delta){
+      if(!delta||!anchor)return;
       pulse(anchor);
-      if(!enabled)continue;
+      if(!enabled)return;
       const badge=document.createElement('span');
       badge.textContent=(delta>0?'+':'')+delta;
       badge.className='change '+(delta>0?'gain':'cost');
@@ -208,6 +206,10 @@
       animate(badge,[{opacity:0,transform:'translateY(5px)'},{opacity:1,offset:.18},{opacity:1,offset:.72},{opacity:0,transform:'translateY(-18px)'}],1050);
       later(1040,()=>badge.remove());
     }
+    for(const [i,p] of room.players.entries()){
+      coinChange(seat(p.id).querySelector('.coin'),p.coins-old.room.players[i].coins);
+    }
+    if(room.treasuryMode)coinChange(preview.querySelector('.bank .coin'),room.treasuryCoins-old.room.treasuryCoins);
     if(room.status==='finished')sound(room.players.find(p=>p.id===v.you.id)?.name===room.winner?'victory':'defeat');
   }
   root.URAMAKU_STUDY_MOTION={show,clear,capture,handoff,pause,busy:()=>locked};

@@ -31,8 +31,9 @@ assert.equal(room.pending.kind,'information');
 assert.equal(room.pending.action,'intrigue');
 // Free-form chat is unavailable in every room phase.
 assert(!app.includes('chatToggle'));assert(!app.includes('renderChat'));
-// All exits have one consistent label, including the victory dialog.
-assert(app.includes('id="victoryLeaveRoom">Leave room</button>'));
+// Both live and completed matches provide an explicit exit.
+assert(app.includes('id="victoryLeaveRoom"')&&app.includes("t('leaveRoom')"));
+assert(app.includes('id="matchExit"')&&app.includes("t('leaveMatch')"));
 assert(app.includes('id="exitRoom" class="small" type="button">Leave room</button>'));
 assert(!app.includes('>Exit game</button>'));
 // Faction mode affects the card emblems without changing the game mechanics.

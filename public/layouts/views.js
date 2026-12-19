@@ -165,6 +165,8 @@
       const heading=v.lessonId==='springIntrigue'?title('Gossip or hide 2 influences',action):title(action);
       return top+heading+panels.counter({room,you});
     }
+    if(kind==='purgeIntro')return top+title('Mei uses Purge on you')+
+      '<div class="buttons">'+cmd('continue','Continue','','primary')+'</div>';
     if(kind==='lose'){
       const reason=v.live&&game.lossDecision(room,you.id)?.reason;
       return top+title('Lose an influence',(reason?escape(reason)+' · ':'')+'Select one of your influences to turn face up permanently.');
@@ -178,7 +180,9 @@
     }
     if(kind==='look'){
       const intel=you.investigated;
-      return `<div class="kicker">Private look · ${escape(intel.playerName)}</div>${v.hint?`<p class="step-hint">${escape(v.hint)}</p>`:''}<div class="drawn">
+      const hint=v.hint||(room.pending?.kind==='look'?(room.pending.action==='gossip'?
+        'The next turn starts when both of you return the influences.':'Return the influences to end your turn.'):'');
+      return `<div class="kicker">Private look · ${escape(intel.playerName)}</div>${hint?`<p class="step-hint">${escape(hint)}</p>`:''}<div class="drawn">
         ${intel.roles.map((r,i)=>roleCard(r,i)).join('')}${cmd('close','Return influences')}</div>`;
     }
     if(v.lessonResult){

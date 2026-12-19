@@ -23,6 +23,9 @@ for(const mode of [false,true]){
 }
 // A challenger leaving settles their loss before the private choices.
 {
- const r=fixture();r.players[0].influences=['courtesan','lord'];r.players[1].influences=['courtesan','magistrate'];ok(g.performAction(r,'a','intrigue','b'));for(const id of ['b','c','d','e'])ok(g.passChallenge(r,id));ok(g.chooseCounter(r,'b','courtesan'));ok(g.challenge(r,'c'));ok(g.forfeitPlayer(r,'c'));assert.equal(r.pending.kind,'gossip');ok(g.chooseCard(r,'a',0));ok(g.chooseCard(r,'b',1));assert.equal(r.pending,null);assert.deepEqual(r.players[0].privateInvestigations.b,{1:'magistrate'});assert.equal(r.log.filter(s=>s.includes('uses Gossip with')).length,1);assert.equal(current(r),'b');
+ const r=fixture();r.players[0].influences=['courtesan','lord'];r.players[1].influences=['courtesan','magistrate'];ok(g.performAction(r,'a','intrigue','b'));for(const id of ['b','c','d','e'])ok(g.passChallenge(r,id));ok(g.chooseCounter(r,'b','courtesan'));ok(g.challenge(r,'c'));ok(g.forfeitPlayer(r,'c'));assert.equal(r.pending.kind,'gossip');ok(g.chooseCard(r,'a',0));ok(g.chooseCard(r,'b',1));
+ assert.equal(r.pending.kind,'look');assert.deepEqual(r.players[0].privateInvestigations.b,{1:'magistrate'});
+ for(const id of ['a','b'])ok(g.closeLook(r,id,g.privateState(r,id).lookId));
+ assert.equal(r.log.filter(s=>s.includes('uses Gossip with')).length,1);assert.equal(current(r),'b');
 }
 console.log('Forfeits preserve owed penalties, already-settled effects, Summon draw conservation, original turn anchors, voter eligibility and private Gossip in both economies.');

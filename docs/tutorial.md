@@ -1,15 +1,18 @@
 # Practice scenes
 
-Open `/tutorial.html`. Choose a specific decision or start with the opening deal. Table and Hand share the current selection. Each scene ends after the practice decision and gives feedback based on the choices made. Replay resets the example. In Table, the white heading names the task. Decisions use the same prompts as the practice board. Next scene opens the following exercise after you succeed. After a missed goal, choose Replay to try again. All scenes returns to the menu.
+Open `/tutorial.html`. Choose a specific decision or start with the opening deal. Table and Hand share the current selection. Each scene ends after the practice decision and gives feedback based on the choices made. Replay resets the example. In both layouts, the white heading and the short instruction below it identify the task. Decisions use the same controls as the live board. Next scene opens the following exercise after you succeed. After a missed goal, choose Replay to try again. All scenes returns to the menu.
 
 | Group | Decisions |
 | --- | --- |
 | First steps | Opening hand, Earn, Tax, challenging a claim |
 | Take an action | Extort, Intrigue, Summon, Assassinate, Contract, Purge |
 | Defend your hand | Passing and countering an attack, stopping Extort, Authority and Gossip, paying to hide influences, losing an influence |
-| Game modes | Factions draft, Riot with an empty treasury |
-| Shiki | Expanded opening hand, Curse, Purify and Renounce |
+| Factions | Opening draft, choosing a deck for Summon, replacing a proven Lord after a challenge |
+| Riot | Taking treasury coins with Earn, triggering Chaos with Tax, taking coins with Loot or Extort, restoring order with Overthrow, winning by wealth |
+| Shiki | Expanded opening hand, Curse, Divine outside Summer, Purify and Renounce |
 | Seasons | Spring Tax, Spring Intrigue and Gossip, Summer Divine, Fall Purge, Winter Summon |
+
+In **Lose an influence**, Mei spends seven coins on Purge. Select Continue to decide what to lose. In **Factions**, try both decks and watch which backs are visible across the table. Each **Riot** scene starts from its own four-player position. Watch the treasury after an action and again after the next player's income. The wealth scene accepts any action that wins the match.
 
 Shiki and Seasons exercises require `SHIKI_ENABLED=true`. The menu respects this setting even on direct links. For example, `/tutorial.html?layout=table&lesson=divine` opens the Summer exercise on Table when enabled. The practice page never joins a multiplayer room. The only saved lesson data is a local completion mark per scene. Blocked browser storage does not prevent play.
 

@@ -48,6 +48,9 @@
         check(game.chooseCard(room,q.claimantId,q.chosen.length));
       }else if(q.kind==='information'&&q.targetId!=='you'){
         check(game.chooseCounter(room,q.targetId,'revealAll'));
+      }else if(q.kind==='look'&&q.viewers.some(id=>id!=='you')){
+        const id=q.viewers.find(id=>id!=='you');
+        check(game.closeLook(room,id,game.privateState(room,id).lookId));
       }else if(q.kind==='gossip'&&q.choosers.some(id=>id!=='you')){
         const id=q.choosers.find(id=>id!=='you');
         check(game.chooseCard(room,id,q.chosen[id].length));
@@ -90,6 +93,7 @@
     check(game.configureShiki(room,'you',{enabled:modes.shiki,seasons:modes.seasons}));
     check(game.configureTreasuryMode(room,'you',{enabled:modes.riot}));
     const deal=()=>game.startGame(room,{shuffleSeats:false});
+    let opening;
     if(scene==='deal'){
       // No hand exists until the player starts the deal with a gesture.
       room.deck=room.cast.flatMap(id=>[id,id,id]);
@@ -103,6 +107,7 @@
       const roundNumber=modes.seasons?Math.max(0,seasons.indexOf(options.season))+1:4;
       for(const [i,p] of players.entries()){
         p.influences=seats[i].slice(2,2+room.handSize);
+        if(i===0&&options.hand)p.influences=options.hand.slice();
         if(scene==='opponentSummon'&&p.id==='mei')p.influences[1]='magistrate';
         p.intrigueVisibility=p.influences.map(()=>0);
         for(const role of p.influences){
@@ -110,7 +115,7 @@
           if(idx<0)throw Error('Too many copies of '+role);
           deck.splice(idx,1);
         }
-        p.coins=scene==='chaos'?room.treasuryCoinsPerPlayer:seats[i][1];
+        p.coins=options.coins?.[i]??(scene==='chaos'?room.treasuryCoinsPerPlayer:seats[i][1]);
       }
       // A repeatable example should make the two draw positions easy to tell apart.
       // Move existing copies only. In live games and opening deals duplicates remain possible.
@@ -128,7 +133,7 @@
         // Keep one coin available in normal Riot examples, even at two seats.
         if(count===2&&!modes.shiki&&['challenge','counter'].includes(scene))players[0].coins=5;
         const spare=count>2?players.at(-1):players[scene==='loss'?0:1];
-        if(scene!=='chaos'&&balance()<1)spare.coins+=balance()-1;
+        if(!options.coins&&scene!=='chaos'&&balance()<1)spare.coins+=balance()-1;
         room.treasuryCoins=balance();
       }
       Object.assign(room,{deck,turn,pending:null,log:[],roundNumber,lastTurnSeat:turn,
@@ -142,6 +147,9 @@
       }
       if(turn===1){
         const action={opponentSummon:'summon',bluff:'tax',protect:'extort',privacy:'intrigue',gossip:'intrigue',intrigue:'intrigue',loss:'purge',curse:'curse'}[scene]||'assassinate';
+        if(scene==='loss'&&options.introducePurge){
+          opening={room:game.publicState(room),you:game.privateState(room,'you'),actorId:'mei',action,target:'you'};
+        }
         check(game.performAction(room,'mei',action,game.requiresTarget(action)?'you':undefined));
         if(!['challenge','bluff','loss','opponentSummon'].includes(scene))check(game.passChallenge(room,'you'));
         advanceOthers(room);
@@ -191,12 +199,15 @@
         if(view.kind==='information')result=game.revealIntrigue(room,'you',slot);
       }else return;
       check(result);
+      if(cmd==='play'&&options.challenge===action&&room.pending?.kind==='claim'){
+        check(game.challenge(room,'mei'));
+      }
       advanceOthers(room);
       clear();
       const drafting=view.room.pending?.purpose==='draft';
       state.ended=!drafting&&!room.pending&&!room.challengeLosses.length;
     }
-    return {snapshot,dispatch};
+    return {snapshot,dispatch,opening};
   }
   const api={create,scenes,seasons,available};
   if(node)module.exports=api;

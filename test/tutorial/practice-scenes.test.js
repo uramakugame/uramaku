@@ -69,9 +69,39 @@ for(const layout of ['table','hand']){
     extort(){act('extort',true);},intrigue(){act('intrigue',true);cmd('close');},summon(){act('summon');card(1);},
     assassinate(){act('assassinate',true);},contract(){act('hireBlade',true);},purge(){act('purge',true);},
     defense(){h.click('[data-pass]');counter('swordsman');},protect(){counter('magistrate');},
-    privacy(){counter('courtesan');card(0);cmd('close');},hide(){counter('keepOne');card(1);},loss(){card(0);},
+    privacy(){counter('courtesan');card(0);cmd('close');},hide(){counter('keepOne');card(1);},loss(){
+      assert.match(h.find('.prompt').textContent,/Mei uses Purge on you/);
+      assert(!h.find('[data-do="card"]'));cmd('continue');
+      assert.match(h.find('.prompt').textContent,/Lose an influence/);card(0);
+    },
     factions(){cmd('deal');h.click('[data-deck="order"]');h.click('[data-deck="underworld"]');},
-    riot(){act('loot',true);},
+    factionSummon(){
+      act('summon');h.click('[data-deck="order"]');
+      assert(h.find('.prompt-summon'));card(1);
+      assert.match(h.find('.prompt').textContent,/draw from Order/);
+    },
+    factionProof(){
+      act('tax');assert.match(h.find('.prompt').textContent,/Mei challenged/);
+      h.click('[data-deck="underworld"]');assert(h.find('[data-seat="mei"] .lost'));
+      assert.match(h.find('.prompt').textContent,/from Veil/);
+    },
+    riotEarn(){
+      assert.equal(h.find('.bank .coin').textContent,'4');act('earn');
+      assert.equal(h.find('.bank .coin').textContent,'2');
+    },
+    riotTax(){
+      assert.equal(h.find('.bank .coin').textContent,'2');act('tax');
+      assert(h.find('.bank.chaos'));assert.equal(h.find('.bank .coin').textContent,'0');
+    },
+    riot(){act('loot',true);assert(h.find('.bank.chaos'));},
+    riotOverthrow(){
+      assert(h.find('.bank.chaos'));act('overthrow',true);
+      assert(!h.find('.bank.chaos'));assert.equal(h.find('.bank .coin').textContent,'4');
+    },
+    riotWealth(){
+      assert.equal(h.find('.bank .coin').textContent,'1');act('earn');
+      assert.match(h.find('.prompt-done').textContent,/You won with 14 coins/);
+    },
     shiki(){cmd('deal');assert.equal(h.find('.self').querySelectorAll('.room-role-card').length,3);assert(!h.find('.seasonal'));},
     curse(){act('curse',true);},ward(){counter('abbot');card(0);},
     spring(){act('tax');},
@@ -92,6 +122,8 @@ for(const layout of ['table','hand']){
     },
     fall(){act('purge',true);},winter(){act('summon');h.click('[data-choose-card]');card(0);}
   };
+  const categories=Array.from(h.find('#lessonLibrary').querySelectorAll('h2'),el=>el.textContent);
+  assert(categories.includes('Factions')&&categories.includes('Riot')&&!categories.includes('Game modes'));
   const tiles=h.find('#lessonLibrary').querySelectorAll('[data-lesson]');
   assert.equal(tiles.length,Object.keys(steps).length);
   for(const tile of tiles){
@@ -124,5 +156,35 @@ for(const layout of ['table','hand']){
   h.click('[data-do="deal"]');assert(h.find('.card-flip-layer'));
   h.click('#allLessons');h.drain();
   assert(!h.find('.card-flip-layer'));assert(!h.find('#preview').hasAttribute('aria-busy'));
+}
+{
+  const h=practice('?layout=hand&lesson=riot',false);
+  h.click('.face[data-value="extort"]');h.click('.select-seat');h.click('[data-do="play"]');
+  assert.match(h.find('.prompt-done').textContent,/Extort took 2 coins/);
+  assert(h.find('[data-do="next"]'));
+}
+{
+  const h=practice('?layout=hand&lesson=riotWealth',false);
+  h.click('.face[data-value="extort"]');h.click('.select-seat');h.click('[data-do="play"]');
+  assert.match(h.find('.prompt-done').textContent,/You won with 15 coins/);
+  assert(h.find('[data-do="next"]'));
+}
+{
+  const h=practice('?layout=table&lesson=factionSummon',false);
+  h.click('.move[data-value="summon"]');h.click('[data-do="play"]');
+  h.click('[data-deck="underworld"]');h.click('[data-do="discard"]');
+  assert.match(h.find('.prompt-done').textContent,/discarded the draw from Veil/);
+  assert(h.find('[data-do="next"]'));
+}
+{
+  const h=practice('?layout=table&lesson=loss',true,true);
+  assert(h.find('.action-flight'));assert(!h.find('[data-do="card"]'));h.drain();
+  h.click('[data-do="continue"]');assert(h.find('[data-do="card"]'));
+}
+{
+  const h=practice('?layout=table&lesson=riotEarn',true,true);
+  h.click('.move[data-value="earn"]');h.click('[data-do="play"]');
+  assert.match(h.find('.prompt-handoff').textContent,/4 → 3/);h.fire(850);
+  assert.match(h.find('.prompt-done').textContent,/leaving 2/);
 }
 console.log('All practice scenes complete in Table and Hand. Gating, replay, feedback, progress, opening animation cancellation and private choices passed.');

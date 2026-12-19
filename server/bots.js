@@ -34,6 +34,7 @@ function actor(room){
     case 'claim':case 'counterClaim':
       return bots.find(p=>q.claimantId!==p.id&&!q.passedBy?.includes(p.id))?.id;
     case 'payment':case 'information':case 'counterOffer':return eligible(q.targetId);
+    case 'look':return bots.find(p=>q.viewers.includes(p.id))?.id;
     case 'gossip':return bots.find(p=>q.choosers.includes(p.id))?.id;
     case 'lose':return eligible(q.loserId);
     default:return eligible(q.claimantId);
@@ -53,6 +54,7 @@ function decide(room,you,random=Math.random){
       if(real.length&&random()<.93)return ['chooseCounter',pick(real)];
       return random()<.1?['chooseCounter',pick(q.options)]:['declineCounter'];
     }
+    case 'look':return ['closeLook',you.lookId];
     case 'deckChoice':return ['chooseDeck',pick(q.options)];
     case 'inspect':return ['returnInspection',q.canReorder===true&&random()<.5];
     case 'winterSummon':return ['chooseCard',slot(held.length+you.privateDraw.length)];
@@ -86,10 +88,6 @@ function decide(room,you,random=Math.random){
 function step(room,id){
   if(!id||actor(room)!==id)return {ok:false,error:'That bot decision has expired.'};
   const [method,...args]=decide(game.publicState(room),game.privateState(room,id));
-  const result=game[method](room,id,...args);
-  if(result.ok)for(const seat of room.players){
-    if(seat.bot&&seat.lastInvestigation)game.closeLook(room,seat.id,seat.lookId);
-  }
-  return result;
+  return game[method](room,id,...args);
 }
 module.exports={add,actor,decide,step};

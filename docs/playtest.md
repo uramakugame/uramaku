@@ -4,7 +4,7 @@ Focus on following turns before adding more visual effects. Play one Classic mat
 
 ## Current development build
 
-Verify that English opens even with a saved Japanese preference. The language buttons stay hidden. The regular multiplayer board uses the former log and outcome space for players and Current Turn. Check the [Table and Hand studies](classic-layouts.md) separately.
+Verify that English opens even with a saved Japanese preference. The language buttons stay hidden. Switch between Table and Hand during a decision. Check that the selected action, opponent and timer survive the switch. The [layout studies](classic-layouts.md) remain available separately.
 
 Start with `SHIKI_ENABLED` unset and verify that a Classic lobby, Guide and Riot notes omit the expansion. For the Shiki cases below, use a test environment with `SHIKI_ENABLED=true`. After disabling the expansion, check restored lobbies, active hands and rematches. Automated bilingual coverage still exercises the retained Japanese interface.
 
@@ -14,17 +14,19 @@ Use fresh rooms and the [current rules](game-rules.md). The [comparison](tableto
 
 | Check | Expected result |
 | --- | --- |
-| English tutorial and bilingual regression tests | Complete 45 steps and replay with Back. Pass before countering, choose one card for Gossip, lose an influence when unable to pay Enforce and challenge the final bluff. |
+| Practice scenes | In Table and Hand, confirm Mei uses Purge before you select a loss. Try both factions for Summon and a proven Lord. Follow the treasury through Chaos, recovery and a wealth win. Check that only successful attempts unlock Next scene. |
+| Archived bilingual tutorial | Complete 45 steps and replay with Back. Pass before countering, choose one card for Gossip, lose an influence when unable to pay Enforce and challenge the final bluff. |
 | Base with three players | A target cannot counter during another player's challenge opportunity. A target who challenged cannot counter later. A separate counter claim admits challenges. |
-| Intrigue and Gossip | Only the intended viewer receives the selected cards. Close a look, refresh and try the same target again. Check that spectators receive neither hand. No public proof button. |
+| Intrigue and Gossip | Only intended viewers see the reveal. Return in either order during Gossip. Verify no new turn or income until the final return. Reconnect during a look, then leave a viewer offline for 30 seconds while another player stays. Verify that full concealment skips the wait. |
 | Faction with six players | Two clockwise passes, or three in Shiki. Empty one deck and use the other. After both empty, check separate replenishment. A proof never draws itself. |
-| Shiki lobby | Check two or three cards, Seasons on and off and a six-role swap. Omitted roles have no actions or counters. Rematch retains settings and clears private draws. |
+| Shiki lobby | Check that three influences hide the character choices, two enable toggles and switching back restores all eight roles. Try Seasons on and off. Omitted roles have no actions or counters. Rematch retains settings and clears private draws. |
 | Shiki with Faction and Riot | Reconnect during the second Summer inspection pick and after one Winter discard. Only the actor sees private choices. Check split and same-deck inspections. |
 | Spring | First Income and Tax pay 2 and 3 if available. Verify one mandatory Intrigue reveal and two-card Gossip with a one-card exception. |
 | Summer | Earn gives 2. Curse requires 5 or more. Offer 3 to the treasury or one loss. Check Purify and private Renounce. |
 | Fall | Verify costs 6, 4, 4, 2, 4 for Purge, Overthrow, Contract, Assassinate and Retaliate. An attack still resolves after a payment restores Order. |
 | Winter | No Income. Verify Loot 2, Extort 3, Enforce 3 or a loss and two Summon discards from up to five slots. Return to Spring after the last live seat. |
-| Display | Check full and narrow game windows with three cards and all eight characters. Confirm both language settings, tooltips, accessible choices, announcements, reactions and sounds. |
+| Display | Check full and narrow game windows with three cards and all eight characters. Confirm keyboard access, announcements, reactions and sounds. Leave match should stay visible beside sound controls. |
+| Leaving and winning | Cancel a forfeit, then confirm it. Check that opponents can continue. In a solo room, leaving ends the test match. Check wealth and elimination results, View table, leaving and the host’s Play again button. |
 
 Record the room mode, number of players, language, steps and expected result. Avoid sharing session tokens or a private hand in public reports.
 

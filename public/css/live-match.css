@@ -5,10 +5,11 @@
 .lobby-entry-buttons #playBots {grid-column:1/-1;background:#203c35;color:#fff3db;border-color:#617567}
 .lobby-entry-buttons #playBots:hover {background:#2b5147}
 .live-match {--live-tools:56px;background:#132825;min-height:100svh}
-#liveTools,.live-tools-end,#liveTools nav {display:flex;align-items:center;gap:6px}
-#liveTools {min-height:var(--live-tools);padding:8px 165px 8px 2.6vw;background:#11191a;color:#e9ede7;
+#liveTools {display:contents}
+#matchBar,.live-tools-end,#liveTools nav {display:flex;align-items:center;gap:6px}
+#matchBar {min-height:var(--live-tools);padding:8px 2.6vw;background:#11191a;color:#e9ede7;
   font:13px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
-  border-bottom:1px solid #f7db9d40;flex-wrap:wrap;gap:8px 15px;position:relative;z-index:12}
+  border-bottom:1px solid #f7db9d40;flex-wrap:wrap;gap:8px 14px;position:sticky;top:0;z-index:100}
 .live-tools-end {margin-left:auto;flex-wrap:wrap}
 #liveTools nav {border-radius:7px;background:#090f10;padding:3px;gap:3px}
 #liveTools button:not(.reaction-menu button) {color:#efebe1;background:transparent;border:1px solid transparent;
@@ -20,19 +21,77 @@
 #liveTools :is(#matchCode,.solo-label) {color:#efd39a}
 #liveTools button:disabled {opacity:.6;cursor:default}
 #liveNotice {padding:9px 20px;text-align:center;background:#502b21;color:#fff6df;font:14px/1.35 system-ui,sans-serif}
-body:has(.live-match) .sound-controls {top:12px;bottom:auto;position:absolute;right:2.6vw}
-body:has(.live-match) .sound-settings-panel {top:42px;bottom:auto}
-@media(max-width:760px) {
-  .live-match {--live-tools:92px}
-  #liveTools {padding:8px 14px;gap:4px 12px}
+#matchBar .sound-controls {inset:auto;position:relative;z-index:5}
+#matchBar .sound-settings-panel {top:42px;bottom:auto}
+#liveTools #matchExit {order:1;min-height:36px;border-color:#d48d725e;color:#ffcbb3;background:#482d27;white-space:nowrap}
+#liveTools #matchExit:enabled:hover {background:#62352c;border-color:#ebad91}
+@media(max-width:860px) {
+  .live-match {--live-tools:96px}
+  #matchBar {display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;padding:8px 14px}
   #liveTools button:not(.reaction-menu button) {padding:5px 8px}
-  #liveTools .live-tools-end {width:100%;margin-left:0;justify-content:flex-end}
-  #liveTools .live-tools-end>button:first-child {margin-right:auto}
+  #liveTools #matchExit {grid-row:1;grid-column:3;justify-self:end}
+  #liveTools .live-tools-end {grid-row:2;grid-column:1/3;margin:0;gap:2px}
+  #matchBar .sound-controls {grid-row:2;grid-column:3;justify-self:end}
   #liveTools .solo-label {font-size:11px}
+  #liveTools .reaction-menu {left:0;right:auto;width:min(200px,54vw)}
 }
 @media(max-width:410px) {
+  #matchBar {padding-inline:8px;gap:6px}
   #liveTools .solo-label {display:none}
-  #liveTools #matchCode {padding:4px 5px;letter-spacing:.05em}
-  body:has(.live-match) .sound-controls {right:6px}
-  body:has(.live-match) .sound-controls button {padding-inline:6px}
+  #liveTools #matchCode {padding:4px;letter-spacing:.05em}
+  #matchBar .sound-controls button {padding-inline:6px}
 }
+
+/* The same dialog frame handles a result and an active player's exit. */
+dialog.victory-backdrop {
+  width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;
+  background:#06121199;backdrop-filter:blur(5px);color:#fff5e3;
+  font:15px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif
+}
+dialog.victory-backdrop:not([open]) {display:none}
+dialog.victory-backdrop::backdrop {background:transparent}
+.victory-backdrop .victory-panel {
+  width:min(490px,100%);padding:clamp(24px,4.3vw,42px) clamp(18px,4vw,35px);
+  border-radius:16px;border:1px solid #e9c17c70;box-shadow:0 20px 75px #0009,inset 0 1px 0 #fff1;
+  background:radial-gradient(ellipse at 50% -26%,#33504a,transparent 73%),#122522;
+  color:inherit;text-align:center;overflow-wrap:anywhere
+}
+.victory-panel .result-label {display:flex;align-items:center;justify-content:center;gap:16px;
+  color:#f0c980;font-size:11px;font-weight:650;letter-spacing:.19em;text-transform:uppercase}
+.result-label::before,.result-label::after {content:"";width:35px;height:1px;background:#f0c98065}
+.victory-panel #victoryHeading,.victory-panel #leaveHeading {
+  font:normal clamp(30px,4.8vw,47px)/1.14 "Iowan Old Style",Palatino,Georgia,serif;
+  margin:19px auto 10px;color:#fff5e3;letter-spacing:-.025em;text-wrap:balance
+}
+.victory-panel p {font:inherit;margin:8px 0 0;color:#c3d3cb;text-wrap:pretty}
+.victory-panel .win-condition {color:#f0d39f}
+.victory-panel .win-round {margin:4px 0 12px;font-size:13px;letter-spacing:.035em}
+.victory-backdrop .victory-actions {margin-top:25px;gap:9px}
+.victory-actions button {font:600 14px/1.3 system-ui,sans-serif;color:#fff5e3;background:#ffffff08;
+  min-height:42px;padding:10px 15px;border-radius:7px;border:1px solid #fff3;box-shadow:none}
+.victory-actions button.primary {background:#f0c980;color:#192521;border-color:transparent}
+.victory-actions button:enabled:hover {background:#fff5e3;color:#162e29}
+.victory-actions button:focus-visible {outline:2px solid #f0c980;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+  .victory-panel {animation:match-dialog-in .23s ease-out}
+  @keyframes match-dialog-in {from{opacity:0;transform:translateY(9px)}}
+}
+
+/* Shiki settings keep the same selected and unavailable states for guests. */
+.hand-settings {display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin:12px 0}
+.hand-settings>div {display:flex;gap:6px;flex-wrap:wrap}
+.hand-settings button,.cast-options button {
+  background:#fffaf239;color:#524838;border:1px solid #bead90;border-radius:7px;box-shadow:none;
+  padding:10px 12px;font:600 14px/1.3 system-ui,sans-serif;min-height:42px
+}
+.cast-options button {display:flex;align-items:center;text-align:left;gap:9px}
+.cast-options button span {font-size:16px;line-height:1}
+.hand-settings button[aria-pressed=true],.cast-options button[aria-pressed=true] {
+  color:#fff5e3;background:#25443d;border-color:#25443d
+}
+.cast-options button[aria-pressed=true] span {color:#f0c980}
+.hand-settings button:enabled:hover,.cast-options button:enabled:hover {background:#3c574e;color:#fff5e3}
+.hand-settings button:disabled,.cast-options button:disabled {cursor:default;opacity:.8}
+.hand-settings button:focus-visible,.cast-options button:focus-visible {outline:2px solid #766046;outline-offset:2px}
+.cast-options small {color:#685743}
+@media(max-width:420px){.cast-options button {padding:8px 6px;gap:5px;font-size:13px}}
