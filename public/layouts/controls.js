@@ -143,24 +143,22 @@
     const source=motion.capture(preview);
     const lastTurn=model.dispatch(cmd,value,view);
     const after=model.snapshot();
-    if(view==='table'||view==='hand'){
-      const outgoing=cmd==='continue'&&lastTurn?lastTurn:before.room;
-      const handoff=motion.handoff(outgoing,before.you,after);
-      if(lessons&&motion.playChallenge(preview,before,handoff||after,frame=>paint(true,frame),prior=>{
+    const outgoing=cmd==='continue'&&lastTurn?lastTurn:before.room;
+    const handoff=motion.handoff(outgoing,before.you,after);
+    if(motion.playAnnouncements(preview,before,handoff||after,cmd,frame=>paint(true,frame),prior=>{
+      paint(true,after);
+      motion.show(preview,prior,after,handoff?'income':'sync');
+    }))return;
+    if(handoff){
+      if(lessons&&handoff.room.treasuryMode&&outgoing.treasuryCoins!==handoff.room.treasuryCoins)
+        handoff.headline='Treasury · '+outgoing.treasuryCoins+' → '+handoff.room.treasuryCoins;
+      paint(true,handoff);
+      motion.show(preview,before,handoff,cmd,value,source);
+      motion.pause(preview,()=>{
         paint(true,after);
-        motion.show(preview,prior,after,handoff?'income':'sync');
-      }))return;
-      if(handoff){
-        if(lessons&&handoff.room.treasuryMode&&outgoing.treasuryCoins!==handoff.room.treasuryCoins)
-          handoff.headline='Treasury · '+outgoing.treasuryCoins+' → '+handoff.room.treasuryCoins;
-        paint(true,handoff);
-        motion.show(preview,before,handoff,cmd,value,source);
-        motion.pause(preview,()=>{
-          paint(true,after);
-          motion.show(preview,handoff,after,'income');
-        });
-        return;
-      }
+        motion.show(preview,handoff,after,'income');
+      });
+      return;
     }
     paint(true,after);
     motion.show(preview,before,after,cmd,value,source);

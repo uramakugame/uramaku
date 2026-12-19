@@ -14,12 +14,13 @@
     const name=id=>room.players.find(p=>p.id===id)?.name||'A player';
     const player=name(room.turnPlayerId);
     if(room.status==='finished')return {headline:room.players.some(p=>p.id===you.id&&p.name===room.winner)?'You win':room.winner+' wins',message:room.winType==='economy'?'Wealth victory':'Last player standing'};
-    if(/^Failed /.test((loss||q)?.reason)&&room.lastChallenge){
+    const decision=loss||(q?.kind==='lose'?q:null);
+    if(decision){
       const lang=i18n.getLanguage();
-      return {headline:i18n.get('challengePenalty',lang),message:i18n.get('challengeChooseLoss',lang,
-        {player:name((loss||q).loserId),cause:i18n.get(room.lastChallenge.proved?'challengeFailedCause':'challengeBluffCause',lang)})};
+      const {cause,action}=views.lossCause(decision.reason,decision.lossCount,lang);
+      return {headline:!cause&&action||i18n.get('takeLoss',lang),
+        message:i18n.get(cause?'challengeChooseLoss':'lossChoosing',lang,{player:name(decision.loserId),cause})};
     }
-    if(loss||q?.kind==='lose')return {headline:q?.reason||'Influence lost',message:name((loss||q).loserId)+' is choosing an influence to lose.'};
     if(!q)return {headline:player+' is choosing an action',message:!you.id?'You’re watching this match.':!you.alive?'You’re out. You can keep watching the match.':''};
     if(q.kind==='look')return {headline:q.action==='gossip'?'Gossip':'Intrigue',
       message:'Waiting for the private influences to be returned.'};
@@ -207,8 +208,8 @@
       }
       const response=old&&old.kind!==next.kind&&feedback.decisionKey(room,next.you);
       if(review&&previous?.presentationPhase==='action')cmd='income';
-      const interim=!review&&old&&!opening&&motion.handoff(old.room,old.you,next);
-      if(motion.playChallenge(preview,old,interim||next,paint,prior=>{
+      const interim=!review&&old&&!opening&&motion.handoff(old.room,old.you,next,outcome);
+      if(motion.playAnnouncements(preview,old,interim||next,cmd,paint,prior=>{
         if(!current()||!preview)return;
         if(response)root.UramakuAudio?.play('response');
         paint(next);

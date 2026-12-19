@@ -133,10 +133,7 @@
     const title=(label,description='')=>`<h2>${label}</h2>${v.hint?`<p class="step-hint">${escape(v.hint)}</p>`:description?`<p>${description}</p>`:''}`;
     const timer=v.live&&v.room.pending?.stage==='challenge'&&Number.isFinite(v.room.pending.challengeDeadline)?' <span class="time-left" aria-live="off" data-time-left></span>':'';
     const top=`<div class="kicker">${turn}${timer}</div>`;
-    if(v.announcement){
-      const color={challenge:'#f2bd62',proof:'#7fe0b4',bluff:'#ff9292'}[v.announcement];
-      return '<div role="status"><h2'+(color?' style="color:'+color+'"':'')+'>'+escape(v.headline)+'</h2><p>'+escape(v.message)+'</p></div>';
-    }
+    if(v.announcement)return '<div role="status"><h2>'+escape(v.headline)+'</h2><p>'+escape(v.message)+'</p></div>';
     if(kind==='finished')return '<div class="kicker">Match complete</div>'+title(escape(v.headline),escape(v.message||''));
     if(kind==='waiting')return top+title(escape(v.headline),escape(v.message||''));
     if(kind==='handoff')return top+title(escape(v.headline||'Turn complete'),v.nextPlayer==='You'?'You play next.':escape(v.nextPlayer)+' plays next.');
@@ -175,7 +172,8 @@
     if(kind==='purgeIntro')return top+title('Mei uses Purge on you')+
       '<div class="buttons">'+cmd('continue','Continue','','primary')+'</div>';
     if(kind==='lose'){
-      const reason=v.live&&game.lossDecision(room,you.id)?.reason;
+      const loss=v.live&&game.lossDecision(room,you.id);
+      const reason=loss?.lossCount===1?lossCause(loss.reason,loss.lossCount).action||loss.reason:loss?.reason;
       return top+title('Lose an influence',(reason?escape(reason)+' · ':'')+'Select one of your influences to turn face up permanently.');
     }
     if(kind==='summon')return top+`<div class="drawn">${roleCard(you.summonDrawnRole,2)}
@@ -247,16 +245,51 @@
         <div class="frame"><div inert>${render(view,key)}</div></div>
         <h2>${d.title}</h2><p>${d.text}</p><p>${d.trade}</p></article>`).join('')}</div></div>`;
   }
-  // Build read-only views from public events. A proof deck choice or a
-  // manual loss can arrive in a later packet than the challenge itself.
-  function challengeFrames(old,next,lang=i18n.getLanguage()){
-    const {room,you}=next,event=room.lastChallenge;
-    if(!event||!old||old.room.status!=='playing'||old.room.matchNumber!==room.matchNumber)return [];
-    const fresh=event.number!==(old.room.lastChallenge?.number||0);
-    const loser=event.proved?event.challengerId:event.claimantId;
-    const losses=room.revealedCards.slice(old.room.revealedCards.length)
-      .filter(c=>c.playerId===loser&&/^Failed /.test(c.reason));
-    if(!fresh&&!losses.length)return [];
+  // The public reveal list is append-only within a match. Group by seat so a
+  // double loss gets one explanation, while two affected players each get one.
+  function newLosses(before,after){
+    const groups=new Map();
+    for(const card of after.revealedCards.slice(before.revealedCards.length)){
+      if(!groups.has(card.playerId))groups.set(card.playerId,[]);
+      groups.get(card.playerId).push(card);
+    }
+    // A player can also forfeit during the draft with no cards to reveal.
+    for(const p of after.players){
+      if(!p.alive&&!groups.has(p.id)&&before.players.some(old=>old.id===p.id&&old.alive))groups.set(p.id,[]);
+    }
+    return groups;
+  }
+
+  // Use the reason on the decision or revealed card, never a previous
+  // turn's challenge. Combined penalties can require two separate choices.
+  function lossCause(reason='',remaining,lang=i18n.getLanguage()){
+    if(!reason||reason==='Influence lost'||reason==='Forfeit')return {};
+    if(!reason.startsWith('Failed '))return {action:i18n.translate(reason,lang)};
+    const [failure,effect]=reason.split(' and ');
+    const action=effect&&i18n.translate(effect.replace(/^Magistrate /,''),lang);
+    if(action&&remaining===1)return {action};
+    const cause=i18n.get(failure==='Failed challenge'?'challengeFailedCause':'challengeBluffCause',lang);
+    return {cause,action};
+  }
+  function lossMessage(cards,player,own,out,decision,lang){
+    const reason=cards[0]?.reason;
+    const t=(key,params={})=>i18n.get(key,lang,{player,...params});
+    if(reason==='Forfeit')return t('lossForfeit');
+    const {cause,action}=lossCause(reason,decision?.lossCount,lang);
+    if(cause)return t(cards.length>1&&action?'challengeDouble':'challengeSingle',{cause,action});
+    if(action)return t('lossToAction',{action});
+    return t(out?(own?'lossLastYou':'lossLast'):'lossUnknown');
+  }
+
+  // Challenge, verdict and actual losses are independent public events.
+  // A proof deck choice or a manual loss can span several snapshots.
+  function announcementFrames(old,next,lang=i18n.getLanguage()){
+    const {room,you}=next,event=room.lastChallenge,before=old?.room;
+    if(before?.status!=='playing'||before.code!==room.code||before.matchNumber!==room.matchNumber||
+       room.status==='lobby'||room.turnNumber<before.turnNumber)return [];
+    const fresh=event&&event.number>(before.lastChallenge?.number||0);
+    const losses=newLosses(before,room);
+    if(!fresh&&!losses.size)return [];
     const t=(key,params)=>i18n.get(key,lang,params);
     const name=id=>id===you.id?(lang==='jp'?'あなた':'You'):room.players.find(p=>p.id===id)?.name;
     const frames=[];
@@ -265,8 +298,6 @@
         kind:'waiting',action:null,drawer:false,eligible:[],target:null,chooseCard:false,
         announcement,headline,message,duration});
     }
-    const before=old.room,after=room;
-    const role=game.ROLES[event.role];
     if(fresh){
       const own=event.claimantId===you.id;
       add(old,'challenge',t('challengeIntro'),t(event.challengerId===you.id?'challengeByYou':'challengeBy',
@@ -274,13 +305,13 @@
       // Apply only the proved player's replacement. Losses, coins, victory
       // and the incoming player's private hand must wait for their own step.
       let proof=old;
-      if(event.proved&&after.cardMoveNumber>before.cardMoveNumber){
-        const moves=after.cardMoves.filter(m=>m.number>before.cardMoveNumber&&m.reason==='proof'&&m.playerId===event.claimantId);
+      if(event.proved&&room.cardMoveNumber>before.cardMoveNumber){
+        const moves=room.cardMoves.filter(m=>m.number>before.cardMoveNumber&&m.reason==='proof'&&m.playerId===event.claimantId);
         if(moves.length){
           const players=before.players.map((p,i)=>p.id!==event.claimantId?p:
-            {...p,influenceFactions:after.players[i].influenceFactions});
+            {...p,influenceFactions:room.players[i].influenceFactions});
           proof={...old,room:{...before,players,cardMoves:moves,cardMoveNumber:moves.at(-1).number,
-            discardPile:after.discardPile,drawPile:after.drawPile,factionPiles:after.factionPiles},
+            discardPile:room.discardPile,drawPile:room.drawPile,factionPiles:room.factionPiles},
             you:own?{...old.you,influences:you.influences}:old.you};
         }
       }
@@ -288,19 +319,30 @@
         t(event.proved?(own?'challengeRevealYou':'challengeReveal'):'challengeBluff',
           {player:name(event.claimantId),role:i18n.role(event.role,lang)}),1500);
     }
-    if(losses.length){
-      const out=!after.players.find(p=>p.id===loser)?.alive;
-      const attack=event.proved?role:game.ROLES.assassin;
-      const key=event.proved&&event.counter?'counter':'action';
-      const action=attack[key+(lang==='jp'?'Jp':'')];
-      add(next,'loss',t(out?(loser===you.id?'challengeOutYou':'challengeOut'):'challengePenalty',{player:name(loser)}),
-        t(losses.length>1?'challengeDouble':'challengeSingle',{player:name(loser),action,
-          cause:t(event.proved?'challengeFailedCause':'challengeBluffCause')}),losses.length>1?2000:1500);
+    const pending=new Set(losses.keys());
+    let revealed=before.revealedCards.length;
+    for(const [id,cards] of losses){
+      const seat=room.players.find(p=>p.id===id);
+      const own=you.id===id,out=!seat.alive,player=name(id);
+      pending.delete(id);
+      revealed+=cards.length;
+      let base=next;
+      if(pending.size){
+        // A third party can lose a challenge and the target can be eliminated
+        // in the same update. Keep the later hands face down until their turn.
+        const players=room.players.map(p=>pending.has(p.id)?before.players.find(old=>old.id===p.id):p);
+        const revealedCards=room.revealedCards.slice(0,revealed);
+        base={...next,room:{...room,players,revealedCards},you:pending.has(you.id)?old.you:you};
+      }
+      const headline=t(out?(own?'youEliminated':'playerEliminated'):'influenceLost',{player});
+      const message=!cards.length&&before.pending?.purpose==='draft'?t('lossForfeit',{player}):
+        lossMessage(cards,player,own,out,game.lossDecision(before,id),lang);
+      add(base,'loss',headline,message,cards.length>1?2000:1500);
     }
     return frames;
   }
 
-  const api={render,compare,designs,challengeFrames};
+  const api={render,compare,designs,announcementFrames,lossCause};
   if(node)module.exports=api;
   else root.URAMAKU_VIEWS=api;
 })(typeof window==='undefined'?null:window);

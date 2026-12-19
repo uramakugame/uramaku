@@ -21,9 +21,12 @@
   }
   // Split only completed turns. This preserves gross changes when the
   // incoming seat just paid coins or was the target of Extort.
-  function handoff(outgoing,oldYou,after){
-    if(!outgoing.turnNumber||outgoing.turnNumber+1!==after.room.turnNumber||
-       (root.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&(!after.live||after.room.lastChallenge?.number===outgoing.lastChallenge?.number)))return null;
+  function handoff(outgoing,oldYou,after,outcome){
+    if(!outgoing.turnNumber||outgoing.turnNumber+1!==after.room.turnNumber)return null;
+    // Reduced motion skips decorative pauses, not public results or losses.
+    if(root.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&!outcome?.action&&
+       after.room.revealedCards.length===outgoing.revealedCards.length&&
+       after.room.lastChallenge?.number===outgoing.lastChallenge?.number)return null;
     const frames=root.URAMAKU_FEEDBACK.timeline(outgoing,after.room,oldYou,after.you);
     if(!frames[1]?.turn)return null;
     const next=after.room.players.find(p=>p.id===after.room.turnPlayerId);
@@ -39,14 +42,17 @@
     // Let it finish alongside the pause rather than cutting off the draw.
     later(duration,()=>{if(exchanges.size)afterExchange=finish;else finish();});
   }
-  function playChallenge(preview,old,next,paint,finish){
-    const frames=root.URAMAKU_VIEWS.challengeFrames(old,next);
+  function playAnnouncements(preview,old,next,cmd,paint,finish){
+    const frames=root.URAMAKU_VIEWS.announcementFrames(old,next);
     if(!frames.length)return false;
     function advance(prior){
       const frame=frames.shift();
       if(!frame)return finish(prior);
       paint(frame);
-      show(preview,prior,frame,frame.announcement);
+      // Purge and Overthrow can resolve on declaration. Keep the original
+      // action flight and sound alongside the loss, without replaying a claim.
+      const direct=prior===old&&frame.announcement==='loss'&&['play','counter'].includes(cmd);
+      show(preview,prior,frame,direct?cmd:frame.announcement);
       pause(preview,()=>advance(frame),frame.duration);
     }
     advance(old);
@@ -201,7 +207,7 @@
       sound('discard');
       for(const id of new Set(losses.map(c=>c.playerId))){
         const p=old.room.players.find(x=>x.id===id);
-        if(v.announcement==='loss'&&!room.players.find(x=>x.id===id)?.alive)animate(seat(id),[{opacity:1},{opacity:.62}],300,losses.length>1?750:400);
+        if(v.announcement==='loss'&&!room.players.find(x=>x.id===id)?.alive)animate(seat(id),[{opacity:1},{opacity:.62}],300,(cmd==='play'?300:0)+400+(losses.length-1)*350);
         const items=Array.from(seat(id).querySelectorAll('.lost .room-role-card'));
         for(const [index,item] of items.slice(-losses.filter(c=>c.playerId===id).length).entries()){
           const card=losses.find(c=>c.playerId===p.id&&item.classList.contains('portrait-'+c.role));
@@ -226,5 +232,5 @@
     if(room.treasuryMode)coinChange(preview.querySelector('.bank .coin'),room.treasuryCoins-old.room.treasuryCoins);
     if(room.status==='finished'&&!v.announcement)sound(room.players.find(p=>p.id===v.you.id)?.name===room.winner?'victory':'defeat');
   }
-  root.URAMAKU_STUDY_MOTION={show,playChallenge,clear,capture,handoff,pause,busy:()=>locked};
+  root.URAMAKU_STUDY_MOTION={show,playAnnouncements,clear,capture,handoff,pause,busy:()=>locked};
 })(window);

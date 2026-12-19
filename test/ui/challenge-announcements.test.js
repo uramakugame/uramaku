@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const game=require('../../shared/game');
 const {snapshot}=require('../../public/layouts/live');
-const {render,challengeFrames}=require('../../public/layouts/views');
+const {render,announcementFrames}=require('../../public/layouts/views');
 const feedback=require('../../public/js/components/game-feedback');
 function match(shiki=false){
   const r=game.createGame('demo',{id:'a',name:'Sora'});
@@ -20,14 +20,15 @@ const read=(r,id)=>snapshot(game.publicState(r),game.privateState(r,id));
   const old=read(r,'b');
   assert(game.challenge(r,'c').ok);
   const next=read(r,'b');
-  const frames=challengeFrames(old,next);
+  const frames=announcementFrames(old,next);
   assert.deepEqual(frames.map(f=>f.duration),[1200,1500,1500]);
   assert.equal(frames[0].message,'Akira challenges Sora.');
   assert.equal(frames[1].headline,'Bluff caught');
+  assert(render(frames[1],'table').includes('<h2>Bluff caught</h2>'));
   assert.equal(frames[2].headline,'Sora is eliminated');
   assert.equal(frames[1].room.revealedCards.length,0);
-  assert.deepEqual(challengeFrames(next,next),[]);
-  assert.match(challengeFrames(old,next,'jp')[0].message,/異議/);
+  assert.deepEqual(announcementFrames(next,next),[]);
+  assert.match(announcementFrames(old,next,'jp')[0].message,/異議/);
   for(const f of frames)assert(render(f,'table').includes(f.message));
 }
 {
@@ -39,16 +40,18 @@ const read=(r,id)=>snapshot(game.publicState(r),game.privateState(r,id));
   const next=read(r,'a');
   const [action,turn]=feedback.timeline(old.room,next.room,old.you,next.you);
   assert(turn.turn);
-  const frames=challengeFrames(old,{...next,...action});
+  const frames=announcementFrames(old,{...next,...action});
   assert.deepEqual(frames.map(f=>f.duration),[1200,1500,2000]);
   assert.equal(frames[0].message,'Mei challenges you.');
   assert.equal(frames[1].message,'You reveal Assassin.');
+  assert(render(frames[0],'table').includes('<h2>Challenge</h2>'));
+  assert(render(frames[1],'table').includes('<h2>Claim proved</h2>'));
   assert.equal(frames[1].room.cardMoves.length,1);
   assert.equal(frames[1].room.players[1].influenceCount,2);
   assert.equal(frames[2].headline,'Mei is eliminated');
   assert.match(frames[2].message,/1 influence for a failed challenge and 1 to Assassinate/);
   assert.equal(frames[2].room.players[2].coins,old.room.players[2].coins);
-  assert.equal(challengeFrames(observer,read(r,'c'))[0].message,'Mei challenges Sora.');
+  assert.equal(announcementFrames(observer,read(r,'c'))[0].message,'Mei challenges Sora.');
   for(const f of frames)assert(render(f,'table').includes(f.headline));
 }
 {
@@ -58,10 +61,10 @@ const read=(r,id)=>snapshot(game.publicState(r),game.privateState(r,id));
   const old=read(r,'a');
   assert(game.challenge(r,'c').ok);
   const waiting=read(r,'a');
-  assert.equal(challengeFrames(old,waiting).length,2);
+  assert.equal(announcementFrames(old,waiting).length,2);
   assert.match(waiting.message,/Akira is choosing/);
   assert(game.loseInfluence(r,'c',0).ok);
-  assert.deepEqual(challengeFrames(waiting,read(r,'a')).map(f=>f.announcement),['loss']);
+  assert.deepEqual(announcementFrames(waiting,read(r,'a')).map(f=>f.announcement),['loss']);
 }
 // Exercise the multiplayer queue with an extra packet arriving mid-challenge.
 {

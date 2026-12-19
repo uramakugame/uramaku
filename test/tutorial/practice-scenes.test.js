@@ -98,7 +98,10 @@ for(const layout of ['table','hand']){
     riot(){act('loot',true);assert(h.find('.bank.chaos'));},
     riotOverthrow(){
       assert(h.find('.bank.chaos'));act('overthrow',true);
-      assert(!h.find('.bank.chaos'));assert.equal(h.find('.bank .coin').textContent,'4');
+      assert(!h.find('.bank.chaos'));assert.equal(h.find('.bank .coin').textContent,'5');
+      assert.match(h.find('.prompt').textContent,/Mei lost 1 influence to Overthrow/);
+      h.fire(1500);
+      assert.equal(h.find('.bank .coin').textContent,'4');
     },
     riotWealth(){
       assert.equal(h.find('.bank .coin').textContent,'1');act('earn');
@@ -143,6 +146,7 @@ for(const layout of ['table','hand']){
     if(id==='bluff')assert.equal(title.textContent,'Challenge Tax');
     assert(!h.find('[data-do="next"]'));
     steps[id]();
+    h.drain();
     assert.equal(h.find('.prompt-done h2')?.textContent,'Tutorial complete',id);
     assert(!h.find('[data-do="continue"]'));
     assert(h.find('[data-do="next"]'),id);

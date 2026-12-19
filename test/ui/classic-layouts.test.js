@@ -56,7 +56,7 @@ assert.equal(css.split('{').length,css.split('}').length);
 assert(css.includes('@container board'));
 
 for(const layout of Object.keys(designs)){
-  const {window,find,click,select,scene}=preview('?layout='+layout+'&seats=6');
+  const {window,find,click,select,scene,drain}=preview('?layout='+layout+'&seats=6');
   assert(find('.'+layout+'.n6'));
   if(layout==='hand')click('[data-do="drawer"]');
   click('.move[data-value="extort"]');
@@ -77,11 +77,15 @@ for(const layout of Object.keys(designs)){
   assert.equal(find('.decision-question').textContent,'Assassinate');
   assert.equal(find('[data-challenge]').textContent,'Challenge claim');
   click('[data-challenge]');
+  assert.match(find('.prompt').textContent,/You challenge Mei/);
+  drain();
   assert.equal(find('.self').querySelectorAll('.lost').length,2);
   click('#reset');
   click('[data-pass]');
   assert(find('.prompt-counterOffer'));
   click('[data-counter="swordsman"]');
+  assert.match(find('.prompt').textContent,/Mei lost 1 influence to Retaliate/);
+  drain();
   assert(find('.prompt-done'));
   assert(find('.lost'));
   scene('counter');
