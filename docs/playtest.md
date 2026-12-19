@@ -14,7 +14,7 @@ Use fresh rooms and the [current rules](game-rules.md). The [comparison](tableto
 
 | Check | Expected result |
 | --- | --- |
-| Practice scenes | On Table, confirm Mei uses Purge before you select a loss. Try both factions for Summon and a proven Lord. Follow the treasury through Chaos, recovery and a wealth win. Check that only successful attempts unlock Next scene. |
+| Tutorials | On Table, confirm Mei uses Purge before you select a loss. Try both factions for Summon and a proven Lord. Follow the treasury through Chaos, recovery and a wealth win. Check that only successful attempts unlock Next scene. |
 | Archived bilingual tutorial | Complete 45 steps and replay with Back. Pass before countering, choose one card for Gossip, lose an influence when unable to pay Enforce and challenge the final bluff. |
 | Base with three players | A target cannot counter during another player's challenge opportunity. A target who challenged cannot counter later. A separate counter claim admits challenges. |
 | Intrigue and Gossip | Only intended viewers see the reveal. Return in either order during Gossip. Verify no new turn or income until the final return. Reconnect during a look, then leave a viewer offline for 30 seconds while another player stays. Verify that full concealment skips the wait. |

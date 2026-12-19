@@ -60,11 +60,11 @@
         riot([13,2,2,2],['lord','kingpin']))
     }],
     ['Shiki',{
-      shiki:deal('The expanded hand','Deal three influences each. Shiki adds Shrine Maiden and Abbot. Seasons is off for this scene.',shiki),
-      curse:play('curse','Claim Abbot and target a player with at least 5 coins. They can pay the treasury or lose an influence.',
-        'The target paid 2 coins to the treasury. You received none of that payment.',shiki),
+      shiki:deal('The expanded hand','Deal three influences each. Shiki adds Shrine Maiden and Abbot. Seasons is off for this tutorial.',shiki),
       divineBasic:play('divinate','Select Divine or your Shrine Maiden. Inspect the top influence, then return it face down.',
         'You gained 1 coin and returned the same influence to the top of the deck.',shiki,'Divine'),
+      curse:play('curse','Claim Abbot and target a player with at least 5 coins. They can pay the treasury or lose an influence.',
+        'The target paid 2 coins to the treasury. You received none of that payment.',shiki),
       ward:respond('curse','Counter Curse','divinate','Use Purify to block Curse or try Renounce to replace an influence as well.',shiki)
     }],
     ['Seasons',{
@@ -94,17 +94,17 @@
         <strong>${item.label}</strong></span>${done?'<b aria-label="Completed">✓</b>':'<b aria-hidden="true">→</b>'}
       </button>`;
     }).join('');
-    return `<div class="course-intro"><div><small>Uramaku</small><h1 tabindex="-1">Practice scenes</h1>
-      <p>Choose a scene to play against scripted opponents. Replay it to try a different choice.</p></div>
-      <div class="course-progress"><b>${count} / ${list.length}</b> completed<progress value="${count}" max="${list.length}" aria-label="Scenes completed"></progress></div>
+    return `<div class="course-intro"><div><small>Uramaku</small><h1 tabindex="-1">Tutorials</h1>
+      <p>Choose a tutorial</p></div>
+      <div class="course-progress"><b>${count} / ${list.length}</b> completed<progress value="${count}" max="${list.length}" aria-label="Tutorials completed"></progress></div>
       </div><div class="lesson-grid">${cards}</div>`;
   }
   function hint(item,v,layout){
     if(v.lessonResult||v.kind==='handoff')return '';
     if(v.kind==='turn'){
       if(item.id==='riot'&&v.drawer)return 'Choose Extort here or go back to your hand for Loot.';
-      if(item.id==='riot'&&v.action&&!['loot','extort'].includes(v.action))return 'Cancel and choose Loot or Extort to complete this scene.';
-      if(v.action&&item.action&&v.action!==item.action)return 'You can explore this move. To finish this scene, cancel and choose '+i18n.action(item.action,'en')+'.';
+      if(item.id==='riot'&&v.action&&!['loot','extort'].includes(v.action))return 'Cancel and choose Loot or Extort to complete this tutorial.';
+      if(v.action&&item.action&&v.action!==item.action)return 'You can explore this move. To finish this tutorial, cancel and choose '+i18n.action(item.action,'en')+'.';
       if(v.action&&v.needsTarget&&!v.target)return v.action==='curse'?'Choose an opponent with 5 or more coins.':'Select a highlighted opponent. You can change your target before confirming.';
       if(v.action)return 'Confirm your selection to use '+i18n.action(v.action,'en')+'.';
       if(v.drawer&&item.action)return 'Choose '+i18n.action(item.action,'en')+' from the cast. You can claim a role even if it isn’t in your hand.';
@@ -130,7 +130,7 @@
   }
   function outcome(item,record,v,layout){
     const {action,counter,challenged,inspect}=record;
-    if(item.action&&item.action!==action)return [false,'You used '+i18n.action(action,'en')+'. Replay and try '+i18n.action(item.action,'en')+' to finish this scene.'];
+    if(item.action&&item.action!==action)return [false,'You used '+i18n.action(action,'en')+'. Replay and try '+i18n.action(item.action,'en')+' to finish this tutorial.'];
     if(item.scene==='deal'){
       const coins=v.room.shiki?2:1;
       return [true,`Everyone started with ${v.room.handSize} influences and ${coins} coin${coins===1?'':'s'}. You received 1 more coin for taking the first turn.`];
@@ -159,7 +159,7 @@
     if(item.id==='springIntrigue'){
       if(counter==='courtesan')return [true,'Gossip showed two influences each in Spring. You each kept your third influence private.'];
       if(record.concealment!=='keepTwo'){
-        return [false,'To finish the scene, choose Gossip or allow Intrigue and pay to hide 2 influences.'];
+        return [false,'To finish the tutorial, choose Gossip or allow Intrigue and pay to hide 2 influences.'];
       }
       if(counter==='lord')return [true,'Authority stopped Intrigue before its Spring rule could apply. Replay and allow Intrigue to try hiding influences.'];
       const hidden=7-v.you.coins;

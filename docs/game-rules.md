@@ -1,6 +1,6 @@
 # Rules for online play
 
-The [tabletop comparison](tabletop-parity.md) records the printed sources, changes and online decisions. `shared/game.js` is authoritative for multiplayer, practice scenes and the guided match. The browser receives legal roles, the current season, costs and other values with each room snapshot.
+The [tabletop comparison](tabletop-parity.md) records the printed sources, changes and online decisions. `shared/game.js` is authoritative for multiplayer, tutorials and the guided match. The browser receives legal roles, the current season, costs and other values with each room snapshot.
 
 ## Setup
 
@@ -13,14 +13,14 @@ The [tabletop comparison](tabletop-parity.md) records the printed sources, chang
 | Riot coins per starting player, including starting coins | 5 by default, with 6 and 7 available | 7 by default, with 8 and 9 available |
 | Riot win at 2 / 3 / 4–6 starting players | 10 / 12 / 14 | 12 / 14 / 16 |
 
-Classic mixes the cards into one deck. In the Shiki lobby, choose three influences to include all eight characters. Choose two to keep all eight or exclude one pair. The pairs are Lord and Courtesan, Swordsman and Assassin, Kingpin and Magistrate, and Shrine Maiden and Abbot. Selecting another pair restores the previous one. Each included role has three copies and can be claimed, even as a bluff. Roles outside the cast have neither an action nor a counter. Factions and Riot work with either deck. Seasons is optional with Shiki and starts disabled.
+Classic mixes the cards into one deck. In the Shiki lobby, choose three influences to include all eight characters. Choose two to keep all eight or exclude one pair. The pairs are Lord and Courtesan, Shrine Maiden and Abbot, Swordsman and Assassin, and Magistrate and Kingpin. Selecting another pair restores the previous one. Each included role has three copies and can be claimed, even as a bluff. Roles outside the cast have neither an action nor a counter. Factions and Riot work with either deck. Seasons is optional with Shiki and starts disabled.
 
 ## Turns and claims
 
 1. Randomize the seats once. Deal one card per player per pass. Begin with the first seat, collect Income and take one action. Continue clockwise past eliminated seats. Each wrap starts a new round.
 2. Normally Income gives 1 coin. Earn adds 1. Purge costs 7 and removes one influence. General actions cannot be challenged or countered. At 10 or more coins after Income the only action outside Riot is Purge.
 3. Pay declaration costs immediately, even when bluffing. Other active players may challenge. The first accepted challenge settles the claim. Passing, or running out the optional timer, closes that player's opportunity. The default is 15 seconds, adjustable from 10 to 60 or untimed.
-4. A false claimant loses an influence. Cancel a false action. A false counter lets the original action proceed. A truthful claimant proves the role, draws a replacement, then puts the proved card into the reusable discard. The challenger loses an influence.
+4. A false claimant loses an influence. Cancel a false action. A false counter lets the original action proceed. A truthful claimant proves the role, draws a replacement, then puts the proved card into the reusable discard. The challenger loses an influence. If the last opponent challenges with just one influence left and loses, skip the replacement draw and end the match.
 5. After the challenge window and any relevant penalty, only the target can allow the action or claim a legal counter. When a counter is available, the target selects **Pass / Counter** to pass on challenging. This preserves the option to counter once the challenge window closes. A target who challenged cannot counter. A counter has its own challenge window.
 6. Reveal lost influences permanently. Select which cards to lose unless every remaining card is owed. A three-card hand losing two can choose both. On elimination resolve any owed Extort before returning remaining coins. The last player with influence wins.
 
@@ -29,13 +29,13 @@ Classic mixes the cards into one deck. In the Shiki lobby, choose three influenc
 | Faction | Role | Action | Counter |
 | --- | --- | --- | --- |
 | Order | Lord | Tax collects 2 from the treasury. | Authority blocks Intrigue. |
-| Order | Swordsman | Contract costs 5 and removes 1 influence. It cannot be countered. | Retaliate costs 5, blocks Assassinate and removes 1 attacker influence. |
-| Order | Magistrate | Summon draws 1 privately. Discard the draw or replace a held card. | Enforce blocks Extort. The attacker chooses to pay the Magistrate 2 or lose 1 influence. Short funds force the loss. |
-| Order | Shrine Maiden | Divine takes 1 coin, inspects the top influence privately and returns it. | Purify blocks Curse. |
 | Veil | Courtesan | Intrigue makes the target privately show each held card or pay the investigator 1 per card concealed. | Gossip blocks Intrigue. Each participant chooses 1 surviving card to show the other in private. No payment. |
-| Veil | Assassin | Assassinate costs 3 and removes 1 influence. | False Trail blocks Assassinate. |
-| Veil | Kingpin | Extort takes up to 2 coins from an opponent with coins. | Intimidate blocks Extort. |
+| Order | Shrine Maiden | Divine takes 1 coin, inspects the top influence privately and returns it. | Purify blocks Curse. |
 | Veil | Abbot | Curse targets a player with at least 5 coins. They pay 2 to the treasury or lose 1 influence. | Renounce blocks Curse. Publicly discard a hidden card of your choice and replace it. |
+| Order | Swordsman | Contract costs 5 and removes 1 influence. It cannot be countered. | Retaliate costs 5, blocks Assassinate and removes 1 attacker influence. |
+| Veil | Assassin | Assassinate costs 3 and removes 1 influence. | False Trail blocks Assassinate. |
+| Order | Magistrate | Summon draws 1 privately. Discard the draw or replace a held card. | Enforce blocks Extort. The attacker chooses to pay the Magistrate 2 or lose 1 influence. Short funds force the loss. |
+| Veil | Kingpin | Extort takes up to 2 coins from an opponent with coins. | Intimidate blocks Extort. |
 
 The Shrine Maiden and Abbot belong to Shiki. Gossip choices use the surviving hands after proof replacement and challenge losses. Private information can be discussed. A private reveal never removes an influence from play or lets a player show it to the table.
 

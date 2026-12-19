@@ -10,7 +10,7 @@
  const art=node?require('../config/action-assets'):root.URAMAKU_ACTION_ART;
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const word=(key,lang,params)=>i18n.get(key,lang,params);
- const roleMap={tax:'lord',intrigue:'courtesan',hireBlade:'swordsman',assassinate:'assassin',summon:'magistrate',extort:'kingpin',divinate:'shrineMaiden',curse:'abbot'};
+ const roleMap=Object.fromEntries(Object.values(roles).map(role=>[role.actionId,role.id]));
  // Name only changes that affect this decision. Amounts come from the same
  // rules snapshot as the legal moves, including costs for counters.
  function change(room,id,lang){
@@ -131,7 +131,7 @@
   return `<section class="panel game-outcome-panel" aria-label="${esc(word('lastOutcome',lang))}"><div class="section-title">${esc(word('lastOutcome',lang))}</div>${item?`<div class="outcome-body">${item.action?`<img class="outcome-icon" src="${esc(art[item.action]||art.hireBlade)}" alt="">`:''}<div><strong>${esc(item.title)}</strong>${item.detail?`<p>${esc(item.detail)}</p>`:''}</div></div>`:`<p class="muted">${esc(word('noOutcome',lang))}</p>`}</section>`;
  }
  function actions({room,you,lang='en',allowedAction=null,renderAction=null}){
-  const actions=Object.keys(roleMap).filter(action=>room.cast?room.cast.includes(roleMap[action]):room.shiki||!['divinate','curse'].includes(action));
+  const actions=engine().rolesInPlay(room).map(id=>roles[id].actionId);
   return [room.riot?'loot':'earn',...actions,room.riot?'overthrow':'purge'].map(action=>{
    const role=roleMap[action],hint=role?roleHint(room,role,lang):annotated(room,action,generalHint(room,action,lang),lang);
    const classes=role?(you?.influences||[]).includes(role)?'held':'bluff':'neutral';

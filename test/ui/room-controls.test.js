@@ -27,7 +27,9 @@ function fixture(){
   assert.equal(all('[data-cast]').length,0);
   toggle('[data-hand-size="2"]');
   assert.equal(all('[data-cast]').length,4);
-  for(const [first,second] of [['lord','courtesan'],['kingpin','magistrate'],['swordsman','assassin'],['shrineMaiden','abbot']]){
+  const pairs=[['lord','courtesan'],['shrineMaiden','abbot'],['swordsman','assassin'],['magistrate','kingpin']];
+  assert.deepEqual(Array.from(all('[data-cast]'),b=>b.dataset.cast),pairs.map(pair=>pair[0]));
+  for(const [first,second] of pairs){
     const selector='[data-cast="'+first+'"]';
     toggle(selector);
     assert.equal(r.cast.length,6);
@@ -37,7 +39,7 @@ function fixture(){
       assert(!button.disabled);
     }
   }
-  toggle('[data-cast="shrineMaiden"]');
+  toggle('[data-cast="magistrate"]');
   assert.equal(r.cast.length,8);
   toggle('[data-cast="swordsman"]');
   paint('b');

@@ -7,6 +7,8 @@ const practice=(search='',enabled=true,animate=false)=>preview(search,enabled,an
 {
   const h=practice('?lesson=divinate&layout=compare',false);
   assert(!h.find('#lessonLibrary').hidden);
+  assert.equal(h.find('.course-intro h1').textContent,'Tutorials');
+  assert.equal(h.find('.course-intro p').textContent,'Choose a tutorial');
   assert(!h.find('[data-lesson="shiki"]'));
   assert(!h.find('[data-lesson="divinate"]'));
   assert(h.find('[data-lesson="factions"]'));
@@ -20,7 +22,7 @@ const practice=(search='',enabled=true,animate=false)=>preview(search,enabled,an
   h.click('.face[data-value="tax"]');assert(!h.find('[data-view]'));
   assert.equal(h.find('[data-do="play"]').textContent,'Claim Lord');
   h.click('[data-do="play"]');
-  assert.equal(h.find('.prompt-done h2').textContent,'Scene complete');
+  assert.equal(h.find('.prompt-done h2').textContent,'Tutorial complete');
   h.click('[data-do="next"]');
   assert.equal(h.find('.decision-question').textContent,'Challenge Tax');
   h.click('[data-pass]');
@@ -141,7 +143,7 @@ for(const layout of ['table','hand']){
     if(id==='bluff')assert.equal(title.textContent,'Challenge Tax');
     assert(!h.find('[data-do="next"]'));
     steps[id]();
-    assert.equal(h.find('.prompt-done h2')?.textContent,'Scene complete',id);
+    assert.equal(h.find('.prompt-done h2')?.textContent,'Tutorial complete',id);
     assert(!h.find('[data-do="continue"]'));
     assert(h.find('[data-do="next"]'),id);
     assert(!/undefined|\bnull\b|NaN/.test(h.find('#preview').innerHTML),id);
@@ -187,4 +189,4 @@ for(const layout of ['table','hand']){
   assert.match(h.find('.prompt-handoff').textContent,/4 → 3/);h.fire(850);
   assert.match(h.find('.prompt-done').textContent,/leaving 2/);
 }
-console.log('All practice scenes complete in Table, including saved Hand links. Gating, replay, feedback, progress, opening animation cancellation and private choices passed.');
+console.log('All tutorials complete in Table, including saved Hand links. Gating, replay, feedback, progress, opening animation cancellation and private choices passed.');

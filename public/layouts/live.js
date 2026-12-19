@@ -22,6 +22,11 @@
       const copy=feedback.challengeCopy(room,you);
       return {headline:copy.title,message:copy.summary+' Waiting for challenges.'};
     }
+    if(q.kind==='deckChoice'&&q.purpose==='proof'){
+      const player=name(q.claimantId);
+      return {headline:q.provedRole?i18n.get('provedRole','en',{player,role:i18n.role(q.provedRole,'en')}):i18n.get('proof','en'),
+        message:i18n.get('proofDraw','en',{challenger:name(q.challengerId),player})};
+    }
     const headline=q.purpose==='draft'?'Opening draw':q.action?i18n.action(q.action,'en'):'Choose an influence';
     const deciding=['counterOffer','payment','information'].includes(q.kind)?q.targetId:q.claimantId;
     const verb={counterOffer:'is considering a counter',information:'is deciding what to reveal',payment:'is deciding whether to pay',
@@ -68,7 +73,7 @@
 
   function create({app,send,toolbar,bindToolbar,syncReactions,clock}){
     const motion=root.URAMAKU_STUDY_MOTION;
-    let preview,bar,view,request,timer,warned,choice={};
+    let preview,bar,view,request,timer,warned,choice={},readOnly=false;
     function clear(){
       if(!preview)return;
       clearTimeout(timer);
@@ -120,7 +125,7 @@
       preview.setAttribute('data-season',next.room.season||'');
       preview.setAttribute('data-chaos',String(!!next.room.riot));
       preview.innerHTML=views.render(next,'table');
-      preview.inert=!!request;
+      preview.inert=readOnly||!!request;
       board.bind(preview,run);
       const controls=toolbar();
       if(bar.dataset.markup!==controls){
@@ -131,7 +136,7 @@
       countdown();
     }
     function run(cmd,value){
-      if(!view||request||motion.busy())return;
+      if(readOnly||!view||request||motion.busy())return;
       if(board.select(view,choice,cmd,value)){
         const old=view;
         paint(snapshot(view.room,view.you,choice));
@@ -145,20 +150,32 @@
       preview.inert=true;
       if(!send(...packet)){request=null;preview.inert=false;}
     }
-    function present({room,you,previous,previousYou,current,complete}){
+    function present({room,you,previous,previousYou,current,complete,review}){
       mount();
+      readOnly=!!review?.readOnly;
+      if(review?.rewind){choice={};request=null;}
       const opening=previous?.status==='lobby';
       let old=view;
       if(!old||old.room.turnNumber!==room.turnNumber||room.pending||room.status!=='playing'||room.turnPlayerId!==you?.id)choice={};
       if(room.mandatoryPurge&&(!old||old.room.turnNumber!==room.turnNumber))choice.action='purge';
       const next=snapshot(room,you,choice);
+      // A review records the handoff as a separate, seekable step.
+      if(review&&room.presentationPhase==='action'){
+        const id=room.nextTurnPlayerId;
+        Object.assign(next,{kind:'handoff',action:null,eligible:[],target:null,chooseCard:false,
+          headline:review.outcome,nextPlayer:id===you.id?'You':room.players.find(p=>p.id===id)?.name});
+      }
+      if(review?.rewind){paint(next);complete();return;}
       const confirmed=request&&you?.commandSequence>request.sequence?request:null;
       if(confirmed||!old||old.room.turnNumber!==room.turnNumber||old.kind!==next.kind)request=null;
       let {cmd='sync',value,source}=confirmed||{};
       const q=room.pending;
+      // Local bot matches do not issue server decision IDs. A new claim or
+      // counter still needs its announcement, once, even as players pass.
+      const newDecision=q&&(q.kind!==previous?.pending?.kind||q.decisionId!==previous?.pending?.decisionId);
       // Other seats passing do not change this player's controls. Keep keyboard
       // focus and the current animation while the challenge clock runs.
-      if(old&&old.kind===next.kind&&!confirmed&&q?.stage==='challenge'&&
+      if(!review&&old&&old.kind===next.kind&&!confirmed&&q?.stage==='challenge'&&
           q.decisionId===previous?.pending?.decisionId&&q.passedBy?.length>(previous?.pending?.passedBy?.length||0)){
         view=next;complete();return;
       }
@@ -171,9 +188,9 @@
         cmd='deal';
       }else if(!old)cmd='reset';
       else if(previous?.pending?.purpose==='draft')cmd='deck';
-      else if(q?.kind==='claim'&&q.decisionId!==previous?.pending?.decisionId){
+      else if(q?.kind==='claim'&&newDecision){
         old={...old,action:q.action,target:q.targetId,actorId:q.claimantId};cmd='play';
-      }else if(q?.kind==='counterClaim'&&q.decisionId!==previous?.pending?.decisionId)cmd='counter';
+      }else if(q?.kind==='counterClaim'&&newDecision)cmd='counter';
       if(cmd==='sync'&&old&&!old.room.pending&&old.room.turnPlayerId!==you?.id){
         // General actions have no claim window, so an observer sees the cost
         // and the result in a single snapshot.
@@ -184,7 +201,8 @@
         }
       }
       if(old&&old.kind!==next.kind&&feedback.decisionKey(room,next.you))root.UramakuAudio?.play('response');
-      const interim=old&&!opening&&motion.handoff(old.room,old.you,next);
+      if(review&&previous?.presentationPhase==='action')cmd='income';
+      const interim=!review&&old&&!opening&&motion.handoff(old.room,old.you,next);
       if(interim){
         if(outcome?.action)interim.headline=outcome.title;
         paint(interim);motion.show(preview,old,interim,cmd,value,source);

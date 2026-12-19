@@ -133,7 +133,8 @@
     const title=(label,description='')=>`<h2>${label}</h2>${v.hint?`<p class="step-hint">${escape(v.hint)}</p>`:description?`<p>${description}</p>`:''}`;
     const timer=v.live&&v.room.pending?.stage==='challenge'&&Number.isFinite(v.room.pending.challengeDeadline)?' <span class="time-left" aria-live="off" data-time-left></span>':'';
     const top=`<div class="kicker">${turn}${timer}</div>`;
-    if(kind==='waiting'||kind==='finished')return top+title(escape(v.headline),escape(v.message||''));
+    if(kind==='finished')return '<div class="kicker">Match complete</div>'+title(escape(v.headline),escape(v.message||''));
+    if(kind==='waiting')return top+title(escape(v.headline),escape(v.message||''));
     if(kind==='handoff')return top+title(escape(v.headline||'Turn complete'),v.nextPlayer==='You'?'You play next.':escape(v.nextPlayer)+' plays next.');
     if(kind==='ready')return '<div class="kicker">Opening draw</div>'+title('Deal influences',
       room.revealFactions?'Choose Order or Veil on each pass.':'Everyone draws '+room.handSize+' influences, one per pass.')+
@@ -189,9 +190,9 @@
     }
     if(v.lessonResult){
       const {passed,detail,last}=v.lessonResult;
-      return title(passed?'Scene complete':'Try again',detail)+`<div class="buttons">
+      return title(passed?'Tutorial complete':'Try again',detail)+`<div class="buttons">
         ${cmd('reset','Replay','',passed?'':'primary')}
-        ${passed?cmd('next',last?'All scenes':'Next scene','',passed?'primary':''):''}</div>`;
+        ${passed?cmd('next',last?'All tutorials':'Next tutorial','',passed?'primary':''):''}</div>`;
     }
     // Only the public exchange log may identify a discarded influence.
     const observed=v.observing?room.cardMoves.filter(m=>m.playerId!==you.id&&m.reason!=='proof'):[];
@@ -206,7 +207,7 @@
       hint=last.shownRole?`${name} publicly discarded ${game.ROLES[last.shownRole].name} and drew a replacement face down.`:
         `${name} discarded ${count} influence${count===1?'':'s'} face down and drew ${count===1?'a replacement':'2 replacements'}.`;
     }
-    return title(heading,hint)+`<div class="buttons">${cmd('reset','Replay')}${canContinue?cmd('continue','Next turn','','primary'):cmd('next','Next scene','','primary')}</div>`;
+    return title(heading,hint)+`<div class="buttons">${cmd('reset','Replay')}${canContinue?cmd('continue','Next turn','','primary'):cmd('next','Next tutorial','','primary')}</div>`;
   }
   function render(view,layout){
     const v={...view,layout};

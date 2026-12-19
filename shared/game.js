@@ -5,10 +5,17 @@
 const ROLES = typeof module==='object'&&module.exports?require('./roles'):root.URAMAKU_ROLES;
 // Stable wire IDs preserve reconnects and the existing animation and asset mappings.
 const BASE_ROLES = ['lord','courtesan','swordsman','assassin','magistrate','kingpin'];
-const ROLE_KEYS = [...BASE_ROLES,'shrineMaiden','abbot'];
+// Use the same Spring, Summer, Fall, Winter order in every role picker.
+const SHIKI_PAIRS = Object.freeze([
+  BASE_ROLES.slice(0,2),['shrineMaiden','abbot'],BASE_ROLES.slice(2,4),BASE_ROLES.slice(4)
+].map(Object.freeze));
+const ROLE_KEYS = SHIKI_PAIRS.flat();
+function rolesInPlay(room){
+  const included=room.cast||(room.shiki?ROLE_KEYS:BASE_ROLES);
+  return ROLE_KEYS.filter(id=>included.includes(id));
+}
 // A Shiki swap always removes a whole action/counter pair.
 const COUNTER_ROLES = {intrigue:['lord','courtesan'],assassinate:['swordsman','assassin'],extort:['kingpin','magistrate'],curse:['shrineMaiden','abbot']};
-const SHIKI_PAIRS = Object.freeze(Object.values(COUNTER_ROLES).map(pair=>Object.freeze(pair)));
 function validShikiCast(roles,size){
   if(!Array.isArray(roles)||new Set(roles).size!==roles.length||!roles.every(k=>ROLE_KEYS.includes(k)))return false;
   if(roles.length===ROLE_KEYS.length)return size===2||size===3;
@@ -239,6 +246,11 @@ function publicState(room) {
   // Never spread private decisions into public snapshots. Internal draw
   // buffers, selected slots, continuations and card order stay on the server.
   const {drawnRole,drawnRoles,unknownIndices,hidden,chosen,viewers,continuation,slot,indices,roles,...pending}=room.pending||{};
+  // The proved role was just revealed. Do not send the slot, draw or continuation.
+  if(pending.purpose==='proof'&&continuation){
+    pending.provedRole=continuation.role;
+    pending.challengerId=continuation.challengerId;
+  }
   return { code:room.code,shiki:!!room.shiki,seasons:!!room.seasons,season:season(room),rules:rules(room),cast:cast(room).slice(),handSize:handSize(room),
     ...(room.revealFactions?{factionPiles:{draw:counts(room.deck),discard:counts(room.discard)}}:{}),name:room.name||`${player(room,room.hostId)?.name||room.code}'s room`,visibility:room.visibility==='public'?'public':'private',revision:room.revision||0,matchNumber:room.matchNumber||1,status:room.status,maxPlayers:room.maxPlayers??MAX_PLAYERS,revealFactions:room.revealFactions===true,treasuryMode:isTreasury(room),treasuryCoins:room.treasuryCoins,totalCoins:room.totalCoins,economyWinThreshold:room.economyWinThreshold,riot:isRiot(room),purgeCost:purgeCost(room),mandatoryPurge:room.mandatoryPurge===true,turnNumber:room.turnNumber||0,roundNumber:room.roundNumber||1,winType:room.winType||null,hostId:room.hostId,turnPlayerId:current(room)?.id||null,nextTurnPlayerId:nextTurn(room)?.id||null,
     challengeTimerEnabled:room.challengeTimerEnabled!==false,challengeDurationSeconds:room.challengeDurationSeconds??15,treasuryCoinsPerPlayer:room.treasuryCoinsPerPlayer??treasurySupplies(room.shiki)[0],
@@ -402,6 +414,9 @@ function challenge(room,id,now=Date.now()) {
   }
   room.log.push(`${challenger.name}'s challenge fails. ${claimant.name} proves ${ROLES[q.role].name}.`);
   q.challengerId=id;
+  // The last opponent's only influence is already owed. Settle the loss
+  // normally (including Extort and Riot refunds) without drawing for the winner.
+  if(challenger.influences.length===1&&alive(room).length===2)return afterProof(room,q);
   return startDraw(room,claimant,'proof',1,{slot:idx,continuation:q});
 }
 function afterProof(room,q){
@@ -1069,7 +1084,22 @@ function addSpectator(room, id, name) {
   if(room.players.some(p=>p.name.toLowerCase()===clean.toLowerCase())||(room.spectators||[]).some(p=>p.name.toLowerCase()===clean.toLowerCase()))return{ok:false,error:'That nickname is already in use.'};
   room.spectators ||= []; room.spectators.push({id,name:clean,connected:true}); room.log.push(`${clean} joined as a spectator.`); return{ok:true};
 }
-const api={MAX_PLAYERS,BASE_ROLES,treasurySupplies,wealthGoal,SHIKI_PAIRS,validShikiCast,counterOptions,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
+// Map confirmed board packets to the same operations in both match runners.
+const commands={
+    closeLook:(r,id,d)=>closeLook(r,id,d.lookId),
+    chooseDeck:(r,id,d)=>chooseDeck(r,id,d.faction),
+    chooseCard:(r,id,d)=>chooseCard(r,id,d.cardIndex),
+    choosePayment:(r,id,d)=>choosePayment(r,id,d.pay),
+    returnInspection:(r,id,d)=>returnInspection(r,id,d.reverse),
+    action:(r,id,d)=>performAction(r,id,d.action,d.targetId),
+    passChallenge:(r,id,d,now)=>passChallenge(r,id,now),challenge:(r,id,d,now)=>challenge(r,id,now),
+    loseInfluence:(r,id,d)=>loseInfluence(r,id,d.cardIndex),
+    declineCounter:(r,id,d,now)=>declineCounter(r,id,now),
+    counter:(r,id,d)=>chooseCounter(r,id,d.counter),summonChoice:(r,id,d)=>chooseSummon(r,id,d.choice,d.cardIndex),
+    intrigueReveal:(r,id,d)=>revealIntrigue(r,id,d.cardIndex),intrigueSharing:(r,id,d)=>chooseIntrigueSharing(r,id,d.share,d.indices),
+    sharePrivateIntel:(r,id,d)=>sharePrivateIntel(r,id,d.targetId,d.slot),endTurn:(r,id)=>requestEndTurn(r,id)
+  };
+const api={commands,MAX_PLAYERS,BASE_ROLES,treasurySupplies,wealthGoal,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
 
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.URAMAKU_GAME=api;

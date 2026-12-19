@@ -19,11 +19,12 @@
    const t=(key,data)=>esc(i18n.get(key,lang,data));
    const action=id=>esc(i18n.action(id,lang));
    const coins=count=>t(count===1?'guideOneCoin':'guideCoins',{count});
-   const keys=game.SHIKI_PAIRS.flat().filter(id=>room.roles[id]&&room.cast.includes(id));
+   const keys=game.rolesInPlay(room).filter(id=>room.roles[id]);
    const row=(title,body)=>`<li><h3>${title}</h3><p>${body}</p></li>`;
    const lead=copy=>`<p class="guide-lead">${copy}</p>`;
    const portrait=id=>`<img class="portrait-${id}" src="${esc(cards.portrait(id))}" alt="">`;
-   const tile=(title,copy,tag='')=>`<div><h3>${title}</h3>${tag?`<small>${tag}</small>`:''}<p>${copy}</p></div>`;
+   const seasonTag=move=>panels.change(room,move,lang)?` <em>${t(room.season)}</em>`:'';
+   const tile=(move,copy,tag='')=>`<div><h3>${move==='income'?t('incomeBase'):action(move)}${seasonTag(move)}</h3>${tag?`<small>${tag}</small>`:''}<p>${copy}</p></div>`;
    const rule=room.rules;
    const startingCoins=coins(room.shiki?2:1);
    const goal=room.economyWinThreshold;
@@ -43,16 +44,15 @@
    if(tab==='actions'){
      const income=room.riot?t('playerReceivesNoIncome'):rule.income===0?t('winterNoIncome'):t('guideIncome',{coins:coins(rule.income)});
      const general=`<div class="guide-basics">
-       ${tile(t('incomeBase'),income)}
-       ${tile(action('earn'),t('guideEarn',{coins:coins(rule.earn)}))}
-       ${tile(action('purge'),t('guidePurge',{coins:coins(rule.costs.purge)}))}
+       ${tile('income',income)}
+       ${tile('earn',t('guideEarn',{coins:coins(rule.earn)}))}
+       ${tile('purge',t('guidePurge',{coins:coins(rule.costs.purge)}))}
      </div><p class="guide-note">${t('guideGeneral')}${room.riot?' '+t('guideUnavailable'):''}</p>`;
      const ability=(id,type)=>{
        const move=game.ROLES[id][type+'Id'];
-       const changed=panels.change(room,move,lang);
        const effect=panels.ability(room,id,type,lang);
        return `<div class="guide-ability"><small>${t(type)}</small>
-         <h4>${action(move)}${changed?` <em>${t(room.season)}</em>`:''}</h4><p>${esc(effect)}</p></div>`;
+         <h4>${action(move)}${seasonTag(move)}</h4><p>${esc(effect)}</p></div>`;
      };
      return general+keys.map(id=>`<section class="guide-character" data-guide-role="${id}">
        <h3>${portrait(id)}<span>${esc(i18n.role(id,lang))}${room.revealFactions?`<small>${t(room.roles[id].factionId)}</small>`:''}</span></h3>
@@ -94,8 +94,8 @@
    return lead(target)+`<p>${t('guideRiotSupply',{count:room.treasuryCoinsPerPlayer,coins:startingCoins})}</p>
      <h3 class="guide-subhead">${t('riot')}</h3><p>${t('guideChaos')}${keys.includes('lord')?' '+t('guideTax'):''}</p>
      <div class="guide-basics">
-       ${tile(action('loot'),t(rule.loot===2?'guideWinterLoot':'guideLoot'),replaces('earn'))}
-       ${tile(action('overthrow'),t('guidePurge',{coins:coins(rule.costs.overthrow)}),replaces('purge'))}
+       ${tile('loot',t(rule.loot===2?'guideWinterLoot':'guideLoot'),replaces('earn'))}
+       ${tile('overthrow',t('guidePurge',{coins:coins(rule.costs.overthrow)}),replaces('purge'))}
      </div>
      <p class="guide-note">${t('guideGeneral')}</p>
      <h3 class="guide-subhead">${t('guideOrder')}</h3><p>${t('guideOrderText')}</p>`;

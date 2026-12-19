@@ -15,7 +15,7 @@ const {render}=require('../../public/layouts/views');
   const root=path.resolve(__dirname,'../..'),context=vm.createContext({window:{}});
   const page=fs.readFileSync(path.join(root,'public/index.html'),'utf8');
   for(const [,url] of page.matchAll(/<script src="([^"?]+)/g)){
-    if(!/\/(i18n|roles|action-assets|game-feedback|role-cards|game-panels)\.js$/.test(url))continue;
+    if(!/\/(i18n|roles|game|action-assets|game-feedback|role-cards|game-panels)\.js$/.test(url))continue;
     const file=path.join(root,url.startsWith('/shared/')?'':'public',url);
     vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file});
   }

@@ -8,14 +8,14 @@
 
   // Canonical English IDs are shared by the engine, browser, tutorial and portraits.
   const metadata = {
-    shrineMaiden: { faction: 'order', action: 'divinate', counter: 'purify' },
-    abbot: { faction: 'underworld', action: 'curse', counter: 'renounce' },
     lord: { faction: 'order', action: 'tax', counter: 'authority' },
     courtesan: { faction: 'underworld', action: 'intrigue', counter: 'gossip' },
-    assassin: { faction: 'underworld', action: 'assassinate', counter: 'falseTrail' },
+    shrineMaiden: { faction: 'order', action: 'divinate', counter: 'purify' },
+    abbot: { faction: 'underworld', action: 'curse', counter: 'renounce' },
     swordsman: { faction: 'order', action: 'hireBlade', counter: 'hireGuard' },
-    kingpin: { faction: 'underworld', action: 'extort', counter: 'intimidate' },
-    magistrate: { faction: 'order', action: 'summon', counter: 'enforce' }
+    assassin: { faction: 'underworld', action: 'assassinate', counter: 'falseTrail' },
+    magistrate: { faction: 'order', action: 'summon', counter: 'enforce' },
+    kingpin: { faction: 'underworld', action: 'extort', counter: 'intimidate' }
   };
 
   const terms = localization.STRINGS;

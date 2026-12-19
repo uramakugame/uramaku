@@ -474,7 +474,7 @@ function render(){
      <h1>Uramaku</h1>
      <p>${esc(t('homeBluff'))}</p>
    </div><div class="lobby-entry-actions"><div class="lobby-entry-buttons"><button id="create" class="primary">Create room</button><button id="join">Join room</button><button id="browseRooms">${esc(t('browseRooms'))}</button><button type="button" id="playBots">${esc(t('playBots'))}</button></div><div class="lobby-entry-language">${languageToggleMarkup()}</div></div><div class="learn-links">
-     <a class="lobby-tutorial-link" href="/tutorial.html"><strong>${esc(t('tutorialCta'))}</strong> ${esc(t('chooseScene'))} <span aria-hidden="true">→</span></a>
+     <a class="lobby-tutorial-link" href="/tutorial.html"><strong>${esc(t('tutorialCta'))}</strong> ${esc(t('chooseTutorial'))} <span aria-hidden="true">→</span></a>
      <a class="classic-rules" href="/rulebook/uramaku-classic.pdf" target="_blank" rel="noopener">${esc(t('readRules'))} <small>${esc(t('classicPdf'))} ↗</small></a>
    </div>${window.URAMAKU_PROJECT.disclosure({lang:referenceLanguage})}
    ${window.URAMAKU_PROJECT.campaign({lang:referenceLanguage})}</div>`);
@@ -585,7 +585,7 @@ function render(){
         </details>
         <div class="lobby-reference-actions">
           <button id="lobbyRulesButton" type="button" class="small">${esc(t('gameGuide'))}</button>
-          <button id="guidedTutorialButton" type="button" class="small">${esc(t('practiceScenes'))}</button>
+          <button id="guidedTutorialButton" type="button" class="small">${esc(t('tutorials'))}</button>
         </div>
       </section>
       <section class="panel lobby-roster-panel">${rosterSettings(owner)}<div class="lobby-roster-head"><div><div class="section-title">Players</div><h2>${state.players.length} / ${state.maxPlayers??6} joined</h2></div><div class="lobby-roster-tools"><span class="lobby-ready-count">${readyCount} ready</span></div></div><div class="lobby-roster">${lobbyRoster}</div>${state.spectators?.length?`<p class="lobby-spectators">Spectators: ${state.spectators.map(p=>esc(p.name)).join(', ')}</p>`:''}<div class="lobby-ready-footer">${me?`<button id="ready" type="button" class="${state.players.find(p=>p.id===meId)?.ready?'':'primary'}">${state.players.find(p=>p.id===meId)?.ready?'✓ Ready · click to change':'Mark ready'}</button>`:'<span>Watching as spectator</span>'}${solo?`<button id="botStart" type="button" class="primary">${esc(t('playBots'))}</button>`:''}${owner?`<button id="start" type="button" class="primary" ${solo?'hidden':''} ${exampleLobby||state.players.length<2||waiting?'disabled':''}>Start match</button>`:''}</div><p class="lobby-detail">${exampleLobby?esc(t('sampleHelp')):solo?esc(t('soloHelp')):state.players.length<2?'Invite at least one more player to begin.':waiting?`${waiting} player${waiting!==1?'s':''} still preparing.`:'Everyone is ready. The host can start the match.'}</p></section>

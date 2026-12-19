@@ -52,7 +52,7 @@ for(const room of store.loadAll()){
   }
 }
 require('./metrics-dashboard').installDashboard(app,{env:process.env,store,rooms,abuse,runtime:metricRuntime});
-// Keep the local layout studies in step with the lobby flag without joining a room.
+// Keep the tutorials and local bot matches in step with the lobby flag without joining a room.
 app.get('/layouts/options.json',(_req,res)=>{
   res.set('Cache-Control','no-store').json({shiki:runtime.shikiEnabled});
 });
@@ -384,20 +384,7 @@ io.on('connection',socket=>{
     if(room.shiki&&!runtime.shikiEnabled)return {ok:false,error:'This setting is unavailable.'};
     game.startGame(room,{shuffleSeats:data.bots!==3});return {ok:true};
   },cb));
-  const actions={
-    closeLook:(r,id,d)=>game.closeLook(r,id,d.lookId),
-    chooseDeck:(r,id,d)=>game.chooseDeck(r,id,d.faction),
-    chooseCard:(r,id,d)=>game.chooseCard(r,id,d.cardIndex),
-    choosePayment:(r,id,d)=>game.choosePayment(r,id,d.pay),
-    returnInspection:(r,id,d)=>game.returnInspection(r,id,d.reverse),
-    action:(r,id,d)=>game.performAction(r,id,d.action,d.targetId),
-    passChallenge:(r,id,d,now)=>game.passChallenge(r,id,now),challenge:(r,id,d,now)=>game.challenge(r,id,now),
-    loseInfluence:(r,id,d)=>game.loseInfluence(r,id,d.cardIndex),
-    declineCounter:(r,id,d,now)=>game.declineCounter(r,id,now),
-    counter:(r,id,d)=>game.chooseCounter(r,id,d.counter),summonChoice:(r,id,d)=>game.chooseSummon(r,id,d.choice,d.cardIndex),
-    intrigueReveal:(r,id,d)=>game.revealIntrigue(r,id,d.cardIndex),intrigueSharing:(r,id,d)=>game.chooseIntrigueSharing(r,id,d.share,d.indices),
-    sharePrivateIntel:(r,id,d)=>game.sharePrivateIntel(r,id,d.targetId,d.slot),endTurn:(r,id)=>game.requestEndTurn(r,id)
-  };
+  const actions=game.commands;
   for(const [event,operation] of Object.entries(actions))on(event,(data,cb)=>run(socket,event,data,(room,id,now)=>operation(room,id,data,now),cb));
   socket.on('disconnect',()=>{
     browserSubscribers.delete(socket);abuse.release(socket);

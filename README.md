@@ -27,9 +27,9 @@ When disabled, the server rejects expansion setup requests, including from older
 
 The language switch is controlled by `languageToggleEnabled` in `shared/i18n.js`. The English build leaves the stored preference intact. Bilingual tests exercise both languages separately.
 
-## Practice scenes
+## Tutorials
 
-Open [Practice scenes](https://uramaku-development.up.railway.app/tutorial.html) or select **Practice scenes** from the lobby. Pick any ability or decision and play it on Table. Links saved with Hand still open the correct scene. A scene ends with feedback, replay and navigation controls. The browser keeps completion marks locally. No multiplayer room is created. See [scene coverage](docs/tutorial.md).
+Open [Tutorials](https://uramaku-development.up.railway.app/tutorial.html) or select **Tutorials** in the lobby. Choose a tutorial, try the decision and replay it for a different outcome. Your browser remembers completed tutorials. Saved Hand links open the same exercise on Table. See [tutorial coverage](docs/tutorial.md).
 
 ## Home page and lobby
 
@@ -43,11 +43,9 @@ To publish a new approved edition, run `split -b 10800000 -a 1 filename.pdf rule
 
 How to Play opens first. Actions always comes first in the tab order. Seasons, Factions and Riot appear when enabled in that room. Each browser tab remembers the last guide page separately for setup and the current match. A rematch starts on How to Play. The guide follows the public cast, current season and treasury state. Reading the guide does not pause the challenge timer.
 
-## Archived game layout studies
+## Step through a bot game
 
-Live matches and practice scenes use Table exclusively. The following isolated comparison keeps earlier layouts available for reference.
-
-Open [the comparison](https://uramaku-development.up.railway.app/layouts/?layout=compare) or `/layouts/` locally. The practice boards use the shared game rules, audio, artwork, and card animations. Try the opening deal or start in a specific decision, combine modes, then select **Next turn** to advance. The examples never join a room. See the [review guide](docs/classic-layouts.md).
+Open the [bot table](https://uramaku-development.up.railway.app/layouts/) to play against three bots. Use **Back**, **Next** and **Auto** to review each decision. Select **Watch bots** to let a bot control your seat too. The review runs locally in one tab. See [playback controls and examples](docs/classic-layouts.md).
 
 ## Project map
 
@@ -132,7 +130,7 @@ Stage E adds a Dockerfile, persistent-volume/origin checks, local load measureme
 - [CSS maintenance](docs/styling.md)
 - [Artwork and source provenance](docs/artwork.md)
 - [Review and reorganization notes](docs/review.md)
-- [Practice scenes and controls](docs/tutorial.md)
+- [Tutorials and controls](docs/tutorial.md)
 - [Current playtest priorities](docs/playtest.md)
 - [Elimination action feedback](docs/attack-feedback.md)
 - [Historical release notes](docs/history/README.md)

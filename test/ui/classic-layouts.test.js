@@ -5,7 +5,7 @@ const {render,designs}=require('../../public/layouts/views');
 const game=require('../../shared/game');
 const preview=require('../helpers/preview-harness');
 const root=path.resolve(__dirname,'../..');
-const html=fs.readFileSync(path.join(root,'public/layouts/index.html'),'utf8');
+const html=fs.readFileSync(path.join(root,'test/helpers/layout-study.html'),'utf8');
 assert(!/socket\.io|tutorial\.js|app\.js/.test(html));
 const assets=new Set();
 for(let n=2;n<=6;n++){
