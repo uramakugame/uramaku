@@ -1,0 +1,106 @@
+/* The guide is outside the live board's shadow root. Keep both entry points on Jade. */
+body:has(.rules-reference-modal[open]) {overflow:hidden}
+.rules-reference-modal::backdrop {background:#020d0dc2;backdrop-filter:blur(4px)}
+.rules-reference-modal {
+  --guide-paper:#fbf1dd;--guide-muted:#bdd1c8;--guide-gold:#f0cb87;--guide-edge:#f6dfad31;
+  --guide-type:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  width:min(940px,calc(100vw - 32px));height:min(790px,calc(100dvh - 40px));
+  max-height:none;max-width:none;padding:0;margin:auto;overflow:hidden;
+  background:radial-gradient(ellipse at right top,#285047,#102925 68%);
+  color:var(--guide-paper);border:1px solid #f4d29366;border-radius:16px;
+  box-shadow:0 18px 88px #0009;font:400 15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  text-align:left;--guide-pad:clamp(16px,3.5vw,36px)
+}
+.rules-reference-modal[open] {display:flex;flex-direction:column}
+.rules-reference-modal :is(p,h2,h3,h4,ol,ul) {margin:0;color:inherit;letter-spacing:normal;line-height:inherit}
+.rules-reference-modal p {text-wrap:pretty}
+.rules-reference-modal header {display:flex;align-items:center;padding:18px var(--guide-pad) 10px;gap:12px}
+.rules-reference-modal h2 {font:400 clamp(25px,3vw,32px)/1.1 var(--guide-type);margin-right:auto}
+.rules-reference-modal button {
+  background:transparent;border:1px solid transparent;border-radius:7px;color:var(--guide-muted);
+  font:600 14px/1.2 system-ui,sans-serif;min-height:38px;padding:8px 14px;letter-spacing:normal;
+  text-shadow:none;box-shadow:none;cursor:pointer;white-space:nowrap
+}
+.rules-reference-modal #closeRules {width:38px;padding:0;border-color:var(--guide-edge);border-radius:50%;
+  font:400 26px/1 system-ui,sans-serif;color:var(--guide-gold)}
+.rules-reference-modal button:enabled:hover {transform:none;color:var(--guide-paper);background:#ffffff12}
+.rules-reference-modal :focus-visible {outline:2px solid var(--guide-gold);outline-offset:-2px}
+.rules-reference-modal .guide-tabs {
+  display:flex;flex-wrap:wrap;gap:4px;padding:4px var(--guide-pad) 14px;border-bottom:1px solid var(--guide-edge)
+}
+.rules-reference-modal button[aria-selected=true] {background:#f1c982;color:#142921}
+.rules-reference-modal button[aria-selected=true]:hover {background:#ffdc9f;color:#142921}
+.rules-reference-modal button[aria-selected=true]:focus-visible {outline:2px solid #17352f;outline-offset:-4px}
+.rules-reference-body {overflow:auto;min-height:0;flex:1;overscroll-behavior:contain;
+  padding:22px var(--guide-pad) 30px;scrollbar-width:thin;scrollbar-color:#597768 #122d28}
+.rules-reference-body:not([data-page=actions]) {padding-inline:max(var(--guide-pad),calc(50% - 365px))}
+.rules-reference-body h3 {font:500 21px/1.24 var(--guide-type);color:var(--guide-gold)}
+.rules-reference-body strong {color:var(--guide-gold);font-weight:650}
+.rules-reference-body .guide-lead {font:400 clamp(20px,2.5vw,25px)/1.35 var(--guide-type);
+  color:var(--guide-gold);margin-bottom:16px;text-wrap:balance}
+.rules-reference-body .guide-steps {list-style:none;counter-reset:step;padding:0}
+.guide-steps li {display:grid;grid-template-columns:34px 1fr;gap:5px 16px;
+  padding:15px 0;counter-increment:step;border-top:1px solid var(--guide-edge)}
+.guide-steps li::before {content:counter(step,decimal-leading-zero);grid-row:1/3;display:grid;place-items:center;
+  align-self:start;width:34px;height:34px;border-radius:50%;border:1px solid #e7c4856b;
+  font:500 16px/1 var(--guide-type);color:var(--guide-gold)}
+.guide-steps p {grid-column:2}
+.guide-basics,.guide-pairs {display:grid;gap:12px;margin:0 0 14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-page=actions] .guide-basics {grid-template-columns:repeat(3,minmax(0,1fr))}
+.guide-basics>div,.guide-pairs>section {
+  padding:15px 17px;background:#ffffff08;border-radius:10px;border:1px solid var(--guide-edge)
+}
+.guide-basics p,.guide-character p {font-size:14px;line-height:1.42}
+.guide-basics p {margin-top:5px}
+.rules-reference-body .guide-note {font-size:13px;color:var(--guide-muted);padding-bottom:12px}
+.guide-character {display:grid;grid-template-columns:1fr 1.42fr 1.42fr;align-items:start;
+  gap:20px;padding:14px 0;border-top:1px solid var(--guide-edge)}
+.guide-character h3 {display:flex;align-items:center;gap:12px;align-self:center;font-size:19px}
+.rules-reference-body img {object-fit:cover;object-position:50% 20%;border:1px solid #efd0988c;
+  border-radius:6px;width:56px;height:72px;flex:none;background:#1e3832}
+.rules-reference-body small {display:block;font:550 11px/1.4 system-ui,sans-serif;
+  color:var(--guide-muted);text-transform:uppercase;letter-spacing:.09em}
+.guide-character h3 small,.guide-basics small {margin-top:4px}
+.guide-character h4 {font-size:15px;font-weight:650;line-height:1.35;margin:2px 0 4px}
+.rules-reference-body em {display:inline-block;font:500 12px/1.5 system-ui,sans-serif;
+  color:#f7d495;background:#edde9e16;border-radius:4px;padding:0 6px;vertical-align:middle}
+.guide-pairs ul {padding:0;list-style:none}
+.guide-faction li {display:flex;gap:12px;align-items:center;margin-top:10px}
+.guide-faction img {width:36px;height:44px}
+.guide-faction.order {border-top-color:var(--guide-gold)}
+.guide-faction.underworld {border-top-color:#bc9cd8;background:#362d452f}
+.guide-faction.underworld h3 {color:#e1bffa}
+.guide-season ul {list-style:disc;padding-left:18px;font-size:14px}
+.guide-season li {margin-top:8px}
+.guide-season li::marker {color:var(--guide-gold)}
+.guide-season h3 {display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.guide-season[aria-current=true] {border-color:var(--guide-gold);background:#315246}
+.rules-reference-body .guide-subhead {margin:20px 0 7px;border-top:1px solid var(--guide-edge);padding-top:16px}
+[data-page=riot] .guide-basics {margin-top:16px}
+@media(max-width:750px) {
+  .rules-reference-modal {width:calc(100vw - 16px);height:calc(100dvh - 20px);font-size:14px;border-radius:12px}
+  .rules-reference-modal header {padding-block:12px 6px}
+  .rules-reference-modal .guide-tabs {gap:3px;padding-bottom:10px}
+  .rules-reference-modal .guide-tabs button {padding:8px 10px;font-size:13px}
+  .rules-reference-body {padding-top:17px}
+  .guide-character {grid-template-columns:1fr 1fr;gap:10px 20px}
+  .guide-character h3 {grid-column:1/-1}
+  .guide-character h3 small {display:inline;margin-left:8px}
+  .guide-character img {width:36px;height:44px}
+  .guide-basics,.guide-pairs {gap:9px}
+  .guide-basics>div,.guide-pairs>section {padding:12px}
+}
+@media(max-width:550px) {
+  .guide-steps li {gap:4px 10px;padding:13px 0}
+  .guide-basics,[data-page=actions] .guide-basics,.guide-pairs,.guide-character {grid-template-columns:minmax(0,1fr)}
+  .guide-ability small {float:right;margin-top:4px}
+  .guide-character h4 {margin-right:72px}
+  .guide-faction ul {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}
+  .guide-faction li {gap:6px;font-size:13px}
+  .guide-faction img {width:26px;height:35px}
+}
+@media(max-height:500px) and (min-width:650px) {
+  .rules-reference-modal header {position:absolute;right:8px;top:7px;padding:0}
+  .rules-reference-modal h2 {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .rules-reference-modal .guide-tabs {padding:7px 60px 7px 12px}
+}

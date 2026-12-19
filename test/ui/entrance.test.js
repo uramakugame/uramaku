@@ -18,6 +18,11 @@ async function main(){
   for(const query of ['','?style=jade','?style=ink','?style=festival','?style=bad']){
     const h=harness('en',false,true,query);
     assert(el(h,'.lobby-shell.jade'));
+    const pdf=el(h,'.learn-links .classic-rules');
+    assert.equal(pdf.getAttribute('href'),'/rulebook/uramaku-classic.pdf');
+    assert.match(pdf.textContent,/Or read the rules/);
+    assert(!el(h,'.project-disclosure a'));assert(!el(h,'.project-footer a'));
+    assert.equal(h.app.querySelectorAll('.footer-topics span').length,3);
     assert.equal(h.app.querySelectorAll('.fan-influence img').length,3);
     assert(el(h,'.fan-influence .portrait-courtesan'));
     for(const selector of ['.fan-influence span','.design-switch','[data-front-link]','#languageToggle','.lobby-roster'])assert(!el(h,selector));
@@ -46,6 +51,8 @@ async function main(){
     change(p,'#treasuryCoinsPerPlayer','8');
     p.click('[data-hand-size="2"]');
     assert.equal(description(),original);
+    assert.match(el(p,'.cast-options small').textContent,/8 roles.*2 influences.*strongly recommend 6 roles.*one pair/);
+    assert(!el(p,'#visibilityHelp'));
     p.click('[data-cast="lord"]');
     assert.equal(description(),original);
     assert.match(el(p,'.setup-summary').textContent,/2 influences \(Lord \+ Courtesan excluded\) · 2 coins/);
@@ -104,7 +111,8 @@ async function main(){
     const guest=harness('en',false,true);
     guest.paint(latest().room,null);
     assert(!el(guest,'#editRoomName'));assert(!el(guest,'#roomName'));
-    for(const selector of ['#maxPlayers','#treasuryCoinsPerPlayer','[data-visibility="private"]','[data-visibility="public"]'])assert(el(guest,selector).disabled);
+    for(const selector of ['#maxPlayers','#roomVisibility','.roster-settings'])assert(!el(guest,selector));
+    assert(el(guest,'#treasuryCoinsPerPlayer').disabled);
     assert.equal(el(guest,'.setup-summary').textContent,el(h,'.setup-summary').textContent);
     for(const cast of [
       ['swordsman','lord','kingpin','magistrate'],

@@ -4,28 +4,6 @@
 .game-layout .player-roles .room-role-card img{height:55%;flex-shrink:1}
 .game-layout .player-roles .room-role-card>span:not(.faction-mark),.game-layout .player-roles .room-role-card small{flex-shrink:1;min-height:0}
 
-/* Reference dialog keeps identical dimensions across tabs and language switches. */
-/* Let the English Actions reference grow to its full natural height on desktop.
-   Constrain only to the available viewport; on compact screens the body scrolls. */
-.rules-reference-modal{
-  height:min(930px, calc(100dvh - 12px));
-  max-height:calc(100dvh - 12px);
-  flex-shrink:0;
-}
-.rules-reference-body{
-  flex:1 1 auto;
-  min-height:0;
-  overflow-y:auto;
-  overflow-x:auto;
-}
-/* Compact metadata columns; descriptions get the remaining space. */
-.rules-reference-body .rules-table th:nth-child(1){width:18%}
-.rules-reference-body .rules-table th:nth-child(2){width:9%}
-.rules-reference-body .rules-table th:nth-child(3){width:11.5%}
-.rules-reference-body .rules-table th:nth-child(4){width:28%}
-.rules-reference-body .rules-table th:nth-child(5){width:10.5%}
-.rules-reference-body .rules-table th:nth-child(6){width:23%}
-
 /* General actions use exactly the same two-line role/name arrangement. */
 .game-layout .game-actions-panel .action.neutral .action-role-label{
   grid-column:2;

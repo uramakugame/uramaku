@@ -15,6 +15,7 @@ module.exports=function roomHarness(lang='en',languageToggleEnabled=true,live=fa
    const file='public/layouts/'+name+'.js';
    vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../..',file),'utf8'),ctx,{filename:file});
  }
+ vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../../public/js/components/guide.js'),'utf8'),ctx,{filename:'public/js/components/guide.js'});
  vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../../public/js/components/entrance.js'),'utf8'),ctx,{filename:'public/js/components/entrance.js'});
  vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../../public/js/app.js'),'utf8'),ctx,{filename:'public/js/app.js'});
  return{...h,app,sent,handlers,context:ctx,value:code=>vm.runInContext(code,ctx),paint(room,you){ctx.fixtureRoom=room;ctx.fixtureYou=you;vm.runInContext('state=fixtureRoom;me=fixtureYou;roomCode=state.code;render()',ctx);},click(selector){const el=app.querySelector(selector);if(!el)throw Error('Missing control '+selector);el.click();}};

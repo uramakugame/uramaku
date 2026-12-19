@@ -118,12 +118,12 @@ function attackThroughCounter(r,a,b,c){
  assert.doesNotMatch(html,/investigate your influences|role-card|influence-art/);
  context.me.informationChoice.stage='selectHidden';assert.equal(vm.runInContext('renderPending(false)',context),'');
  assert(live.includes("t('hideInfluence')"));
- assert(live.includes('data-tab="rules">Actions</button>'));
+ assert.match(live,/id="matchRules">\$\{esc\(t\('howTo'\)\)\}/);
  assert(!live.includes('Actions & Roles'));
  const css=fs.readFileSync(path.join(publicRoot,'css/source','03-game-components.css'),'utf8');
  assert(!css.includes('background:linear-gradient(145deg,#342628,#241d20)'));
- const modalCss=fs.readFileSync(path.join(publicRoot,'css/source','03-game-components.css'),'utf8');
- assert.match(modalCss,/\.rules-reference-modal\s*\{\s*height:min\(930px, calc\(100dvh - 12px\)\)/,'Guide height must stay fixed across languages and tabs');
+ const modalCss=fs.readFileSync(path.join(publicRoot,'css/source','13-game-guide.css'),'utf8');
+ assert.match(modalCss,/\.rules-reference-modal\s*\{[^}]*height:min\(\d+px,calc\(100dvh - \d+px\)\)/,'Guide height stays fixed across languages and tabs');
  assert(!modalCss.includes('height:min(760px,92dvh)'),'An old height cap must not override the expanded guide');
 }
 console.log('Retaliate payment timing, False Trail, coin conservation, and shared card controls passed.');

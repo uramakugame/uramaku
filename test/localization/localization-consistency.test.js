@@ -54,7 +54,11 @@ assert(tutorial.includes('URAMAKU_ROLE_CARDS.hidden'));
 assert(tutorial.includes('t-shell factions-off'));
 assert(html.indexOf('/shared/i18n.js')<html.indexOf('/shared/roles.js'),'Localized metadata must load after its glossary');
 assert(main.includes('languageToggleMarkup()}${window.URAMAKU_PLAYER_REACTIONS.controls({room:state,you:me,lang:referenceLanguage})}'), 'React follows the language toggle');
-assert(main.includes('i18n.get(\'howToHtml\',referenceLanguage)'));
+assert(main.includes('URAMAKU_GUIDE.create'));
+for(const [id,entry] of Object.entries(i18n.STRINGS.guideCopy)){
+ assert(entry.en&&entry.jp,id);
+ assert.deepEqual(entry.en.match(/\{\w+\}/g)?.sort(),entry.jp.match(/\{\w+\}/g)?.sort(),id);
+}
 assert(tutorial.includes('URAMAKU_TUTORIAL'));
 for(const step of require('../../shared/tutorial').steps){
  for(const lang of ['en','jp']){
@@ -64,13 +68,8 @@ for(const step of require('../../shared/tutorial').steps){
 }
 assert(html.indexOf('/shared/game.js')<html.indexOf('/shared/tutorial.js'));
 assert(html.indexOf('/shared/tutorial.js')<html.indexOf('/js/tutorial.js'));
-assert(!i18n.get('howToHtml','en').includes('undefined'));
-assert(i18n.get('treasuryModeHtml','en').includes('Basic actions (Chaos)'));
-assert(i18n.get('treasuryModeHtml','jp').includes('基本アクション（混乱中）'));
-assert(!main.slice(main.indexOf('function showRules(){')).includes('When the treasury is empty, <strong>Riot</strong>'),'How to play text should come from dictionary');
 assert(!i18n.get('basicNote','en').toLowerCase().includes('treasury'));
 assert(!i18n.get('basicNote','jp').includes('宝庫'));
-assert(/height:min\(930px, calc\(100dvh - 12px\)\)/.test(styles),'Guide should retain fixed height between views');
 assert(css.includes('background:#363441'));
 assert(css.includes('border:2px solid #e6e4ef'));
 assert(css.includes('animation:action-enter .40s'));

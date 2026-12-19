@@ -10,16 +10,18 @@ const roleName=(id)=>i18n.role(id,referenceLanguage);
 const roleAction=(id)=>i18n.action(id,referenceLanguage);
 function languageToggleMarkup(){if(!i18n.languageToggleEnabled)return '';return `<button id="languageToggle" class="language-toggle small" type="button" aria-label="${t('languageToggleAria')}" title="${t('languageToggleAria')}"><span class="language-option ${referenceLanguage==='en'?'is-active':''}">EN</span><span class="language-switch-arrow" aria-hidden="true">⇄</span><span class="language-option ${referenceLanguage==='jp'?'is-active':''}">JP</span></button>`;}
 function localizeRoom(root=document.body){i18n.apply(root,referenceLanguage);document.documentElement.lang=referenceLanguage==='jp'?'ja':'en';}
-function changeLanguage(lang){referenceLanguage=lang==='jp'?'jp':'en';i18n.setLanguage(referenceLanguage);const overlay=document.getElementById('rulesReferenceOverlay');if(overlay)overlay.remove();render();window.UramakuAudio?.renderToggle();if(overlay)showRules();const stack=document.getElementById('actionAnnouncements');if(stack)for(const toast of stack.children){if(toast.dataset.originalMessage)toast.textContent=tl(toast.dataset.originalMessage);}}
+function changeLanguage(lang){referenceLanguage=lang==='jp'?'jp':'en';i18n.setLanguage(referenceLanguage);render();window.UramakuAudio?.renderToggle();const stack=document.getElementById('actionAnnouncements');if(stack)for(const toast of stack.children){if(toast.dataset.originalMessage)toast.textContent=tl(toast.dataset.originalMessage);}}
 function bindLanguageToggle(){document.getElementById('languageToggle')?.addEventListener('click',()=>changeLanguage(referenceLanguage==='en'?'jp':'en'));}
 let roomCode=null, me=null, state=null, notice='', noticeTimer=null;
+const roomGuide=window.URAMAKU_GUIDE.create({document,getRoom:()=>state,getLanguage:()=>referenceLanguage,changeLanguage});
+function showRules(){roomGuide.toggle();}
 const roleTooltips=window.URAMAKU_TOOLTIPS.install({getState:()=>state,getLanguage:()=>referenceLanguage});
 const reactionSession=window.URAMAKU_PLAYER_REACTIONS.install({container:app,socket,getRoom:()=>state,getYou:()=>me,getLanguage:()=>referenceLanguage,clock:()=>Date.now()+serverClockOffset,report:message=>show(message)});
 function matchToolbar(){
  const kicks=state.players.filter(kickEligible).map(p=>`<button type="button" data-kick-id="${esc(p.id)}">Kick ${esc(p.name)}</button>`).join('');
  const solo=state.players.some(p=>p.bot);
  return `${solo?'<span class="solo-label">Solo · 3 bots</span>':`<button type="button" id="matchCode" aria-label="Copy room code">${esc(state.code)}</button>`}
-   <div class="live-tools-end">${kicks}${rematchButtonMarkup()}<button type="button" id="matchRules">Rules</button>
+   <div class="live-tools-end">${kicks}${rematchButtonMarkup()}<button type="button" id="matchRules">${esc(t('howTo'))}</button>
    </div><button type="button" id="matchExit">${esc(t('leaveMatch'))}</button>`;
 }
 function bindMatchToolbar(){
@@ -98,7 +100,8 @@ socket.on('state',d=>{
  if(state?.code===d.room.code&&(d.room.matchNumber||1)<(state.matchNumber||1))return;
  if(state?.code===d.room.code&&(d.room.matchNumber||1)!==(state.matchNumber||1)){
   window.URAMAKU_PRESENTATION.cancel(app);window.URAMAKU_COMMAND_SESSION.reset();reactionSession.reset();window.URAMAKU_INTEL.cancel(app);
-  document.querySelectorAll('.action-announcements,.rules-reference-overlay,#victoryDialog').forEach(el=>el.remove());
+  roomGuide.close(false);
+  document.querySelectorAll('.action-announcements,#victoryDialog').forEach(el=>el.remove());
   announcedWinnerRoom=null;rematchPending=false;previousAnnouncementRemovalAt=0;kickPendingId=null;kickRoomCode=null;targetSelectionAction=null;pendingReplacementChoice=null;
   forcedPurgeKey=null;forcedPurgeExplainerOpen=false;forcedPurgeTargetSubmitted=false;roomNameDraft=null;
  }
@@ -113,7 +116,7 @@ function presentRoomSnapshot(d,complete,current){
  window.URAMAKU_ROOM_BROWSER_SESSION?.close();window.URAMAKU_COMMAND_SESSION?.resume();
  if(liveMatch&&referenceLanguage==='en'&&next.status!=='lobby'){
    state=next;me=nextYou;roomCode=next.code;pendingReplacementChoice=null;kickPendingId=null;
-   roleTooltips.hide();clearTimeout(challengeCountdownTimer);
+   roomGuide.sync();roleTooltips.hide();clearTimeout(challengeCountdownTimer);
    liveMatch.present({room:next,you:nextYou,previous,previousYou,current,complete:()=>{
      if(!current())return;
      reactionSession.sync();
@@ -341,14 +344,14 @@ function roomTitle(owner){
  return `<div class="room-name-line"><h1>${esc(state.name||t('allSet'))}</h1>${owner?pencil:''}</div>`;
 }
 function rosterSettings(owner){
+ if(!owner)return '';
  const visibility=state.visibility==='public'?'public':'private';
  const options=['private','public'].map(value=>`<button type="button" data-visibility="${value}"
-   aria-pressed="${value===visibility}" ${owner?'':'disabled'}>${esc(t(value==='public'?'roomPublic':'roomPrivate'))}</button>`);
+   aria-pressed="${value===visibility}">${esc(t(value==='public'?'roomPublic':'roomPrivate'))}</button>`);
  const limits=[2,3,4,5,6].map(n=>`<option value="${n}" ${n===(state.maxPlayers??6)?'selected':''} ${n<state.players.length||state.shiki&&n*state.handSize+2>3*state.cast.length?'disabled':''}>${n}</option>`);
  return `<div class="roster-settings">
-   <div id="roomVisibility" role="group" aria-label="${esc(t('roomVisibilityLabel'))}" aria-describedby="visibilityHelp">${options.join('')}</div>
-   <label for="maxPlayers">${esc(t('maxPlayersLabel'))}<select id="maxPlayers" ${owner?'':'disabled'}>${limits.join('')}</select></label>
-   <small id="visibilityHelp">${esc(t('roomVisibilityHelp'))}</small>
+   <div id="roomVisibility" role="group" aria-label="${esc(t('roomVisibilityLabel'))}">${options.join('')}</div>
+   <label for="maxPlayers">${esc(t('maxPlayersLabel'))}<select id="maxPlayers">${limits.join('')}</select></label>
  </div>`;
 }
 function bindRoomName(){
@@ -446,6 +449,7 @@ function copyRoomCode(button){
 }
 // Room and player-board rendering
 function render(){
+ roomGuide.sync();
  if(state?.status!=='playing')document.getElementById('leaveDialog')?.remove();
  if(liveMatch&&referenceLanguage==='en'&&state&&state.status!=='lobby'){
    liveMatch.notice(notice);bindRematchButtons();return;
@@ -469,7 +473,10 @@ function render(){
      <span class="lobby-eyebrow">${esc(t('homeFacts'))}</span>
      <h1>Uramaku</h1>
      <p>${esc(t('homeBluff'))}</p>
-   </div><div class="lobby-entry-actions"><div class="lobby-entry-buttons"><button id="create" class="primary">Create room</button><button id="join">Join room</button><button id="browseRooms">${esc(t('browseRooms'))}</button><button type="button" id="playBots">${esc(t('playBots'))}</button></div><div class="lobby-entry-language">${languageToggleMarkup()}</div></div><a class="lobby-tutorial-link" href="/tutorial.html"><strong>New to URAMAKU?</strong> Choose a practice scene <span aria-hidden="true">→</span></a>${window.URAMAKU_PROJECT.disclosure({lang:referenceLanguage})}
+   </div><div class="lobby-entry-actions"><div class="lobby-entry-buttons"><button id="create" class="primary">Create room</button><button id="join">Join room</button><button id="browseRooms">${esc(t('browseRooms'))}</button><button type="button" id="playBots">${esc(t('playBots'))}</button></div><div class="lobby-entry-language">${languageToggleMarkup()}</div></div><div class="learn-links">
+     <a class="lobby-tutorial-link" href="/tutorial.html"><strong>${esc(t('tutorialCta'))}</strong> ${esc(t('chooseScene'))} <span aria-hidden="true">→</span></a>
+     <a class="classic-rules" href="/rulebook/uramaku-classic.pdf" target="_blank" rel="noopener">${esc(t('readRules'))} <small>${esc(t('classicPdf'))} ↗</small></a>
+   </div>${window.URAMAKU_PROJECT.disclosure({lang:referenceLanguage})}
    ${window.URAMAKU_PROJECT.campaign({lang:referenceLanguage})}</div>`);
  $('#create').onclick=()=>openEntryDialog('create');
  $('#playBots').onclick=()=>openEntryDialog('create',{bots:true});
@@ -630,7 +637,7 @@ function render(){
  // Live rooms use the entire remaining width for Current Turn and the table.
  // Keep the event stream in the snapshots for announcements and animations.
  const roomControls=`<div class="game-room-code panel"><div class="room-code-heading"><span class="section-title">ROOM CODE</span><strong class="room-code-value" aria-label="Room code">${esc(state.code)}</strong></div><div class="room-code-controls"><button id="copy" class="small" type="button">Copy code</button><button id="exitRoom" class="small" type="button">Leave room</button></div></div>`;
- const actions=`<section class="panel game-actions-panel"><div class="row" style="justify-content:space-between"><div class="section-title">Actions</div></div><div class="actions">${window.URAMAKU_PANELS.actions({room:state,you:me,lang:referenceLanguage})}</div><button id="rulesButton" class="small actions-rules-bottom">Actions | How to play</button></section>`;
+ const actions=`<section class="panel game-actions-panel"><div class="row" style="justify-content:space-between"><div class="section-title">Actions</div></div><div class="actions">${window.URAMAKU_PANELS.actions({room:state,you:me,lang:referenceLanguage})}</div><button id="rulesButton" class="small actions-rules-bottom">${esc(t('howTo'))}</button></section>`;
  const board=`<section class="panel game-players-panel"><div class="game-board-header${state.treasuryMode?' has-treasury':''}"><div class="section-title">Players & Influences</div>${window.URAMAKU_PANELS.boardTreasury({room:state,lang:referenceLanguage})}<div class="row game-board-controls">${rematchButtonMarkup()}${languageToggleMarkup()}${window.URAMAKU_PLAYER_REACTIONS.controls({room:state,you:me,lang:referenceLanguage})}</div></div>${mandatoryPurgeExplainer()}${window.URAMAKU_PANELS.board({room:state,you:me,lang:referenceLanguage,players})}${state.spectators?.length?`<div class="spectator-list"><b>Spectators:</b> ${state.spectators.map(s=>`${esc(s.name)}${s.connected?'':' (disconnected)'}`).join(' · ')}</div>`:''}</section>`;
  app.innerHTML=shell(`<div class="game-layout live-layout">
    <aside class="game-actions-sidebar">${roomControls}${actions}</aside>
@@ -882,56 +889,12 @@ if(exampleLobby){
 }else render();
 
 // How to Play and the action reference share one accessible modal.
-let referenceTab='rules';
-
-// Localized Actions and How to Play reference
-function showRules(){
- const old=document.getElementById('rulesReferenceOverlay');
- if(old){old.remove();return;}
- const showShiki=!!(state.shikiAvailable||state.shiki);
- if(!showShiki&&referenceTab==='shiki')referenceTab='rules';
- const overlay=document.createElement('div');
- overlay.id='rulesReferenceOverlay';overlay.className='rules-reference-overlay';
- overlay.innerHTML=`<section class="rules-reference-modal panel" role="dialog" aria-modal="true" aria-label="Game guide"><header class="rules-reference-header"><h2 id="referenceTitle">Game guide</h2><div class="reference-header-controls">${i18n.languageToggleEnabled?`<div class="reference-language" role="group" aria-label="Reference language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="jp">JP</button></div>`:''}<button id="closeRules" type="button" aria-label="Close reference">✕</button></div></header><nav class="reference-tabs" aria-label="Guide sections"><button type="button" data-tab="rules">Actions</button><button type="button" data-tab="howto">How to Play</button><button type="button" data-tab="treasury">Riot Mode</button>${showShiki?`<button type="button" data-tab="shiki">${esc(t("shiki"))}</button>`:''}</nav><div class="rules-reference-body"></div></section>`;
- document.body.appendChild(overlay);
- const body=overlay.querySelector('.rules-reference-body');
- const renderReference=()=>{
-   const jp=referenceLanguage==='jp';
-   overlay.querySelector('#referenceTitle').textContent=t('gameGuide');
-   overlay.querySelector('[data-tab="rules"]').textContent=t('actions');
-   overlay.querySelector('[data-tab="howto"]').textContent=t('howTo');
-   overlay.querySelector('[data-tab="treasury"]').textContent=t('treasuryGuide');
-   if(showShiki)overlay.querySelector('[data-tab="shiki"]').textContent=t('shiki');
-   if(showShiki&&referenceTab==='shiki'){
-     body.innerHTML=t('shikiHtml');
-   }else if(referenceTab==='treasury'){
-     body.innerHTML=i18n.get('treasuryModeHtml',referenceLanguage,{shiki:showShiki});
-   }else if(referenceTab==='howto'){
-     body.innerHTML=i18n.get('howToHtml',referenceLanguage);
-   }else{
-     const rows=['lord','courtesan','swordsman','assassin','magistrate','kingpin','shrineMaiden','abbot'].map(key=>[key,state.roles[key]]).filter(([,r])=>r).map(([key,r])=>`<tr><td><div class="reference-role"><img class="portrait-${esc(key)}" src="${esc(window.URAMAKU_ROLE_CARDS.portrait(key))}" alt=""><div><strong>${esc(jp?r.jp:r.name)}</strong></div></div></td><td>${esc(jp?(r.faction.startsWith('秩序')?'秩序':'帳'):(r.faction.includes('Order')?'Order':'Veil'))}</td><td>${esc((jp?r.actionJp:r.action)||'—')}</td><td>${esc(window.URAMAKU_PANELS.ability(state,key,'action',referenceLanguage))}</td><td>${esc((jp?r.counterJp:r.counter)||'—')}</td><td>${esc(window.URAMAKU_PANELS.ability(state,key,'counter',referenceLanguage))}</td></tr>`).join('');
-     body.innerHTML=`<div class="table-wrap"><table class="rules-table"><thead><tr>${['role','faction','action','effect','counter','effect'].map(key=>`<th>${t(key)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><h3>${t('basic')}</h3><div class="basic-rules"><div><b>${t('incomeBase')}</b><span>${state.season==='winter'?t('winterNoIncome'):state.riot?t('playerReceivesNoIncome'):t(state.rules?.income===2?'springIncome':'incomeRule')}</span></div><div><b>${roleAction(state.riot?'loot':'earn')}</b><span>${esc(generalActionHint(state.riot?'loot':'earn').split('\n').pop())}</span></div><div><b>${roleAction(state.riot?'overthrow':'purge')}</b><span>${esc(generalActionHint(state.riot?'overthrow':'purge').split('\n').pop())}</span></div></div><div class="basic-action-notes"><p class="howto-note">${t('basicNoChallenge')}</p><p class="howto-note">${t('basicNote')}</p></div>`;
-   }
-   localizeRoom(overlay);
-   overlay.querySelectorAll('[data-lang]').forEach(b=>{const active=b.dataset.lang===referenceLanguage;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
-   overlay.querySelectorAll('[data-tab]').forEach(b=>{const active=b.dataset.tab===referenceTab;b.classList.toggle('selected',active);b.setAttribute('aria-current',active?'page':'false');});
- };
- renderReference();
- const close=()=>{overlay.remove();document.removeEventListener('keydown',onKey);};
- const onKey=e=>{if(e.key==='Escape')close();};
- document.addEventListener('keydown',onKey);
- overlay.querySelector('#closeRules').onclick=close;
- overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
- overlay.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{referenceLanguage=b.dataset.lang;i18n.setLanguage(referenceLanguage);render();renderReference();});
- overlay.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{referenceTab=b.dataset.tab;renderReference();});
- overlay.querySelector('#closeRules').focus();
-}
-
 // On returning from the full-page tutorial, do not restore transient fixed overlays
 // from a browser's back/forward cache or retain the tutorial scroll offset.
 window.addEventListener?.('pageshow',()=>{
  window.URAMAKU_ROOM_BROWSER_SESSION?.close();
-  document.querySelectorAll('.role-quick-tooltip,.action-announcements,.rules-reference-overlay,.room-entry-backdrop').forEach(el=>{
+  roomGuide.close(false);
+  document.querySelectorAll('.role-quick-tooltip,.action-announcements,.room-entry-backdrop').forEach(el=>{
     if(el.classList.contains('role-quick-tooltip')){el.hidden=true;return;}
     el.remove();
   });

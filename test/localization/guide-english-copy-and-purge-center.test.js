@@ -26,8 +26,13 @@ assert.equal(i18n.get('earnRule','en'),'Take 1 coin from treasury.');
 assert.equal(i18n.get('purgeRule','en'),"Pay 7 coins to treasury to eliminate a player's influence.");
 assert.equal(i18n.get('basicNoChallenge','en'),'Basic actions cannot be challenged or countered.');
 assert.equal(i18n.get('basicNote','en'),'At 10+ coins after Income, you must Purge unless playing Riot.');
-assert(app.includes("['role','faction','action','effect','counter','effect']"),'Keep existing counter/effect columns');
-assert(app.includes("URAMAKU_PANELS.ability(state,key,'counter',referenceLanguage)"),'Guide must emphasize dynamic role names');
+const game=require('../../shared/game'),guide=require('../../public/js/components/guide');
+const room=game.createGame('READ',{name:'Host',id:'host',influences:[]});
+const html=guide.content(game.publicState(room),'en','actions');
+for(const [id,effects] of Object.entries(wanted)){
+ const section=html.split(`data-guide-role="${id}"`)[1].split('</section>')[0];
+ for(const text of [...names[id],...effects])assert(section.includes(text),text);
+}
 const oldName=i18n.STRINGS.roles.kingpin.en;
 try{
  i18n.STRINGS.roles.kingpin.en='Boss';
@@ -40,7 +45,7 @@ assert(styles.includes('.game-layout .game-players-panel .forced-purge-explainer
 assert(styles.includes('left:50%;right:auto;'));
 assert(styles.includes('border:2px solid #9d4934;border-radius:8px;'));
 assert(!styles.includes('border-left:5px solid #a22f27'));
-console.log('Printed card names and descriptions, existing guide columns, and centered mandatory-Purge notice passed.');
+console.log('Printed card names and descriptions, paired guide actions and counters, and centered mandatory-Purge notice passed.');
 
 const generalTooltips={
  hintEarn:'Take 1 coin from the treasury. Cannot be challenged.',

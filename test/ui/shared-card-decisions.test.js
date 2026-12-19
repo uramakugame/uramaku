@@ -37,7 +37,7 @@ assert(!tutorialCss.includes('.game-actions-panel .action'),'Tutorial must not o
 assert(!tutorialCss.includes('.game-log-panel'),'Tutorial must not override game log dimensions');
 assert(gameCss.includes('.game-main>.action-flow'),'The lesson and Current Turn must share the same top-row grid placement');
 assert(tutorial.includes('URAMAKU_TOOLTIPS.install')&&app.includes('URAMAKU_TOOLTIPS.install'),'Both views use the same tooltip component');
-assert(app.includes('Actions | How to play</button>'));
+assert.match(app,/id="rulesButton"[^>]*>\$\{esc\(t\('howTo'\)\)\}/);
 assert(app.includes('class="section-title">ROOM CODE</span>'));
 assert(require('../../public/js/components/game-panels').information({you:{coins:2,informationChoice:{unknownIndices:[0,1]}}}).includes('data-counter="keepOne"'));
 assert(!app.includes('is using Intrigue to investigate your influences. Choose what to conceal.'));

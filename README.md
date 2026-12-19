@@ -35,6 +35,14 @@ Open [Practice scenes](https://uramaku-development.up.railway.app/tutorial.html)
 
 [Open the development game](https://uramaku-development.up.railway.app/) or [try the sample lobby](https://uramaku-development.up.railway.app/?preview=lobby). Both use Jade. The sample uses the same setup controls with four simulated players and the server’s Shiki availability setting. It does not create a room or connect to multiplayer. Leave the sample to host a game.
 
+### Classic rulebook and in-game guide
+
+The home page opens the [illustrated Classic PDF](https://uramaku-development.up.railway.app/rulebook/uramaku-classic.pdf) in a new tab. The game serves the original 16 pages as a single static PDF. The 21 MB file is stored in two parts to fit the source upload limit. Docker builds, `npm start`, `npm run dev` and `npm test` join them and verify the original SHA-256. Run `npm run build:rulebook` before serving the public folder directly.
+
+To publish a new approved edition, run `split -b 10800000 -a 1 filename.pdf rulebook/uramaku-classic.pdf.part-` and update the expected checksum in `scripts/build-rulebook.js`. If the number of parts changes, update the list and remove obsolete parts.
+
+How to Play opens first. Actions always comes first in the tab order. Seasons, Factions and Riot appear when enabled in that room. Each browser tab remembers the last guide page separately for setup and the current match. A rematch starts on How to Play. The guide follows the public cast, current season and treasury state. Reading the guide does not pause the challenge timer.
+
 ## Archived game layout studies
 
 Live matches and practice scenes use Table exclusively. The following isolated comparison keeps earlier layouts available for reference.

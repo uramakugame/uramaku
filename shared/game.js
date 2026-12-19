@@ -18,6 +18,7 @@ function validShikiCast(roles,size){
 const CLASSIC_SUPPLIES=Object.freeze([5,6,7]);
 const SHIKI_SUPPLIES=Object.freeze([7,8,9]);
 const treasurySupplies=shiki=>shiki?SHIKI_SUPPLIES:CLASSIC_SUPPLIES;
+const wealthGoal=(shiki,players)=>(players===2?10:players===3?12:14)+(shiki?2:0);
 const FACTIONS = ['order','underworld'];
 const SEASONS = ['spring','summer','fall','winter'];
 const cast = room => room.cast || (room.shiki ? ROLE_KEYS : BASE_ROLES);
@@ -131,7 +132,7 @@ function startGame(room,{shuffleSeats=true}={}) {
   room.treasuryCoinsPerPlayer??=treasurySupplies(room.shiki)[0];
   room.totalCoins=room.treasuryMode?room.treasuryCoinsPerPlayer*n:null;
   room.treasuryCoins=room.treasuryMode?room.totalCoins-coins*n:null;
-  room.economyWinThreshold=room.treasuryMode?(n===2?10:n===3?12:14)+(room.shiki?2:0):null;
+  room.economyWinThreshold=room.treasuryMode?wealthGoal(room.shiki,n):null;
   Object.assign(room,{mandatoryPurge:false,turnNumber:0,roundNumber:0,lastTurnSeat:null,stateTransitionNumber:0,stateTransitions:[],cardMoveNumber:0,cardMoves:[],status:'playing',turn:0,pending:null,challengeLosses:[],finishAfterChallengesId:null,pendingWealthWinnerId:null});
   for(const p of room.players)Object.assign(p,{influences:[],coins,alive:true,ready:true,connected:true,intrigueVisibility:[],lastInvestigation:null,privateInvestigations:{}});
   room.log.push(`The game has begun. Everyone starts with ${coins} coin${coins===1?'':'s'}.`);
@@ -1068,7 +1069,7 @@ function addSpectator(room, id, name) {
   if(room.players.some(p=>p.name.toLowerCase()===clean.toLowerCase())||(room.spectators||[]).some(p=>p.name.toLowerCase()===clean.toLowerCase()))return{ok:false,error:'That nickname is already in use.'};
   room.spectators ||= []; room.spectators.push({id,name:clean,connected:true}); room.log.push(`${clean} joined as a spectator.`); return{ok:true};
 }
-const api={MAX_PLAYERS,BASE_ROLES,treasurySupplies,SHIKI_PAIRS,validShikiCast,counterOptions,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
+const api={MAX_PLAYERS,BASE_ROLES,treasurySupplies,wealthGoal,SHIKI_PAIRS,validShikiCast,counterOptions,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
 
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.URAMAKU_GAME=api;

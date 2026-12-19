@@ -59,8 +59,13 @@ body:has(.lobby-shell.jade) {
 .jade :is(.lobby-entry-buttons,.lobby-dashboard) button:enabled:hover,
 .jade .lobby-entry-buttons #playBots:hover {border-color:var(--detail);background:var(--on);color:var(--text);transform:none}
 .jade .lobby-entry-buttons #create:hover,.jade .lobby-dashboard button.primary:enabled:hover {filter:brightness(1.12)}
-.jade .lobby-tutorial-link {grid-area:learn;align-self:start;display:flex;justify-content:start;
-  margin:18px 0 0;gap:8px;max-width:none;padding:6px 0;border:0;background:none;
+.jade .learn-links {grid-area:learn;align-self:start;display:grid;justify-items:start;margin-top:16px}
+.jade .classic-rules {display:inline-flex;gap:8px;align-items:baseline;padding:5px 0;
+  color:var(--subtle);font-size:13px;text-decoration:none}
+.jade .classic-rules small {color:var(--detail);font-size:12px}
+.jade .classic-rules:hover {color:var(--text);text-decoration:underline}
+.jade .lobby-tutorial-link {display:flex;justify-content:start;
+  margin:0;gap:8px;max-width:none;padding:6px 0;border:0;background:none;
   color:var(--subtle);text-align:left;font-size:13px;line-height:1.5;flex-wrap:wrap}
 .jade .lobby-tutorial-link :is(strong,span) {color:var(--detail)}
 .jade .lobby-tutorial-link:hover {color:var(--text);text-decoration:underline;text-underline-offset:4px}
@@ -73,7 +78,6 @@ body:has(.lobby-shell.jade) {
 .jade .project-campaign p,.jade .project-campaign .project-placeholder small,
 .jade .project-footer,.jade .project-footer small {color:var(--subtle)}
 .jade .project-footer {padding:22px 0;gap:20px;flex-wrap:wrap;font:400 12px/1.5 var(--body)}
-.jade .project-footer nav {flex-wrap:wrap}
 
 /* Jade — a fan of influences, set on the felt of the game table. */
 .jade .front-art {min-height:clamp(430px,44vw,535px);background:radial-gradient(ellipse,#71968133,transparent 68%)}
@@ -144,7 +148,6 @@ body:has(.lobby-shell.jade) {
   display:flex;align-items:center;gap:7px;color:var(--subtle);font-size:12px;margin:0
 }
 .jade .roster-settings #maxPlayers {width:auto;min-width:48px;min-height:38px;padding:6px;margin:0}
-.jade #visibilityHelp {flex-basis:100%;font-size:12px;line-height:1.45}
 .jade #roomVisibility {display:flex;border-radius:var(--mini);background:var(--base)}
 .jade #roomVisibility button {
   padding:7px 11px;color:var(--subtle);background:transparent;border:1px solid transparent;
@@ -156,6 +159,7 @@ body:has(.lobby-shell.jade) {
 }
 .jade .hand-settings {margin:0 0 16px}
 .jade .cast-options {padding:0 0 19px}
+.jade .cast-options small {display:block;font-size:13px;line-height:1.5;margin-top:10px}
 .jade .cast-options>div {margin:10px 0 5px}
 .jade .cast-options button {font-size:13px;text-wrap:balance;padding:10px 8px}
 .jade .lobby-dashboard button[aria-pressed=true] {background:var(--on);border-color:var(--detail)}
@@ -196,6 +200,9 @@ body:has(.lobby-shell.jade) .room-entry-dialog button {background:var(--inside);
 body:has(.lobby-shell.jade) .room-entry-dialog button:is(.primary,:enabled:hover) {
   color:var(--label);border-color:var(--btn);background:var(--btn)
 }
+body:has(.lobby-shell.jade) .room-browser-dialog button[data-room-code] {
+  font-size:14px;font-weight:750;letter-spacing:.02em;padding-inline:16px;text-shadow:none
+}
 body:has(.lobby-shell.jade) .room-entry-dialog h2 {font:400 27px/1.25 var(--type)}
 body:has(.lobby-shell.jade) .room-entry-dialog .room-entry-error {color:#882420}
 @media(max-width:960px){
@@ -224,7 +231,8 @@ body:has(.lobby-shell.jade) .room-entry-dialog .room-entry-error {color:#882420}
   .jade .lobby-welcome-intro p {font-size:17px}
   .jade .lobby-entry-actions {margin:18px auto 0;width:100%;max-width:530px}
   .jade .lobby-entry-buttons :is(button,#playBots) {min-height:50px;font-size:15px}
-  .jade .lobby-tutorial-link {width:100%;justify-content:center;text-align:center;gap:4px 8px;margin-top:11px}
+  .jade .learn-links {width:100%;justify-items:center;margin-top:11px}
+  .jade .lobby-tutorial-link {width:100%;justify-content:center;text-align:center;gap:4px 8px}
   .jade .project-disclosure {margin:20px 0}
 }
 @media(max-width:520px){

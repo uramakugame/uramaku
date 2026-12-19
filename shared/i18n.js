@@ -66,7 +66,10 @@
    homeBluff:{en:'Claim a role, call a bluff, and be the last player with influence.',jp:'役職を宣言し、はったりを見抜き、最後の一人まで影響力を守りましょう。'},
    homeFacts:{en:'2–6 players   ·   15 minutes',jp:'2〜6人   ·   15分'},
    sampleHelp:{en:'Try the room settings here. Go to Home to create a playable room.',jp:'ここで設定を試せます。対戦するにはホームからルームを作成してください。'},
-   pairHelp:{en:'Leave all pairs in play or turn off one pair. Choosing another brings the first pair back.',jp:'全組を使うか、1組だけ外せます。別の組を外すと、最初の組が戻ります。'},
+   pairHelp:{en:'You can try all 8 roles with 2 influences, but we strongly recommend 6 roles. Choose one pair to exclude from the game.',jp:'影響力2枚で全8役を使うこともできますが、6役でのプレイを強くおすすめします。除外する組を1つ選んでください。'},
+   chooseScene:{en:'Choose a practice scene',jp:'練習する場面を選ぶ'},
+   readRules:{en:'Or read the rules',jp:'ルールブックを読む'},
+   classicPdf:{en:'Classic PDF',jp:'クラシック PDF（英語）'},
    passCounterChoice:{en:'Pass / Counter',jp:'パス／対抗'},
    castMinimum:{en:'Choose at least {count} roles for up to {seats} players.',jp:'最大{seats}人で遊ぶには{count}種類以上の役職を選んでください。'},
    leaveMatch:{en:'Leave match',jp:'対戦を退出'},
@@ -148,37 +151,48 @@
    startShiki:{en:'The game has begun. Everyone starts with 2 coins.',jp:'対戦開始。全員2コインで始めます。'},
   },
   guideCopy:{
-   howToHtml:{
-    en:`<div class="reference-howto"><h3>How to Play</h3><ol class="howto-steps">
-    <li><strong>Protect your influences.</strong> Start with 2 hidden influences and 1 coin in Classic. Duplicates are allowed. Lose your last influence and you’re out. The last player with influence wins.</li>
-    <li><strong>Take a turn.</strong> Collect 1 Income, even on your first turn. Then Earn 1 more coin, Purge for 7 coins, or claim a character action. At 10+ coins after Income, you must Purge unless playing Riot. Play continues clockwise.</li>
-    <li><strong>Make a claim.</strong> You may bluff. Pay costs up front, with no refunds. Any other active player can challenge. Only the first challenge counts. A bluff costs you 1 influence and the claim fails. Prove a claim and the challenger loses 1 instead. Draw a replacement before discarding the proved influence, then resolve the claim.</li>
-    <li><strong>Counter after challenges.</strong> Only the target may counter, and only if they didn’t challenge the action. A counter can be challenged. If it stands, it replaces the action. A failed counter leaves the action in effect. A failed challenge against Assassinate can cost you 2 influences.</li>
-    <li><strong>Keep secrets.</strong> Choose which influence to lose. Lost influences stay face up and never return. You may tell others what you saw privately, but never show the influences. Pay what you owe before returning your remaining coins when eliminated.</li>
-    </ol><h4>Factions</h4><p>Take turns clockwise, one influence per pass. Choose Order or Veil for each draw, inspection or replacement. Backs are visible. Any role in play can be claimed. Use the other pile when one runs out. Only when both are empty, reshuffle the two discard piles separately.</p></div>`,
-    jp:`<div class="reference-howto"><h3>遊び方</h3><ol class="howto-steps">
-    <li><strong>影響力を守る。</strong>クラシックは裏向きのカード2枚と1コインで開始。役職は重複しても構いません。最後の1枚を失うと脱落し、最後まで残った人が勝利します。</li>
-    <li><strong>手番。</strong>初回も含め、まず収入1コインを得ます。稼ぎでさらに1コインを得るか、7コインで粛清するか、役職の行動を宣言します。動乱以外では収入後に10コイン以上あれば粛清が必須です。時計回りに進みます。</li>
-    <li><strong>宣言。</strong>ブラフも可能です。費用は先払いで返金されません。他の生存者は誰でもチャレンジでき、先着1人だけが有効です。嘘なら宣言者が影響力を1枚失い、宣言は失敗します。証明できれば挑戦者が1枚失います。代わりのカードを引いてから証明したカードを捨て、効果を適用します。</li>
-    <li><strong>カウンター。</strong>チャレンジの解決後、対象者だけが対抗できます。自分でチャレンジした場合は対抗できません。カウンターにもチャレンジ可能です。成立すれば元の行動を阻止し、失敗すれば元の行動が続きます。暗殺へのチャレンジ失敗で2枚失う場合があります。</li>
-    <li><strong>秘密。</strong>失うカードは自分で選び、表向きのまま場に残します。個別に見た内容は話せますが、カードは見せられません。脱落時は必要な支払いを済ませ、残金を宝庫に戻します。</li></ol>
-    <h4>陣営</h4><p>時計回りに1枚ずつ引きます。引く時も、確認や交換の時も、秩序か帳の山札を選びます。裏面は全員に見えます。どの役職でも宣言できます。一方が尽きたらもう一方を使い、両方が尽きた時に各陣営の捨て札を別々に混ぜます。</p></div>`},
-   shikiHtml:{
-    en:`<div class="reference-howto"><h3>Shiki expansion</h3><p>Start with 3 influences and 2 coins per player. Add 3 Shrine Maidens to Order and 3 Abbots to Veil. Factions and Riot work with or without Shiki. Under advanced options you can adjust the cast or agree to use 2 influences.</p><h4>Seasons · optional</h4><p>Leave Seasons off to use the standard abilities all game. Turn it on to apply the changes below.</p>
-    <p>All characters in the deck are available year-round. Start in Spring. Change season each round after all remaining players have acted. After Winter, return to Spring.</p>
-    <ol class="howto-steps"><li><strong>Spring</strong> · Income 2, Tax 3. Show at least 1 influence for Intrigue. Show 2 each for Gossip, or 1 if that’s all you have.</li>
-    <li><strong>Summer</strong> · Earn 2. Divine gains 1 coin and inspects 2 influences. Choose which influence goes on top. Curse costs the target 3 coins or 1 influence. Renounce discards privately.</li>
-    <li><strong>Fall</strong> · Purge 6, Overthrow 4, Contract 4, Assassinate 2 and Retaliate 4.</li>
-    <li><strong>Winter</strong> · No Income. Loot up to 2. Summon draws 2. Discard any 2 from your hand and the new draws. Extort takes up to 3. Enforce requires 3 coins or 1 influence.</li></ol>
-    <p>With Factions, pick one deck or split the draws. You may reorder only influences drawn from the same deck. If only one influence remains, take it first and reshuffle before the second. Put inspected influences back face down on their own decks.</p></div>`,
-    jp:`<div class="reference-howto"><h3>四季</h3><p>初期手札は3枚、所持金は2コイン。秩序に巫女、帳に住職を各3枚追加します。役職の入れ替え、手札2枚、季節なしの設定も可能です。陣営と動乱を併用できます。</p>
-    <p>どの季節でも使用中の全役職を宣言できます。春から始め、生存者全員の手番が終わるたびに次の季節へ進み、冬の後は春に戻ります。</p>
-    <ol class="howto-steps"><li><strong>春</strong>　収入2、徴税3。誘導では最低1枚、噂話では互いに2枚（残り1枚なら1枚）を見せます。</li>
-    <li><strong>夏</strong>　稼ぎ2。占いは1コインを得て2枚確認。戻す順番を選べます。呪詛は3コインまたは影響力1枚。絶縁の捨て札は非公開。</li>
-    <li><strong>秋</strong>　粛清6、下剋上4、契約4、暗殺2、反撃4コイン。</li>
-    <li><strong>冬</strong>　収入なし。略奪は最大2。召喚は2枚引き、手札と合わせて好きな2枚を捨てます。恐喝は最大3。処罰は3コインまたは影響力1枚。</li></ol>
-    <p>陣営では2枚引くときは同じ山札からでも各1枚でも構いません。同じ山札のカードだけ並べ替えられます。残りが合計1枚なら先に取り、捨て札を混ぜてから2枚目を取ります。占いで確認したカードはそれぞれ元の山札の上に裏向きで戻します。</p></div>`},
-   treasuryModeHtml:{en:`<div class="reference-howto"><h3>Riot</h3><p>Compete for a finite supply of wealth. When the treasury runs dry, order collapses, looting begins, and overthrowing your rivals becomes easier.</p><ol class="howto-steps treasury-steps"><li><strong>Shared coin supply.</strong> With Classic, choose 5, 6 or 7 coins per starting player (default 5), including each player's initial 1 coin.<span data-expansion> With Shiki, choose 7, 8 or 9 (default 7), including each player's initial 2 coins.</span> The total supply is fixed.</li><li><strong>Move coins.</strong> Income, Earn and Tax take only coins available in the treasury. Action and counter costs return to the treasury. Payments between players go directly to the recipient. Eliminated players return their remaining coins.</li><li><strong>Chaos begins.</strong> When the treasury reaches 0 coins, Earn is replaced by Loot and Purge is replaced by Overthrow (下剋上 / Gekokujō). The Chaos actions below apply until the treasury receives coins again.</li><li><strong>Order returns.</strong> As soon as coins return to the treasury, Earn and Purge become available again.</li><li><strong>Win by wealth.</strong> Reach 10 / 12 / 14 coins with 2 / 3 / 4+ starting players to win immediately. Riot Mode has no mandatory Purge.<span data-expansion> With Shiki, the goals are 12 / 14 / 16.</span> Chaos skips Income<span data-expansion>, even in Spring</span>. Tax is unavailable<span data-expansion> and Divine still inspects</span>. Any treasury payment immediately restores Order. An Overthrow still resolves.</li></ol><h4 class="treasury-basic-heading">Basic actions (Chaos)</h4><div class="basic-rules treasury-basic-actions"><div><b>Loot</b><span>On your turn, take 1 coin from an opponent instead of Earn. Cannot be used while another decision is pending. Cannot be challenged or countered.</span></div><div><b>Overthrow</b><span>Replaces Purge. Pay 5 coins to eliminate one opponent influence. Cannot be challenged or countered.</span></div></div><p class="howto-note"><span data-expansion>In Fall, Purge costs 6 and Overthrow costs 4. In Winter, Loot takes up to 2 coins. </span>Lost influences stay face up and never reenter the deck.</p></div>`,jp:`<div class="reference-howto"><h3>動乱モード</h3><p>限られた財を奪い合え。宝庫が空になると秩序が崩壊し、略奪が始まり、敵を打倒しやすくなる。</p><ol class="howto-steps treasury-steps"><li><strong>コインの総数。</strong> クラシックでは初期の1コインを含めて1人あたり5・6・7から選びます（初期値5）。<span data-expansion>四季では初期の2コインを含めて1人あたり7・8・9から選びます（初期値7）。</span></li><li><strong>コインの移動。</strong> 収入・稼ぎ・徴税で得られるのは宝庫に残っている分だけです。アクションとカウンターの費用、脱落者の残りのコインは宝庫へ戻ります。プレイヤー間の支払いは相手に直接渡します。</li><li><strong>混乱の開始。</strong> 宝庫が0コインになると、稼ぎは略奪に、粛清は下剋上（げこくじょう）に切り替わります。混乱中は以下の基本アクションを使います。</li><li><strong>秩序の回復。</strong> 宝庫にコインが戻ると混乱は終了し、稼ぎと粛清が再び使えるようになります。</li><li><strong>資産勝利。</strong> 開始人数が2人なら10、3人なら12、4人以上なら14コインに達すると即座に勝利します。動乱モードには強制粛清はありません。<span data-expansion>四季の目標は12・14・16です。</span>混乱中は<span data-expansion>春でも</span>収入がなく、徴税は使えません。<span data-expansion>占いの確認は可能です。</span>宝庫に支払うと直ちに秩序が戻り、宣言済みの下剋上も解決します。</li></ol><h4 class="treasury-basic-heading">基本アクション（混乱中）</h4><div class="basic-rules treasury-basic-actions"><div><b>略奪</b><span>混乱中、自分のターンに稼ぎの代わりに相手から1コイン奪えます。他の選択の解決中は使えません。召喚の解決中は略奪できません。チャレンジ・カウンター不可。</span></div><div><b>下剋上</b><span>粛清に代わります。5コインを支払い、相手の影響力カード1枚を排除します。チャレンジ・カウンター不可。</span></div></div><p class="howto-note"><span data-expansion>秋は粛清6、下剋上4コイン。冬の略奪は最大2コインです。</span>失った影響力カードは表向きのままゲームから除外されます。</p></div>`}
+   guideClose:{en:'Close guide',jp:'ガイドを閉じる'},
+   guideGoal:{en:'Be the last player with influence.',jp:'最後まで影響力を残せば勝利。'},
+   guideGoalRiot:{en:'Be the last player with influence or reach {goal} coins.',jp:'最後まで影響力を残すか、{goal}コインを集めれば勝利。'},
+   guideGoalLobby:{en:'Be the last player with influence or reach the Riot coin target.',jp:'最後まで影響力を残すか、動乱の目標コイン数に達すれば勝利。'},
+   guideHand:{en:'Your hand',jp:'手札'},
+   guideHandText:{en:'You start with {count} hidden influences and {coins}. When you lose one, choose which to turn face up. It stays out of play. Lose your last one and you’re out.',jp:'開始時は裏向きの手札{count}枚と{coins}。影響力を失ったら、手札から選んで表向きにします。失ったカードは戻りません。最後の1枚を失うと脱落します。'},
+   guideTurn:{en:'Your turn',jp:'自分の手番'},
+   guideTurnText:{en:'Income is automatic. Take one general action or claim a character action. Resolve it, then play passes clockwise.',jp:'収入は自動です。基本アクションを1つ行うか、役職の行動を宣言します。解決後、時計回りに進みます。'},
+   guideForced:{en:'At 10 or more coins after Income, you must Purge.',jp:'収入後に10コイン以上あれば必ず粛清します。'},
+   guideClaim:{en:'Claiming',jp:'宣言'},
+   guideClaimText:{en:'Name a role in play and choose a target if needed. You may claim a role you don’t hold. Pay costs up front, even if your claim fails.',jp:'使用中の役職を選び、必要なら対象を指定します。手札にない役職を名乗っても構いません。費用は先払いで、返金はありません。'},
+   guideChallenge:{en:'Challenging',jp:'チャレンジ'},
+   guideChallengeText:{en:'Any other active player can demand proof. Only the first challenge counts. Show the role and the challenger loses an influence. Draw a replacement before discarding the proof. Caught bluffing? You lose an influence and your claim fails.',jp:'宣言者以外の生存者は証明を求められます。最初のチャレンジだけを解決します。証明できたら、新たに1枚引いてから見せたカードを捨て、挑戦者が影響力を1枚失います。ブラフなら宣言は失敗し、宣言者が1枚失います。'},
+   guideCounter:{en:'Countering',jp:'対抗'},
+   guideCounterStart:{en:'Only the target can counter. Choose',jp:'対象になったら'},
+   guideCounterText:{en:'when offered, then claim a counter after challenges. If you challenge, you can’t counter. Others can challenge your counter. If it stands, it cancels the action.',jp:'を選ぶと、チャレンジ終了後に対抗できます。チャレンジした人は対抗できません。対抗できるのは対象のみ。対抗もチャレンジの対象です。対抗が成立すると元の行動は無効になります。'},
+   guideGeneral:{en:'General actions can’t be challenged or countered.',jp:'基本アクションにはチャレンジも対抗もできません。'},
+   guideUnavailable:{en:'Earn and Purge are unavailable during Chaos. See Riot for replacements.',jp:'混乱中は稼ぎと粛清が使えません。代わりの行動は「動乱」を参照してください。'},
+   guideIncome:{en:'Take {coins} automatically at the start of your turn.',jp:'手番開始時に自動で{coins}を得ます。'},
+   guideEarn:{en:'Take {coins} from the treasury.',jp:'宝庫から{coins}を得ます。'},
+   guidePurge:{en:'Pay {coins}. An opponent loses one influence.',jp:'{coins}を支払い、相手1人が影響力を1枚失います。'},
+   guideOneCoin:{en:'1 coin',jp:'1コイン'},
+   guideCoins:{en:'{count} coins',jp:'{count}コイン'},
+   guideFactions:{en:'Choose Order or Veil for every draw.',jp:'引くたびに秩序か帳を選びます。'},
+   guideDeal:{en:'Opening deal',jp:'最初の配札'},
+   guideDraft:{en:'Go clockwise, one influence per player per pass, until everyone has {count}. Everyone sees each influence’s faction. You may still claim any role in play.',jp:'時計回りに1人1枚ずつ、全員が{count}枚になるまで引きます。裏面は全員に見えますが、使用中のどの役職でも宣言できます。'},
+   guideReplace:{en:'Later draws',jp:'その後のドロー'},
+   guideReplaceText:{en:'Choose again for each draw, inspection or replacement. Discard to the matching faction. A replacement can come from either deck.',jp:'ドロー・確認・交換のたびに山札を選びます。捨て札は元の陣営へ。交換時は別の陣営からでも引けます。'},
+   guideRefill:{en:'Empty decks',jp:'山札が尽きたら'},
+   guideRefillText:{en:'If one deck runs out, use the other. When both run out, shuffle each faction’s discards separately. Lost influences never return.',jp:'片方が尽きたらもう片方を使います。両方尽きたら陣営ごとに捨て札を混ぜます。失った影響力は戻りません。'},
+   guideCycle:{en:'Start in Spring. Advance one season each round. After Winter, return to Spring.',jp:'春から開始し、1巡ごとに季節が進みます。冬の次は春です。'},
+   guideCurrent:{en:'Current season',jp:'現在の季節'},
+   guideRiotSupply:{en:'The treasury supply is fixed at {count} coins per player, including {coins} to start. Purge is optional even at 10 or more coins.',jp:'コインの総数は1人あたり{count}コインで固定。開始時の{coins}を含みます。10コイン以上でも粛清は任意です。'},
+   guideWealth:{en:'Win at {goal} coins or by being the last player with influence.',jp:'{goal}コインを得るか、最後まで影響力を残せば勝利。'},
+   guideWealthTable:{en:'Win at {two} coins for 2 players, {three} for 3 or {more} for 4–6. The target stays fixed once play begins.',jp:'2人なら{two}、3人なら{three}、4〜6人なら{more}コインで勝利。開始後は目標が変わりません。'},
+   guideChaos:{en:'Chaos begins as soon as the treasury empties, even during Income. Skip Income while it’s empty.',jp:'収入の途中でも、宝庫が空になると即座に混乱が始まります。空の間は収入がありません。'},
+   guideTax:{en:'Tax is unavailable.',jp:'徴税は使えません。'},
+   guideReplaces:{en:'Replaces {action}',jp:'{action}の代わり'},
+   guideLoot:{en:'Take 1 coin from an opponent who has one.',jp:'コインを持つ相手から1コインを奪います。'},
+   guideWinterLoot:{en:'Take up to 2 coins from one opponent.',jp:'相手1人から最大2コインを奪います。'},
+   guideOrder:{en:'Order returns',jp:'秩序の回復'},
+   guideOrderText:{en:'Any payment to the treasury ends Chaos immediately. Overthrow still resolves. Eliminated players return their remaining coins after paying what they owe.',jp:'宝庫にコインが戻ると混乱は即座に終了します。下剋上は最後まで解決します。脱落者は支払いを済ませ、残りを宝庫に戻します。'}
   },
   metrics:{
    "metricsTitle":{en:"Private metrics",jp:"管理者用の統計"},
@@ -427,12 +441,10 @@
    roomVisibilityLabel:{en:'Visibility',jp:'公開設定'},
    roomPrivate:{en:'Private',jp:'プライベート'},roomPublic:{en:'Public',jp:'公開'},
    roomDetailsSave:{en:'Save name',jp:'名前を保存'},
-   roomVisibilityHelp:{en:'Private rooms use a code. Public rooms also appear in Browse rooms.',jp:'プライベートルームにはコードで参加します。公開ルームは一覧にも表示されます。'},
    publicMatch:{en:'PUBLIC MATCH · 2–6 PLAYERS',jp:'公開対戦 · 2〜6人'},
    projectTagline:{en:'A GAME OF INFLUENCE',jp:'影響力をめぐる駆け引き'},
    projectBeta:{en:'Public beta',jp:'パブリックベータ'},
    projectDisclosure:{en:'URAMAKU is in beta and uses AI-generated artwork. Rules and features may change during testing.',jp:'URAMAKUはベータ版で、AI生成のアートワークを使用しています。テスト中にルールや機能を変更する場合があります。'},
-   projectLearnMore:{en:'About the project',jp:'プロジェクトについて'},
    projectPhysical:{en:'BEYOND THE BROWSER',jp:'ブラウザの、その先へ'},
    projectKickstarter:{en:'A physical edition is planned for Kickstarter.',jp:'カードゲーム版のKickstarterを計画中です。'},
    projectCampaignIntro:{en:'We’re developing URAMAKU as a physical card game alongside this browser version. Campaign details and a launch date will be shared here when they’re ready.',jp:'ブラウザ版と並行して、実際のカードで遊ぶURAMAKUを開発しています。キャンペーンの詳細や開始日は、決まり次第ここでお知らせします。'},
@@ -445,7 +457,6 @@
    projectFeedback:{en:'Feedback',jp:'フィードバック'},
    projectFeedbackLink:{en:'Send feedback',jp:'意見を送る'},
    projectFooter:{en:'URAMAKU · Public beta',jp:'URAMAKU · パブリックベータ'},
-   projectLinks:{en:'Project links',jp:'プロジェクトのリンク'},
    projectBack:{en:'Back to Home',jp:'ホームに戻る'},
    projectAboutIntro:{en:'URAMAKU is a game of hidden influences, bluffing and strategy for 2–6 players. Play in the browser with friends or use the guided tutorial to learn the game.',jp:'URAMAKUは2〜6人で遊ぶ、隠された影響力・ブラフ・戦略のゲームです。ブラウザで友人と対戦したり、ガイド付きチュートリアルで遊び方を学べます。'},
    projectBetaDetails:{en:'This browser version is a public beta. We’re testing multiplayer reliability, game flow and usability. Expect fixes and adjustments as testing continues. No account or registration is required to play.',jp:'ブラウザ版はパブリックベータです。マルチプレイの安定性、ゲームの進行、使いやすさをテストしています。今後も修正や調整を行います。プレイにアカウントや登録は不要です。'},
@@ -676,9 +687,7 @@
  function get(key,lang='en',params={}){
   const entry=Object.values(STRINGS).map(dict=>dict[key]).find(Boolean);
   const str=entry?(lang==='jp'?entry.jp:entry.en):key;
-  const visible=key==='treasuryModeHtml'&&params.shiki===false
-    ?str.replace(/<span data-expansion>[^<]*<\/span>/g,''):str;
-  return visible.replace(/\{(\w+)\}/g,(_,param)=>String(params[param]??''));
+  return str.replace(/\{(\w+)\}/g,(_,param)=>String(params[param]??''));
  }
  // Counter copy references stable role IDs, not literal names. Render-time expansion
  // keeps both plain-text metadata and bold Game Guide role mentions in sync.

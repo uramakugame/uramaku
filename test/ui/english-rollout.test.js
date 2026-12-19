@@ -26,12 +26,11 @@ for(const enabled of [false,true,false]){
   assert(!h.app.querySelector('#languageToggle'));
   h.click('#lobbyRulesButton');
   assert(!h.document.querySelector('[data-lang]'));
-  const tab=h.document.querySelector('[data-tab="shiki"]');
-  assert.equal(!!tab,enabled);
-  h.document.querySelector('[data-tab="treasury"]').click();
+  assert.deepEqual(h.document.querySelectorAll('[data-tab]').map(el=>el.dataset.tab),['actions','howto']);
+  h.document.querySelector('#guide-actions').click();
   const guide=h.document.querySelector('.rules-reference-body').textContent;
-  assert.equal(/Shiki|Divine|Winter|Fall|Spring/.test(guide),enabled);
-  if(tab)tab.click();
+  assert(!/Shiki|Divine|Winter|Fall|Spring/.test(guide));
+  assert.equal(h.document.querySelectorAll('.guide-character').length,6);
   h.document.querySelector('#closeRules').click();
 }
 game.startGame(r);

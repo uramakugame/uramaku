@@ -508,41 +508,10 @@ body:has(.game-shell)::before{content:"";position:fixed;inset:0;pointer-events:n
 .game-layout .game-actions-panel .action.neutral b{grid-row:1 / span 2;align-self:center}
 @media(max-width:760px){body:has(.game-shell)::before{background-position:center top}}
 
-/* Centered, blocking role reference; separate from the decision popup. */
-.rules-reference-overlay{position:fixed;inset:0;z-index:2500;background:rgba(14,12,11,.72);display:flex;align-items:center;justify-content:center;padding:clamp(10px,3vw,32px)}
-.rules-reference-modal{width:min(1100px,100%);max-height:calc(100dvh - 12px);min-width:0;display:flex;flex-direction:column;padding:0!important;overflow:hidden;box-shadow:0 20px 70px #0009}
-.rules-reference-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:#eee0c5}
-.rules-reference-header h2{font-size:clamp(16px,1.6vw,22px);margin:0}
-.reference-header-controls{display:flex;align-items:center;gap:12px}
-.reference-language{display:flex;gap:3px;border:1px solid #947b57;border-radius:5px;padding:3px}
-.reference-language button{padding:5px 11px;min-width:42px}
-.reference-language button.selected{background:#392d22;color:#fff0d8}
-.rules-reference-body{overflow:auto;padding:clamp(8px,1vw,14px)}
-.rules-reference-body .rules-table{width:100%;table-layout:fixed;min-width:0!important}
-.rules-reference-body .rules-table th,.rules-reference-body .rules-table td{white-space:normal!important;overflow-wrap:anywhere;word-break:normal;padding:5px 6px}
-.rules-reference-body .rules-table th:nth-child(1){width:18%}
-.rules-reference-body .rules-table th:nth-child(2){width:12%}
-.rules-reference-body .rules-table th:nth-child(3){width:14%}
-.rules-reference-body .rules-table th:nth-child(4){width:21%}
-.rules-reference-body .rules-table th:nth-child(5){width:14%}
-.rules-reference-body .rules-table th:nth-child(6){width:21%}
-.rules-reference-body .reference-role{min-width:0;flex-wrap:wrap}
-.rules-reference-body .reference-role img{width:48px;height:60px;object-fit:cover}
-.rules-reference-body .basic-rules>div{grid-template-columns:minmax(100px,.35fr) minmax(0,1fr)}
-@media(max-width:700px){.rules-reference-body .table-wrap{overflow-x:auto}.rules-reference-body .rules-table{min-width:690px!important}.rules-reference-header{padding:9px}.reference-header-controls{gap:5px}}
 /* Action and role-card quick reference, including disabled action buttons. */
 .game-actions-panel .action[data-tooltip]{position:relative;overflow:visible}
 .game-actions-panel .action[data-tooltip]:hover::after,.game-actions-panel .action[data-tooltip]:focus-visible::after{content:attr(data-tooltip);white-space:pre-line;position:absolute;z-index:110;left:calc(100% + 8px);top:0;width:270px;max-width:min(270px,65vw);padding:10px 12px;background:#211c19;color:#f4e8d2;border:1px solid var(--gold);border-radius:5px;box-shadow:0 5px 18px #0008;font-size:12px;font-weight:normal;line-height:1.5;text-align:left;pointer-events:none}
 @media(max-width:760px){.game-actions-panel .action[data-tooltip]:hover::after,.game-actions-panel .action[data-tooltip]:focus-visible::after{left:0;top:calc(100% + 5px)}}
-
-/* Unified reference: selected language and selected tab must be unmistakable. */
-.rules-reference-header .reference-language button.selected{background:#4c301a!important;color:#fff6df!important;border:2px solid #c39b54!important;box-shadow:0 0 0 2px rgba(195,155,84,.25);font-weight:800}
-.rules-reference-header .reference-language button:not(.selected){opacity:.65;border:2px solid transparent}
-.reference-tabs{display:flex;gap:8px;padding:10px clamp(10px,1.5vw,20px);border-bottom:1px solid #ad9676;flex-wrap:wrap}
-.reference-tabs button{padding:9px 16px;border:1px solid #ac916d;border-radius:6px;opacity:.72}
-.reference-tabs button.selected{background:#4c301a;color:#fff6df;opacity:1;font-weight:800}
-.reference-howto{max-width:800px;margin:0 auto;line-height:1.55}
-.reference-howto .howto-steps{margin-top:12px}
 
 /* Hover reference lives at document level, above clipping and stacking contexts. */
 .role-quick-tooltip{position:fixed;z-index:5000;width:max-content;max-width:min(320px,calc(100vw - 24px));white-space:pre-line;overflow-wrap:anywhere;background:#211c19;color:#f4e8d2;border:1px solid var(--gold);border-radius:6px;padding:12px 14px;box-shadow:0 8px 28px #000a;font-size:13px;line-height:1.55;pointer-events:none}
@@ -551,13 +520,6 @@ body:has(.game-shell)::before{content:"";position:fixed;inset:0;pointer-events:n
 .room-role-card[data-tooltip]:hover::after,.influence[data-tooltip]:hover::after,.game-actions-panel .action[data-tooltip]:hover::after,.game-actions-panel .action[data-tooltip]:focus-visible::after{content:none!important;display:none!important}
 .game-actions-panel .action[data-tooltip]{pointer-events:auto;cursor:help}
 
-/* Treasury-only actions belong to How to Play, not the basic action list. */
-/* Treasury instructions use the same numbered steps and action rows as the main guide. */
-.reference-howto .treasury-steps{margin:12px 0 18px}
-.reference-howto .treasury-basic-heading{margin:16px 0 8px;font-size:16px}
-.reference-howto .treasury-basic-actions{margin:8px 0 18px}
-.reference-howto .treasury-basic-actions>div{grid-template-columns:minmax(100px,.35fr) minmax(0,1fr)}
-
 
 /* === 03-game-components.css === */
 /* Game interactions, player decisions, and supporting components. */
@@ -565,28 +527,6 @@ body:has(.game-shell)::before{content:"";position:fixed;inset:0;pointer-events:n
 .game-layout .player-roles .room-role-card,.game-layout .player-roles .hidden-role-card{gap:clamp(4px,2.6cqw,10px);padding:clamp(4px,1.8cqw,8px)}
 .game-layout .player-roles .room-role-card img{height:55%;flex-shrink:1}
 .game-layout .player-roles .room-role-card>span:not(.faction-mark),.game-layout .player-roles .room-role-card small{flex-shrink:1;min-height:0}
-
-/* Reference dialog keeps identical dimensions across tabs and language switches. */
-/* Let the English Actions reference grow to its full natural height on desktop.
-   Constrain only to the available viewport; on compact screens the body scrolls. */
-.rules-reference-modal{
-  height:min(930px, calc(100dvh - 12px));
-  max-height:calc(100dvh - 12px);
-  flex-shrink:0;
-}
-.rules-reference-body{
-  flex:1 1 auto;
-  min-height:0;
-  overflow-y:auto;
-  overflow-x:auto;
-}
-/* Compact metadata columns; descriptions get the remaining space. */
-.rules-reference-body .rules-table th:nth-child(1){width:18%}
-.rules-reference-body .rules-table th:nth-child(2){width:9%}
-.rules-reference-body .rules-table th:nth-child(3){width:11.5%}
-.rules-reference-body .rules-table th:nth-child(4){width:28%}
-.rules-reference-body .rules-table th:nth-child(5){width:10.5%}
-.rules-reference-body .rules-table th:nth-child(6){width:23%}
 
 /* General actions use exactly the same two-line role/name arrangement. */
 .game-layout .game-actions-panel .action.neutral .action-role-label{
@@ -1465,13 +1405,13 @@ img[src*="/assets/portraits/swordsman.jpg"]{object-position:75% 12%!important}
 .project-wordmark{font:700 clamp(28px,5vw,44px) Cinzel,Georgia,serif;letter-spacing:.16em;color:#f0dfbd}
 .project-beta{font-size:11px;letter-spacing:.08em;border:1px solid #b28d59;border-radius:20px;padding:4px 11px;color:#e5c998;background:#4c382a}
 .lobby-welcome-intro .project-disclosure{font-size:12px;line-height:1.65;max-width:70ch;margin:13px auto 0;color:#ddc7a8}
-.project-disclosure a,.project-footer a,.project-campaign a,.project-about-tools a{color:#efd19f;text-underline-offset:3px}
+.project-campaign a,.project-about-tools a{color:#efd19f;text-underline-offset:3px}
 .project-campaign{display:flex;gap:20px;align-items:center;justify-content:space-between;margin-top:20px;padding:21px 24px;background:#3b2e26;color:#e8d8bd;border-color:#8e704e}
 .project-campaign .section-title{color:#c8a879;font-size:10px}.project-campaign h2{font-size:clamp(18px,2.2vw,23px);margin:6px 0 8px}.project-campaign p{max-width:65ch;font-size:13px;line-height:1.6;margin:0;color:#d5bfa0}
 .project-campaign-links{display:grid;gap:13px;min-width:180px;font-size:13px}.project-placeholder{cursor:default}.project-placeholder small{font-size:11px;color:#c4a981}
-.project-footer{display:grid;gap:9px;color:#c7ae8b}.project-footer nav{display:flex;gap:17px;flex-wrap:wrap;justify-content:center}.project-footer a{font-size:12px}
+.project-footer{display:grid;gap:9px;color:#c7ae8b}.project-footer .footer-topics{display:flex;gap:17px;flex-wrap:wrap;justify-content:center}.project-footer .footer-topics{font-size:12px}
 .project-about-tools{justify-content:space-between;margin:0 0 12px}.project-about main{padding:clamp(20px,4vw,38px)}.project-about h1{font-size:28px}.project-about h2{font-size:20px;margin:0 0 10px}.project-about section{margin-top:28px;scroll-margin-top:18px}.project-about p{line-height:1.75;max-width:80ch;font-size:14px}.project-about main .project-placeholder{color:#704224}.project-about main .project-placeholder small{color:#745c43}
-@media(max-width:650px){.project-campaign{display:block;padding:18px}.project-campaign-links{margin-top:18px;gap:12px}.project-mast{margin-bottom:17px}.project-footer nav{gap:12px}}
+@media(max-width:650px){.project-campaign{display:block;padding:18px}.project-campaign-links{margin-top:18px;gap:12px}.project-mast{margin-bottom:17px}.project-footer .footer-topics{gap:12px}}
 
 
 /* === 07-treasury-and-riot.css === */
@@ -1752,9 +1692,6 @@ img[src*="/assets/portraits/swordsman.jpg"]{object-position:75% 12%!important}
 .lobby-entry-actions .language-toggle{min-width:96px}
 @media(max-width:520px){.language-toggle{min-width:83px;gap:3px;padding:4px!important}}
 
-/* Compact paired notes below the Game Guide general actions. */
-.rules-reference-body .basic-action-notes{display:grid;gap:4px;margin-top:8px}
-.rules-reference-body .basic-action-notes .howto-note{margin:0;padding:8px 12px}
 /* Both entry and room lobbies place language selection last, centered with their controls. */
 .lobby-entry-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
 .lobby-entry-actions>button:not(.language-toggle){flex:1 1 190px;max-width:310px}
@@ -2007,4 +1944,112 @@ img[src*="/assets/portraits/"]{object-position:50% 20%!important}
 .game-shell .game-layout:has(.private-draw){--turn-panel-height:205px}
 .game-shell .game-layout .action-flow .game-decision-panel:has(.private-draw){overflow-y:auto}
 .game-layout .private-draw [data-choose-card]{cursor:pointer}
-.rules-reference-modal .reference-tabs{flex-wrap:wrap}
+
+
+/* === 13-game-guide.css === */
+/* The guide is outside the live board's shadow root. Keep both entry points on Jade. */
+body:has(.rules-reference-modal[open]) {overflow:hidden}
+.rules-reference-modal::backdrop {background:#020d0dc2;backdrop-filter:blur(4px)}
+.rules-reference-modal {
+  --guide-paper:#fbf1dd;--guide-muted:#bdd1c8;--guide-gold:#f0cb87;--guide-edge:#f6dfad31;
+  --guide-type:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  width:min(940px,calc(100vw - 32px));height:min(790px,calc(100dvh - 40px));
+  max-height:none;max-width:none;padding:0;margin:auto;overflow:hidden;
+  background:radial-gradient(ellipse at right top,#285047,#102925 68%);
+  color:var(--guide-paper);border:1px solid #f4d29366;border-radius:16px;
+  box-shadow:0 18px 88px #0009;font:400 15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  text-align:left;--guide-pad:clamp(16px,3.5vw,36px)
+}
+.rules-reference-modal[open] {display:flex;flex-direction:column}
+.rules-reference-modal :is(p,h2,h3,h4,ol,ul) {margin:0;color:inherit;letter-spacing:normal;line-height:inherit}
+.rules-reference-modal p {text-wrap:pretty}
+.rules-reference-modal header {display:flex;align-items:center;padding:18px var(--guide-pad) 10px;gap:12px}
+.rules-reference-modal h2 {font:400 clamp(25px,3vw,32px)/1.1 var(--guide-type);margin-right:auto}
+.rules-reference-modal button {
+  background:transparent;border:1px solid transparent;border-radius:7px;color:var(--guide-muted);
+  font:600 14px/1.2 system-ui,sans-serif;min-height:38px;padding:8px 14px;letter-spacing:normal;
+  text-shadow:none;box-shadow:none;cursor:pointer;white-space:nowrap
+}
+.rules-reference-modal #closeRules {width:38px;padding:0;border-color:var(--guide-edge);border-radius:50%;
+  font:400 26px/1 system-ui,sans-serif;color:var(--guide-gold)}
+.rules-reference-modal button:enabled:hover {transform:none;color:var(--guide-paper);background:#ffffff12}
+.rules-reference-modal :focus-visible {outline:2px solid var(--guide-gold);outline-offset:-2px}
+.rules-reference-modal .guide-tabs {
+  display:flex;flex-wrap:wrap;gap:4px;padding:4px var(--guide-pad) 14px;border-bottom:1px solid var(--guide-edge)
+}
+.rules-reference-modal button[aria-selected=true] {background:#f1c982;color:#142921}
+.rules-reference-modal button[aria-selected=true]:hover {background:#ffdc9f;color:#142921}
+.rules-reference-modal button[aria-selected=true]:focus-visible {outline:2px solid #17352f;outline-offset:-4px}
+.rules-reference-body {overflow:auto;min-height:0;flex:1;overscroll-behavior:contain;
+  padding:22px var(--guide-pad) 30px;scrollbar-width:thin;scrollbar-color:#597768 #122d28}
+.rules-reference-body:not([data-page=actions]) {padding-inline:max(var(--guide-pad),calc(50% - 365px))}
+.rules-reference-body h3 {font:500 21px/1.24 var(--guide-type);color:var(--guide-gold)}
+.rules-reference-body strong {color:var(--guide-gold);font-weight:650}
+.rules-reference-body .guide-lead {font:400 clamp(20px,2.5vw,25px)/1.35 var(--guide-type);
+  color:var(--guide-gold);margin-bottom:16px;text-wrap:balance}
+.rules-reference-body .guide-steps {list-style:none;counter-reset:step;padding:0}
+.guide-steps li {display:grid;grid-template-columns:34px 1fr;gap:5px 16px;
+  padding:15px 0;counter-increment:step;border-top:1px solid var(--guide-edge)}
+.guide-steps li::before {content:counter(step,decimal-leading-zero);grid-row:1/3;display:grid;place-items:center;
+  align-self:start;width:34px;height:34px;border-radius:50%;border:1px solid #e7c4856b;
+  font:500 16px/1 var(--guide-type);color:var(--guide-gold)}
+.guide-steps p {grid-column:2}
+.guide-basics,.guide-pairs {display:grid;gap:12px;margin:0 0 14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-page=actions] .guide-basics {grid-template-columns:repeat(3,minmax(0,1fr))}
+.guide-basics>div,.guide-pairs>section {
+  padding:15px 17px;background:#ffffff08;border-radius:10px;border:1px solid var(--guide-edge)
+}
+.guide-basics p,.guide-character p {font-size:14px;line-height:1.42}
+.guide-basics p {margin-top:5px}
+.rules-reference-body .guide-note {font-size:13px;color:var(--guide-muted);padding-bottom:12px}
+.guide-character {display:grid;grid-template-columns:1fr 1.42fr 1.42fr;align-items:start;
+  gap:20px;padding:14px 0;border-top:1px solid var(--guide-edge)}
+.guide-character h3 {display:flex;align-items:center;gap:12px;align-self:center;font-size:19px}
+.rules-reference-body img {object-fit:cover;object-position:50% 20%;border:1px solid #efd0988c;
+  border-radius:6px;width:56px;height:72px;flex:none;background:#1e3832}
+.rules-reference-body small {display:block;font:550 11px/1.4 system-ui,sans-serif;
+  color:var(--guide-muted);text-transform:uppercase;letter-spacing:.09em}
+.guide-character h3 small,.guide-basics small {margin-top:4px}
+.guide-character h4 {font-size:15px;font-weight:650;line-height:1.35;margin:2px 0 4px}
+.rules-reference-body em {display:inline-block;font:500 12px/1.5 system-ui,sans-serif;
+  color:#f7d495;background:#edde9e16;border-radius:4px;padding:0 6px;vertical-align:middle}
+.guide-pairs ul {padding:0;list-style:none}
+.guide-faction li {display:flex;gap:12px;align-items:center;margin-top:10px}
+.guide-faction img {width:36px;height:44px}
+.guide-faction.order {border-top-color:var(--guide-gold)}
+.guide-faction.underworld {border-top-color:#bc9cd8;background:#362d452f}
+.guide-faction.underworld h3 {color:#e1bffa}
+.guide-season ul {list-style:disc;padding-left:18px;font-size:14px}
+.guide-season li {margin-top:8px}
+.guide-season li::marker {color:var(--guide-gold)}
+.guide-season h3 {display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.guide-season[aria-current=true] {border-color:var(--guide-gold);background:#315246}
+.rules-reference-body .guide-subhead {margin:20px 0 7px;border-top:1px solid var(--guide-edge);padding-top:16px}
+[data-page=riot] .guide-basics {margin-top:16px}
+@media(max-width:750px) {
+  .rules-reference-modal {width:calc(100vw - 16px);height:calc(100dvh - 20px);font-size:14px;border-radius:12px}
+  .rules-reference-modal header {padding-block:12px 6px}
+  .rules-reference-modal .guide-tabs {gap:3px;padding-bottom:10px}
+  .rules-reference-modal .guide-tabs button {padding:8px 10px;font-size:13px}
+  .rules-reference-body {padding-top:17px}
+  .guide-character {grid-template-columns:1fr 1fr;gap:10px 20px}
+  .guide-character h3 {grid-column:1/-1}
+  .guide-character h3 small {display:inline;margin-left:8px}
+  .guide-character img {width:36px;height:44px}
+  .guide-basics,.guide-pairs {gap:9px}
+  .guide-basics>div,.guide-pairs>section {padding:12px}
+}
+@media(max-width:550px) {
+  .guide-steps li {gap:4px 10px;padding:13px 0}
+  .guide-basics,[data-page=actions] .guide-basics,.guide-pairs,.guide-character {grid-template-columns:minmax(0,1fr)}
+  .guide-ability small {float:right;margin-top:4px}
+  .guide-character h4 {margin-right:72px}
+  .guide-faction ul {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}
+  .guide-faction li {gap:6px;font-size:13px}
+  .guide-faction img {width:26px;height:35px}
+}
+@media(max-height:500px) and (min-width:650px) {
+  .rules-reference-modal header {position:absolute;right:8px;top:7px;padding:0}
+  .rules-reference-modal h2 {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .rules-reference-modal .guide-tabs {padding:7px 60px 7px 12px}
+}

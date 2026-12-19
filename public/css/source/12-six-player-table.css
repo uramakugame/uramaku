@@ -77,4 +77,3 @@
 .game-shell .game-layout:has(.private-draw){--turn-panel-height:205px}
 .game-shell .game-layout .action-flow .game-decision-panel:has(.private-draw){overflow-y:auto}
 .game-layout .private-draw [data-choose-card]{cursor:pointer}
-.rules-reference-modal .reference-tabs{flex-wrap:wrap}

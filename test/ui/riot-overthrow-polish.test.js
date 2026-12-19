@@ -39,8 +39,11 @@ assert(!app.includes('riot-cost'));
 assert(game.includes("if (action==='purge' || action==='overthrow')"));
 assert(game.includes("Purge is replaced by Overthrow during Chaos."));
 assert(game.includes("Overthrow is only available during Chaos."));
-assert(require('../../shared/i18n').get('treasuryModeHtml','jp').includes('下剋上（げこくじょう）'));
-assert(require('../../shared/i18n').get('treasuryModeHtml','en').includes('Overthrow (下剋上 / Gekokujō)'));
+const dictionary=require('../../shared/i18n');
+for(const lang of ['en','jp']){
+ const replaced=dictionary.get('guideReplaces',lang,{action:dictionary.action('purge',lang)});
+ assert(replaced.includes(dictionary.action('purge',lang)));
+}
 
 // Correct names appear in announcements; regular Purge remains normal mode.
 const source=app.slice(app.indexOf('function announcementForLog('),app.indexOf('function showActionAnnouncement('));
