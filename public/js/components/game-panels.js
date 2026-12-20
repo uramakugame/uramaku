@@ -236,8 +236,8 @@
  // Say “more” only after a selection. These decisions ask for one or two influences.
  function influenceChoice(kind,total,selected=0,lang='en'){
    const remaining=total-selected;
-   let key={gossip:'gossipChoice',hide:'selectHidden',discard:'winterSummon'}[kind];
-   if(remaining===1)key=kind+(selected?'More':'One');
+   let key={lose:'loseChoice',gossip:'gossipChoice',hide:'selectHidden',discard:'winterSummon'}[kind];
+   if(remaining===1)key=kind==='lose'&&!selected?'selectLoss':kind+(selected?'More':'One');
    return word(key,lang,{count:remaining});
  }
  function decision({room,you,lang='en'}){
@@ -271,7 +271,8 @@
      controls=`<div class="private-draw">${(you.privateDraw||[]).map((role,i)=>{
         const index=i+you.influences.length,chosen=you.selectedSlots?.includes(index);
         const card=cards.revealed({role,name:i18n.role(role,lang),classes:chosen?['card-chosen']:[],
-          select:inspect||chosen?null:{type:'choose',index,label:t('pickDiscard')},tooltip:roleHint(room,role,lang)});
+          status:chosen?t('deselectInfluence'):'',
+          select:inspect?null:{type:'choose',index,label:t(chosen?'deselectInfluence':'pickDiscard')},tooltip:roleHint(room,role,lang)});
         if(!pair)return card;
         const deck=room.revealFactions?room.roles[role].factionId:null;
         return `<div class="inspection-card" data-draw-order="${i+1}"><span class="draw-number">${esc(t(i?'drawnSecond':'drawnFirst'))}</span>${card}${deck?`<small>${esc(t(deck))}</small>`:''}</div>`;

@@ -29,7 +29,11 @@
     for(let step=0;step<56;step++){
       const q=room.pending;
       const loser=room.players.find(p=>p.id!=='you'&&game.lossDecision(room,p.id));
-      if(loser){check(game.loseInfluence(room,loser.id,0));continue;}
+      if(loser){
+        const used=game.privateState(room,loser.id).selectedSlots;
+        check(game.loseInfluence(room,loser.id,loser.influences.findIndex((_,i)=>!used.includes(i))));
+        continue;
+      }
       if(!q||game.lossDecision(room,'you'))return;
       if(q.kind==='deckChoice'&&q.claimantId!=='you'){
         const pos=room.players.findIndex(p=>p.id===q.claimantId);
@@ -192,12 +196,10 @@
       else if(cmd==='inspect')result=game.returnInspection(room,'you',value==='reverse');
       else if(cmd==='payment')result=game.choosePayment(room,'you',value==='yes');
       else if(cmd==='card'&&view.chooseCard){
-        const slot=Number(value);
-        if(!board.canPick(view,slot))return;
-        if(view.kind==='lose')result=game.loseInfluence(room,'you',slot);
-        if(view.kind==='summon')result=game.chooseSummon(room,'you','replace',slot);
-        if(['gossip','winterSummon','renounce'].includes(view.kind))result=game.chooseCard(room,'you',slot);
-        if(view.kind==='information')result=game.revealIntrigue(room,'you',slot);
+        const command=board.cardCommand(view,Number(value));
+        if(!command)return;
+        const [event,data]=command;
+        result=game.commands[event](room,'you',data);
       }else return;
       check(result);
       if(cmd==='play'&&options.challenge===action&&room.pending?.kind==='claim'){

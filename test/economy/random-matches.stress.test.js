@@ -31,7 +31,7 @@ function step(r){
   const find=id=>alive.find(p=>p.id===id);
   if(r.challengeLosses.length&&(!q||Math.random()<0.5)){
     const {loserId}=choose(r.challengeLosses);
-    return g.loseInfluence(r,loserId,slot(find(loserId)));
+    return g.loseInfluence(r,loserId,slot(find(loserId),g.lossDecision(r,loserId).chosen));
   }
   if(q){
     seen.add(q.kind);
@@ -50,7 +50,7 @@ function step(r){
         return (Math.random()<.17?g.challenge:g.passChallenge)(r,id);
       }
       case 'counterOffer':return Math.random()<.5?g.chooseCounter(r,target.id,choose(q.options)):g.declineCounter(r,target.id);
-      case 'lose':return g.loseInfluence(r,q.loserId,slot(find(q.loserId)));
+      case 'lose':return g.loseInfluence(r,q.loserId,slot(find(q.loserId),q.chosen));
       case 'deckChoice':return g.chooseDeck(r,p.id,choose(q.options));
       case 'inspect':return g.returnInspection(r,p.id,q.canReorder&&Math.random()<.5);
       case 'winterSummon':return g.chooseCard(r,p.id,slot({influences:p.influences.concat(q.drawnRoles)},q.chosen));

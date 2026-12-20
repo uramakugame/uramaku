@@ -52,16 +52,16 @@
   }
   function face(v,id,i){
     const role=game.ROLES[id];
-    const choice={lose:'Lose',summon:'Replace',gossip:'Show',information:'Hide',winterSummon:'Discard',renounce:'Discard'}[v.kind];
-    const select=v.chooseCard;
-    if(v.you.selectedSlots.includes(i))return `<div class="selected-card">${roleCard(id,i,'Selected')}</div>`;
+    const select=v.chooseCard,chosen=select&&v.you.selectedSlots.includes(i);
+    const choice=chosen?i18n.get('deselectInfluence',i18n.getLanguage()):
+      {lose:'Lose',summon:'Replace',gossip:'Show',information:'Hide',winterSummon:'Discard',renounce:'Discard'}[v.kind];
     const caption=select?choice:v.layout==='hand'?role.action+' · '+role.counter:'';
     const art=roleCard(id,i,caption);
     if(select&&!board.canPick(v,i))return art;
     if(!select&&v.kind!=='turn')return art;
     const reason=select?'':feedback.unavailableReason(v.room,v.you,role.actionId,'en');
     const label=reason?role.name+' · '+reason:(select?choice+' '+role.name:role.name+' · '+role.action+' / '+role.counter);
-    return `<button class="face ${select?'pick':''} ${v.action===role.actionId?'marked':''}" data-do="${select?'card':'action'}"
+    return `<button class="face ${chosen?'selected-card':select?'pick':''} ${v.action===role.actionId?'marked':''}" data-do="${select?'card':'action'}"${chosen?' aria-pressed="true"':''}
       aria-label="${escape(label)}" data-value="${select?i:role.actionId}">${art}</button>`;
   }
   function seat(v,p,index){
@@ -151,7 +151,7 @@
       room.revealFactions?'Choose Order or Veil on each pass.':'Everyone draws '+room.handSize+' influences, one per pass.')+
       '<div class="buttons">'+cmd('deal','Start deal','','primary')+'</div>';
     if(['deckChoice','payment','inspect','winterSummon','renounce','gossip'].includes(kind)){
-      const part=panels.decision({room,you});
+      const part=panels.decision({room,you,lang:i18n.getLanguage()});
       const draft=room.pending.purpose==='draft';
       return (draft?`<div class="kicker">Pass ${you.influences.length+1} of ${room.handSize}</div>`:top)+
         title(result||part.title,part.message)+(part.controls?`<div class="decision-buttons">${part.controls}</div>`:'');
@@ -183,13 +183,14 @@
       '<div class="buttons">'+cmd('continue','Continue','','primary')+'</div>';
     if(kind==='lose'){
       const loss=v.live&&game.lossDecision(room,you.id);
+      if(loss?.lossCount>1)return top+title(panels.influenceChoice('lose',loss.lossCount,you.selectedSlots.length,i18n.getLanguage()),escape(loss.reason||''));
       const reason=loss?.lossCount===1?lossCause(loss,loss.lossCount).action||loss.reason:loss?.reason;
       return top+title('Lose an influence',(reason?escape(reason)+' · ':'')+'Select one of your influences to turn face up permanently.');
     }
     if(kind==='summon')return top+`<div class="drawn">${roleCard(you.summonDrawnRole,2)}
       <div>${title('Summon','Select an influence in your hand to replace.') }${cmd('discard','Discard draw')}</div></div>`;
     if(kind==='information'){
-      if(v.chooseCard)return top+title(result||'Intrigue',panels.influenceChoice('hide',room.pending.hideCount||1,you.selectedSlots.length));
+      if(v.chooseCard)return top+title(result||'Intrigue',panels.influenceChoice('hide',room.pending.hideCount||1,you.selectedSlots.length,i18n.getLanguage()));
       const task=v.lessonId==='springIntrigue'?'Hide 2 influences':'Intrigue';
       return top+title(task,escape(room.pending.claimantName)+' wants to see your influences. Pay 1 coin for each influence you hide.')+panels.information({room,you});
     }

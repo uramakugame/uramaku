@@ -18,7 +18,9 @@
     if(decision){
       const lang=i18n.getLanguage();
       const {cause,action}=views.lossCause(decision,decision.lossCount,lang);
-      return {headline:!cause&&action||i18n.get('takeLoss',lang),
+      const headline=decision.lossCount>1?i18n.get('takeMultipleLoss',lang,{count:decision.lossCount}):
+        !cause&&action||i18n.get('takeLoss',lang);
+      return {headline,
         message:i18n.get(cause?'challengeChooseLoss':'lossChoosing',lang,{player:name(decision.loserId),cause})};
     }
     if(!q)return {headline:player+' is choosing an action',message:!you.id?'You’re watching this match.':!you.alive?'You’re out. You can keep watching the match.':''};
@@ -70,11 +72,7 @@
     if(cmd==='deck'&&kind==='deckChoice')return ['chooseDeck',{faction:value}];
     if(cmd==='inspect'&&kind==='inspect')return ['returnInspection',{reverse:value==='reverse'}];
     if(cmd==='payment'&&kind==='payment')return ['choosePayment',{pay:value==='yes'}];
-    if(cmd==='card'&&board.canPick(v,Number(value))){
-      const cardIndex=Number(value);
-      if(kind==='summon')return ['summonChoice',{choice:'replace',cardIndex}];
-      return [{lose:'loseInfluence',information:'intrigueReveal'}[kind]||'chooseCard',{cardIndex}];
-    }
+    if(cmd==='card')return board.cardCommand(v,Number(value));
     return null;
   }
 
