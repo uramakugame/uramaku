@@ -62,4 +62,4 @@ Start in Spring and advance once per round, returning to Spring after Winter. Wi
 
 ## Riot
 
-Riot adds immediate wealth victory, removes mandatory Purge and uses a fixed coin supply. An empty treasury triggers Chaos immediately, including during Income. Loot replaces Earn and Overthrow replaces Purge. During Chaos, Tax is unavailable. Selecting a held Lord explains why Tax would return 0 coins. Divine still allows inspection when there are no coins to take. Payments to the treasury restore Order immediately. See [Riot examples and checks](treasury-mode.md).
+Riot adds immediate wealth victory, removes mandatory Purge and uses a fixed coin supply. Riot begins as soon as the treasury empties, even during Income. Loot replaces Earn and Overthrow replaces Purge. During Riot, Tax is unavailable. Selecting a held Lord explains why Tax would return 0 coins. Divine still allows inspection when there are no coins to take. Payments to the treasury restore Order immediately. See [Riot examples and checks](treasury-mode.md).

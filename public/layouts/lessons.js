@@ -50,8 +50,8 @@
     ['Riot',{
       riotEarn:play('earn','Take 1 coin with Earn. Watch the treasury as your turn ends and Mei receives income.',
         'Earn took 1 coin from the treasury, leaving 3. Mei took 1 more as income, leaving 2.',riot([4,4,4,4]),'Draw from the treasury'),
-      riotTax:play('tax','Only 2 coins remain in the treasury. Claim Lord with Tax to take both and trigger Chaos.',
-        'Tax emptied the treasury. Mei received no income. Loot and Overthrow replace Earn and Purge until a coin returns.',riot([5,5,4,4]),'Trigger Chaos'),
+      riotTax:play('tax','Only 2 coins remain in the treasury. Claim Lord with Tax to take both and trigger Riot.',
+        'Tax emptied the treasury. Mei received no income. Loot and Overthrow replace Earn and Purge until a coin returns.',riot([5,5,4,4]),'Trigger Riot'),
       riot:respond('chaos','Loot or Extort','loot','Use Loot or Extort on an opponent. Both take coins directly from a player. You can also select your Lord to see why Tax is unavailable.',
         riot([4,6,5,5],['lord','kingpin'])),
       riotOverthrow:play('overthrow','Spend 5 coins on Overthrow. Choose an opponent and watch what happens to the empty treasury.',
@@ -153,9 +153,9 @@
       return [true,how+' You won with '+v.you.coins+' coins. Reaching '+goal+' ends this match immediately, even with opponents still in play.'];
     }
     if(item.id==='riot')return ['loot','extort'].includes(action)?
-      [true,action==='loot'?'Loot took 1 coin without a challenge. The treasury stayed empty, so Chaos continues.':
+      [true,action==='loot'?'Loot took 1 coin without a challenge. The treasury stayed empty, so Riot continues.':
         'Extort took 2 coins from your opponent. They could have challenged or countered. The treasury stayed empty.']:
-      [false,'Choose Loot or Extort to take coins from another player during Chaos.'];
+      [false,'Choose Loot or Extort to take coins from another player during Riot.'];
     if(item.id==='springIntrigue'){
       if(counter==='courtesan')return [true,'Gossip showed two influences each in Spring. You each kept your third influence private.'];
       if(record.concealment!=='keepTwo'){

@@ -40,7 +40,7 @@
       <img src="/assets/card-backs/${id}.png" alt=""><span>${label}</span> <b>${count}</b></span>`;
     const stacks=room.factionPiles?['order','underworld'].map(f=>pile(f,i18n.get(f,'en'),room.factionPiles.draw[f])).join(''):
       pile('standard','Deck',room.drawPile.count);
-    const coins=room.treasuryMode?`<div class="bank ${room.riot?'chaos':''}"><span>${room.riot?'Chaos':'Treasury'}</span>
+    const coins=room.treasuryMode?`<div class="bank ${room.riot?'chaos':''}"><span>${i18n.get(room.riot?'riot':'treasury','en')}</span>
         ${coin(room.treasuryCoins)}<small>${game.wealthShortfall(room)?i18n.get('eliminationOnly','en'):'Win at '+(room.economyWinThreshold??'—')}</small></div>`:'';
     return `<header class="mast">
       <h1>Uramaku</h1>
@@ -129,15 +129,15 @@
   function decision(v){
     const {room,you,layout,kind}=v;
     const active=room.players.find(p=>p.id===room.turnPlayerId);
-    const turn=active?.id===you.id?'Your turn':active?escape(active.name)+'’s turn':'Opening draw';
+    const turn=escape(panels.turnLabel(active,you.id,v.announcementLanguage));
     const title=(label,description='')=>`<h2>${label}</h2>${v.hint?`<p class="step-hint">${escape(v.hint)}</p>`:description?`<p>${description}</p>`:''}`;
     const timer=v.live&&v.room.pending?.stage==='challenge'&&Number.isFinite(v.room.pending.challengeDeadline)?' <span class="time-left" aria-live="off" data-time-left></span>':'';
     const top=`<div class="kicker">${turn}${timer}</div>`;
     if(v.announcement){
       const text='<div role="status"><h2>'+escape(v.headline)+'</h2>'+(v.message?'<p>'+escape(v.message)+'</p>':'')+'</div>';
-      if(!v.proofRole)return text;
-      const card=cards.revealed({role:v.proofRole,name:i18n.role(v.proofRole,v.proofLanguage)});
-      return `<div class="drawn" data-proof>${card}${text}</div>`;
+      if(!v.proofRole)return top+text;
+      const card=cards.revealed({role:v.proofRole,name:i18n.role(v.proofRole,v.announcementLanguage)});
+      return top+`<div class="drawn" data-proof>${card}${text}</div>`;
     }
     if(kind==='finished')return '<div class="kicker">Match complete</div>'+title(escape(v.headline),escape(v.message||''));
     // When the same action still needs a private choice, show the payout
@@ -197,7 +197,7 @@
       const intel=you.investigated;
       const hint=v.hint||(room.pending?.kind==='look'?(room.pending.action==='gossip'?
         'The next turn starts when both of you return the influences.':'Return the influences to end your turn.'):'');
-      return `<div class="kicker">Private look · ${escape(intel.playerName)}</div>${hint?`<p class="step-hint">${escape(hint)}</p>`:''}<div class="drawn">
+      return `<div class="kicker">${turn} · Private look · ${escape(intel.playerName)}</div>${hint?`<p class="step-hint">${escape(hint)}</p>`:''}<div class="drawn">
         ${intel.roles.map((r,i)=>roleCard(r,i)).join('')}${cmd('close','Return influences')}</div>`;
     }
     if(v.lessonResult){
@@ -306,9 +306,11 @@
     const name=id=>id===you.id?(lang==='jp'?'あなた':'You'):room.players.find(p=>p.id===id)?.name;
     const frames=[];
     function add(base,announcement,headline,message,duration){
-      frames.push({...base,room:{...base.room,pending:null,challengeLosses:[]},
+      // A payment or loss may already contain the next turn or the winner.
+      // Keep the acting seat until every announcement for this turn has played.
+      frames.push({...base,room:{...base.room,turnPlayerId:before.turnPlayerId,pending:null,challengeLosses:[]},
         kind:'waiting',action:null,drawer:false,eligible:[],target:null,chooseCard:false,
-        announcement,headline,message,duration});
+        announcement,announcementLanguage:lang,headline,message,duration});
     }
     if(fresh){
       const own=event.claimantId===you.id;
@@ -330,7 +332,7 @@
       // The final opponent owes their last influence. There is no exchange
       // animation, so show the public role without exposing a hand position.
       if(finalProof&&proof===old){
-        proof={...old,proofRole:event.role,proofLanguage:lang};
+        proof={...old,proofRole:event.role};
       }
       add(proof,event.proved?'proof':'bluff',t(event.proved?'challengeTrue':'challengeFalse'),
         t(event.proved?(own?'challengeRevealYou':'challengeReveal'):'challengeBluff',

@@ -383,11 +383,11 @@ function noteCardExchange(room,playerId,slot,reason,shownRole){
 }
 function activeTurn(room,id) { return room.status==='playing' && current(room)?.id===id && !room.pending && !room.challengeLosses?.length; }
 function performLoot(room,p,target) {
-  if(!isRiot(room))return{ok:false,error:'Loot is only available during Chaos.'};
+  if(!isRiot(room))return{ok:false,error:'Loot is only available during Riot.'};
   if(target.coins<1)return{ok:false,error:'Loot requires a target with at least 1 coin.'};
   const amount=Math.min(rules(room).loot,target.coins);
   settleCoins(room,'loot',target,p,amount);
-  room.log.push(`${p.name} loots ${amount} coin${amount===1?'':'s'} from ${target.name} during Chaos.`);
+  room.log.push(`${p.name} loots ${amount} coin${amount===1?'':'s'} from ${target.name} during Riot.`);
   if(room.status==='finished')finishWealthAnnouncement(room);
   else finishTurn(room,p.id);
   return{ok:true};
@@ -405,23 +405,23 @@ function performAction(room,id,action,targetId) {
   if(action==='extort' && target.coins<1)return{ok:false,error:'Extort requires a target with at least 1 coin.'};
   if(action==='curse'&&target.coins<5)return{ok:false,error:'Curse requires a target with at least 5 coins.'};
   if (action==='earn') {
-    if(isRiot(room))return{ok:false,error:'Earn becomes Loot during Chaos.'};
+    if(isRiot(room))return{ok:false,error:'Earn becomes Loot during Riot.'};
     const amount=settleCoins(room,'earn',null,p,rules(room).earn);
     logTransaction(room,`${p.name} takes Earn (稼ぎ) and gains ${amount} coin${amount===1?'':'s'}.`);
     finishTurn(room,id);return{ok:true};
   }
   // Riot actions are distinct choices, not discounted versions of standard ones.
   // Keep their server IDs separate so stale/malicious clients cannot submit
-  // Purge in Riot or Overthrow outside Chaos.
+  // Purge during Riot or Overthrow while the treasury has coins.
   if (action==='purge' || action==='overthrow') {
     const riot=isRiot(room), name=riot?'Overthrow':'Purge';
-    if(riot && action!=='overthrow')return{ok:false,error:'Purge is replaced by Overthrow during Chaos.'};
-    if(!riot && action!=='purge')return{ok:false,error:'Overthrow is only available during Chaos.'};
+    if(riot && action!=='overthrow')return{ok:false,error:'Purge is replaced by Overthrow during Riot.'};
+    if(!riot && action!=='purge')return{ok:false,error:'Overthrow is only available during Riot.'};
     const cost=purgeCost(room);
     if(p.coins<cost)return{ok:false,error:`${name} costs ${cost} coins.`};
     payToTreasury(room,p,cost);
     noteEvent(room,'attack',{playerId:id,targetId,action});
-    logTransaction(room,`${p.name} uses ${name} against ${target.name}${riot?' during Chaos ('+cost+' coins)':''}.`);
+    logTransaction(room,`${p.name} uses ${name} against ${target.name}${riot?' during Riot ('+cost+' coins)':''}.`);
     requestLoss(room,{kind:'lose',claimantId:id,targetId,loserId:targetId,reason:name,lossAction:action,after:'finish'});return{ok:true};
   }
   if(!Object.hasOwn(ROLE_ACTIONS,action))return{ok:false,error:'Unknown action.'};

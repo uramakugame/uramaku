@@ -18,6 +18,24 @@ for(const lang of ['en','jp']){
    for(const id of expected)assert.doesNotMatch(guide.content(room,lang,id),/undefined|NaN|guide[A-Z]/);
    const actions=guide.content(room,lang,'actions');
    assert.equal(actions.split('data-guide-role=').length-1,shiki?8:6);
+   assert.doesNotMatch(actions,/<em>|<button/,'Lobby actions have no seasonal tags or controls');
+   if(seasons){
+     const base={...room,seasons:false,season:null,rules:game.rules({seasons:false})};
+     assert.equal(actions,guide.content(base,lang,'actions'),'Lobby actions use base costs, income and abilities');
+     assert.equal(room.season,'spring');
+     assert.equal(room.rules.tax,3);
+     assert(guide.content(room,lang,'seasons').includes(i18n.get('winter',lang)));
+   }
+   if(riot){
+     const riotPage=guide.content(room,lang,'riot');
+     assert(riotPage.startsWith(`<h3 class="guide-lead">${i18n.get('guideRiotGoal',lang)}</h3>`));
+     assert(riotPage.includes(`<h3 class="guide-subhead">${i18n.get('riot',lang)}</h3><p>${i18n.get('guideRiot',lang)}`));
+     assert.doesNotMatch(riotPage,/Chaos|混乱/);
+     if(lang==='en'){
+       assert.match(guide.content(room,lang),/wealth target/);
+       if(!shiki)assert(riotPage.includes('<p>The wealth target is 10 coins for 2 players, 12 coins for 3 or 14 coins for 4–6. It stays fixed once play begins.</p>'));
+     }
+   }
    for(const key of ['earn','purge'])assert(actions.includes(i18n.action(key,lang)));
    assert(actions.includes(i18n.get('incomeBase',lang)));
    for(const key of ['loot','overthrow']){
@@ -36,6 +54,14 @@ for(const excluded of game.SHIKI_PAIRS){
    const room=game.publicState(r);
    const actions=guide.content(room,'en','actions');
    const all=guide.tabs(room).map(t=>guide.content(room,'en',t)).join(' ');
+   for(const lang of ['en','jp']){
+     const riot=guide.content(room,lang,'riot');
+     const tax=riot.indexOf(i18n.get('guideTax',lang));
+     const divine=riot.indexOf(i18n.get('guideDivine',lang,{action:i18n.action('divinate',lang)}));
+     assert.equal(tax>=0,cast.includes('lord'));
+     assert.equal(divine>=0,cast.includes('shrineMaiden'));
+     if(tax>=0&&divine>=0)assert(tax<divine);
+   }
    for(const id of excluded){
      const {action,counter,name}=game.ROLES[id];
      for(const term of [action,counter,name])assert(!all.includes(term),term+' excluded');
@@ -67,6 +93,8 @@ el('#guide-seasons').onkeydown({key:'Home',preventDefault(){}});
 assert.equal(page(),'actions');assert.match(el('#guide-page').textContent,/Collect 3 coins/);
 r.roundNumber=3;paint();assert.match(el('#guide-page').textContent,/Pay 6 coins/);
 click('#guide-riot');assert.match(el('#guide-page').textContent,/Pay 4 coins/);
+assert.equal(el('#guide-page .guide-lead').textContent,'Win by elimination as the last player with influence, or by wealth.');
+assert.match(el('#guide-page').textContent,/wealth target for this match is 12 coins/);
 r.roundNumber=4;paint();assert.match(el('#guide-page').textContent,/up to 2 coins/);
 el('#rulesReferenceOverlay').oncancel({preventDefault(){}});
 assert(!el('#rulesReferenceOverlay'));

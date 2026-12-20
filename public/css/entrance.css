@@ -40,7 +40,7 @@ body:has(.lobby-shell.jade) {
 }
 .jade .lobby-welcome-intro h1 {font:500 clamp(42px,6.2vw,81px)/1.16 var(--display);
   margin:9px 0;color:var(--text);letter-spacing:.025em;text-transform:uppercase}
-.jade .lobby-welcome-intro p {font:400 clamp(18px,1.68vw,23px)/1.42 var(--type);max-width:35ch;color:var(--subtle);margin:0}
+.jade .lobby-welcome-intro p {font:400 clamp(18px,1.68vw,23px)/1.42 var(--type);max-width:35ch;text-wrap:balance;color:var(--subtle);margin:0}
 .jade .lobby-entry-actions {grid-area:play;max-width:none;margin:28px 0 0;gap:0}
 .jade .lobby-entry-buttons {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .jade .lobby-entry-language:empty {display:none}

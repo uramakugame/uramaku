@@ -23,7 +23,7 @@ With four players, three influences and Spring active, Shiki starts with 28 coin
 - Intrigue concealment, Loot, Extort and Enforce transfer coins directly between players. Resolve a successful Extort against a target losing their final card before refunding the remainder.
 - The treasury plus players’ coins must equal the original supply after every transition. Wealth victory can happen on another player’s turn or during Income. Outstanding challenge penalties still resolve. There is no forced Purge in Riot.
 
-## Chaos
+## Riot begins
 
 At zero treasury coins, skip Income, disable Tax (selecting a held Lord explains why it would yield zero) and retain Divine's inspection. Loot replaces Earn and takes 1 coin from a player who has coins, up to 2 in Winter. Overthrow replaces Purge and costs 5, or 4 in Fall. Neither can interrupt a pending decision, be challenged or be countered.
 
@@ -31,4 +31,4 @@ A single coin entering the treasury restores Order. If Fall Overthrow pays 4 int
 
 A match already underway keeps its original supply, starting coins and wealth goal when the server restarts. When an older lobby or rematch has a supply outside the allowed range for its hand size, the server restores the default for that size.
 
-The saved fields `treasuryMode` and `riot` mean Riot enabled and Chaos active respectively. The [rules](game-rules.md) describe all other interactions.
+The `treasuryMode` field records whether the host enabled Riot Mode. The `riot` field indicates that the treasury is empty and Riot is active. The [rules](game-rules.md) describe all other interactions.

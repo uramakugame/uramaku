@@ -57,7 +57,7 @@ for(let n=2;n<=6;n++){
  assert(r.log.some(msg=>msg.includes('receives no Income')));
  const before=JSON.stringify(r);assert.equal(g.performAction(r,'p1','earn').ok,false);assert.equal(JSON.stringify(r),before);
 }
-// Loot replaces Earn as one normal turn action during Chaos.
+// Loot replaces Earn as one normal turn action during Riot.
 {
  const r=fixture([0,10,11]);assert.equal(r.treasuryCoins,0);
  assert.equal(g.performAction(r,'p0','earn').ok,false);
@@ -88,9 +88,9 @@ for(let n=2;n<=6;n++){
 // Loot is restricted to Riot.
 {
  const r=fixture([3,3]);
- assert.match(g.performAction(r,'p0','loot','p1').error,/only available during Chaos/);
+ assert.match(g.performAction(r,'p0','loot','p1').error,/only available during Riot/);
 }
-// Inspecting Lord during Chaos must never start a claim or consume the turn.
+// Inspecting Lord during Riot must never start a claim or consume the turn.
 {
  const r=fixture([0,13,8]),before=JSON.stringify(r);
  assert.match(g.performAction(r,'p0','tax').error,/treasury is empty/);
@@ -100,7 +100,7 @@ for(let n=2;n<=6;n++){
 {
  const r=fixture([5,8,8]);invariant(r);
  assert.equal(g.publicState(r).riot,true);
- assert.equal(g.performAction(r,'p0','purge','p1').ok,false,'Purge cannot be used during Chaos');
+ assert.equal(g.performAction(r,'p0','purge','p1').ok,false,'Purge cannot be used during Riot');
  assert(g.performAction(r,'p0','overthrow','p1').ok);invariant(r);
  assert.equal(r.players[0].coins,0);assert.equal(r.treasuryCoins,5);
  assert.equal(g.publicState(r).riot,false);assert.equal(g.publicState(r).purgeCost,7);
@@ -112,7 +112,7 @@ for(let n=2;n<=6;n++){
  const r=fixture([7,4,5]);
  const before=JSON.stringify(r);
  const denied=g.performAction(r,'p0','overthrow','p1');
- assert.equal(denied.ok,false);assert.match(denied.error,/only available during Chaos/);
+ assert.equal(denied.ok,false);assert.match(denied.error,/only available during Riot/);
  assert.equal(JSON.stringify(r),before);
 }
 // Riot Overthrow requires five coins, even if the target cannot counter.
@@ -219,7 +219,7 @@ for(let n=2;n<=6;n++){
  assert(app.includes("(visibility&1)?'Privately revealed':'Hidden'"));const welcome=require('../tutorial/browser-harness').harness();welcome.click('#startTutorial');assert(welcome.app.querySelector('[data-player-id="you"]').textContent.includes('Hidden'));
  assert(fs.existsSync(path.join(__dirname,'../../public/assets/icons/chaos-loot.svg')));
 }
-console.log('Riot Mode, Chaos, wealth victory, coin conservation, mandatory Purge, and UI checks passed.');
+console.log('Riot Mode, empty treasury, wealth victory, coin conservation, mandatory Purge, and UI checks passed.');
 
 // Each original player count uses the requested target, including the exact winning payment.
 for (const [offset, target] of [10,12,14,14,14].entries()) {

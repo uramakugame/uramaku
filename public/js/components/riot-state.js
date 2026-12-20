@@ -29,7 +29,8 @@
    const el=container.querySelector('[data-mode-state-notice]'),info=container.querySelector('.table-match-info');
    if(!el||!info)return;el.textContent=label(s.notice,lang);
    const message=changes.length>1?changes.map(change=>word(change.state==='chaos'?'modeStateChaos':'modeStateOrder','en')).join(' → '):word(last.state==='chaos'?'stateChaosNotice':'stateOrderNotice','en');
-   root.URAMAKU_ANNOUNCEMENTS?.show(message,{state:last.state});
+   // State notices run after the handoff, once the next seat is active.
+   root.URAMAKU_ANNOUNCEMENTS?.show(message,{state:last.state,turn:after.players.find(p=>p.id===after.turnPlayerId)});
    const reduced=root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
    if(!reduced){
     const color=last.state==='chaos'?'#8d3236':'#a9854e';

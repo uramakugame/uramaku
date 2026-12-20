@@ -36,10 +36,16 @@ assert(!riotActions.includes('data-action="purge"'));
 assert(!riotActions.includes('riot-cost'));
 assert(!app.includes('riot-cost'));
 assert(game.includes("if (action==='purge' || action==='overthrow')"));
-assert(game.includes("Purge is replaced by Overthrow during Chaos."));
-assert(game.includes("Overthrow is only available during Chaos."));
+assert(game.includes("Purge is replaced by Overthrow during Riot."));
+assert(game.includes("Overthrow is only available during Riot."));
 const dictionary=require('../../shared/i18n');
 for(const lang of ['en','jp']){
+ assert.equal(dictionary.get('modeStateChaos',lang),lang==='en'?'RIOT':'動乱');
+ for(const key of ['actionLootRiot','actionEarnRiot','actionPurgeRiot','actionOverthrowRiot']){
+  const english=dictionary.get(key,'en');
+  assert(english.includes('during Riot'));
+  assert.equal(dictionary.translate(english,lang),dictionary.get(key,lang));
+ }
  const replaced=dictionary.get('guideReplaces',lang,{action:dictionary.action('purge',lang)});
  assert(replaced.includes(dictionary.action('purge',lang)));
 }

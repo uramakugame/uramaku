@@ -10,7 +10,7 @@ const roleName=(id)=>i18n.role(id,referenceLanguage);
 const roleAction=(id)=>i18n.action(id,referenceLanguage);
 function languageToggleMarkup(){if(!i18n.languageToggleEnabled)return '';return `<button id="languageToggle" class="language-toggle small" type="button" aria-label="${t('languageToggleAria')}" title="${t('languageToggleAria')}"><span class="language-option ${referenceLanguage==='en'?'is-active':''}">EN</span><span class="language-switch-arrow" aria-hidden="true">⇄</span><span class="language-option ${referenceLanguage==='jp'?'is-active':''}">JP</span></button>`;}
 function localizeRoom(root=document.body){i18n.apply(root,referenceLanguage);document.documentElement.lang=referenceLanguage==='jp'?'ja':'en';}
-function changeLanguage(lang){referenceLanguage=lang==='jp'?'jp':'en';i18n.setLanguage(referenceLanguage);render();window.UramakuAudio?.renderToggle();const stack=document.getElementById('actionAnnouncements');if(stack)for(const toast of stack.children){if(toast.dataset.originalMessage)toast.textContent=tl(toast.dataset.originalMessage);}}
+function changeLanguage(lang){referenceLanguage=lang==='jp'?'jp':'en';i18n.setLanguage(referenceLanguage);render();window.UramakuAudio?.renderToggle();const stack=document.getElementById('actionAnnouncements');if(stack)for(const toast of stack.children){if(toast.dataset.originalMessage)renderAnnouncement(toast);}}
 function bindLanguageToggle(){document.getElementById('languageToggle')?.addEventListener('click',()=>changeLanguage(referenceLanguage==='en'?'jp':'en'));}
 let roomCode=null, me=null, state=null, notice='', noticeTimer=null;
 const roomGuide=window.URAMAKU_GUIDE.create({document,getRoom:()=>state,getLanguage:()=>referenceLanguage,changeLanguage});
@@ -127,9 +127,10 @@ function presentRoomSnapshot(d,complete,current){
    }});
    return;
  }
+ const actingPlayer=previous?.players.find(p=>p.id===previous.turnPlayerId);
  for(const event of window.URAMAKU_FEEDBACK.newEvents(previous,next)){
   const message=window.URAMAKU_PANELS.announcement(next,event,referenceLanguage);
-  if(message)showActionAnnouncement(message);
+  if(message)showActionAnnouncement(message,{turn:actingPlayer});
  }
  function paint(room,you){
   state=room;me=you;roomCode=room.code;
@@ -791,14 +792,26 @@ function chooseAction(action){
  }
  targetSelectionAction=null;send('action',{action});
 }
-// Show text formatted from public events by the shared panels.
-function showActionAnnouncement(message,{state=null}={}){
+// Keep the original turn label on stacked notices, including after a language change.
+function renderAnnouncement(toast){
+ const {originalMessage,turnId,turnName}=toast.dataset;
+ const message=tl(originalMessage);
+ if(!turnId){toast.textContent=message;return;}
+ const heading=window.URAMAKU_PANELS.turnLabel({id:turnId,name:turnName},me?.id,referenceLanguage);
+ toast.innerHTML=`<small class="announcement-turn">${esc(heading)}</small><span>${esc(message)}</span>`;
+}
+function showActionAnnouncement(message,{state=null,turn=null}={}){
  // New messages appear immediately. Ordinary notices last at least 2.5 seconds;
  // their fade-outs are spaced one second apart. State notices use a fixed lifetime.
  let stack=document.getElementById('actionAnnouncements');
  if(!stack){stack=document.createElement('div');stack.id='actionAnnouncements';stack.className='action-announcements';stack.setAttribute('aria-live','polite');stack.setAttribute('aria-relevant','additions');document.body.appendChild(stack);}
  if(state)for(const previous of stack.querySelectorAll('.state-transition-notice'))previous.remove();
- const toast=document.createElement('div');toast.className='action-announcement announce-active'+(state?' state-transition-notice state-'+state:'');if(toast.dataset)toast.dataset.originalMessage=message;toast.textContent=typeof tl==='function'?tl(message):message;
+ const toast=document.createElement('div');toast.className='action-announcement announce-active'+(state?' state-transition-notice state-'+state:'');
+ if(toast.dataset){
+   toast.dataset.originalMessage=message;
+   if(turn){toast.dataset.turnId=turn.id;toast.dataset.turnName=turn.name;}
+   renderAnnouncement(toast);
+ }else toast.textContent=message;
  stack.appendChild(toast);
  positionActionAnnouncements();
  const now=performance.now();

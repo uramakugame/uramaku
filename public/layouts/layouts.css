@@ -174,7 +174,6 @@ footer a:hover {text-decoration:underline}
 .table .prompt-look .kicker {margin-bottom:6px}
 .table .prompt .drawn button {margin-top:3px}
 .table .prompt .decision-buttons {align-content:center}
-.table .prompt:is(.prompt-inspect,.prompt-winterSummon) .kicker {display:none}
 .table .prompt:is(.prompt-inspect,.prompt-winterSummon) h2 {margin-top:0;font-size:calc(clamp(22px,2.25cqw,30px) * var(--scene-heading-scale,1))}
 .table .prompt-inspect .decision-buttons {gap:6px}
 .table .prompt-inspect .decision-buttons button {padding-inline:8px}

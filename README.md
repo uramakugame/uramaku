@@ -45,7 +45,7 @@ The home page opens the [illustrated Classic PDF](https://uramaku-development.up
 
 To publish a new approved edition, run `split -b 10800000 -a 1 filename.pdf rulebook/uramaku-classic.pdf.part-` and update the expected checksum in `scripts/build-rulebook.js`. If the number of parts changes, update the list and remove obsolete parts.
 
-How to Play opens first. Actions always comes first in the tab order. Seasons, Factions and Riot appear when enabled in that room. Each browser tab remembers the last guide page separately for setup and the current match. A rematch starts on How to Play. The guide follows the public cast, current season and treasury state. Reading the guide does not pause the challenge timer.
+How to Play opens first. Actions always comes first in the tab order. Seasons, Factions and Riot appear when enabled in that room. Each browser tab remembers the last guide page separately for setup and the current match. A rematch starts on How to Play. The Actions tab shows base rules in the lobby. During play it updates the affected actions and counters for the current season. The guide follows the selected characters and treasury state. Reading the guide does not pause the challenge timer.
 
 ## Step through a bot game
 
@@ -155,4 +155,4 @@ For 2 / 3 / 4+ starting players, Riot wealth victory requires **10 / 12 / 14 coi
 
 A private look can be turned face down. Players can talk about information, but cannot share an authenticated reveal. React offers six short bilingual preset bubbles, with a four-second cooldown and no gameplay/SQLite changes. Both features share components with the tutorial. See [intel and reactions](docs/intel-and-reactions.md).
 
-The latest build caps matches at six players, with an owner-selected 2–6 lobby capacity (default 6). Six player cards share the existing board footprint with in-board match information and draw/discard piles. Free-form chat is disabled. Owner Kick buttons appear directly beside offline players and require confirmation; connected players cannot be kicked. The match has no public-beta footer. Riot Mode replaces the former mode name, with quiet Order/Chaos state cues and distinct Loot/Overthrow icons. See [local changes and playtest](docs/six-player-table-and-riot.md).
+The latest build caps matches at six players, with an owner-selected 2–6 lobby capacity (default 6). Six player cards share the existing board footprint with in-board match information and draw/discard piles. Free-form chat is disabled. Owner Kick buttons appear directly beside offline players and require confirmation; connected players cannot be kicked. The match has no public-beta footer. Riot Mode uses Order and Riot indicators with distinct Loot and Overthrow icons. See [local changes and playtest](docs/six-player-table-and-riot.md).

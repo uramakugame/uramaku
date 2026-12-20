@@ -83,7 +83,7 @@
     }
     const comparing=view==='compare';
     const watch=data.observing&&['claim','counterClaim'].includes(data.kind);
-    el('note').textContent=watch?'Pass to watch Mei discard and draw. Challenge to see her prove the claim first.':lessons?lesson.group+' · '+(course.indexOf(lesson)+1)+' of '+course.length:notes[current]||(data.room.riot?'Chaos · Loot and Overthrow replace Earn and Purge until coins return to the treasury.':
+    el('note').textContent=watch?'Pass to watch Mei discard and draw. Challenge to see her prove the claim first.':lessons?lesson.group+' · '+(course.indexOf(lesson)+1)+' of '+course.length:notes[current]||(data.room.riot?'Riot · Loot and Overthrow replace Earn and Purge until coins return to the treasury.':
       'Practice with scripted opponents. Combine modes or switch layouts at any step.');
     preview.innerHTML=comparing?compare(data):render(data,view);
     if(comparing){

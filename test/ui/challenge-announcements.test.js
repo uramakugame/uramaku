@@ -29,7 +29,13 @@ const read=(r,id)=>snapshot(game.publicState(r),game.privateState(r,id));
   assert.equal(frames[1].room.revealedCards.length,0);
   assert.deepEqual(announcementFrames(next,next),[]);
   assert.match(announcementFrames(old,next,'jp')[0].message,/異議/);
-  for(const f of frames)assert(render(f,'table').includes(f.message));
+  for(const f of frames){
+    const html=render(f,'table');
+    assert(html.includes(f.message));
+    assert(html.includes('<div class="kicker">Sora’s turn</div>'),'Keep the acting seat through its own elimination');
+  }
+  assert.equal(next.room.turnPlayerId,'b');
+  assert(render(announcementFrames(old,next,'jp')[0],'table').includes('Soraの手番'));
 }
 {
   const r=match();
@@ -65,6 +71,7 @@ const read=(r,id)=>snapshot(game.publicState(r),game.privateState(r,id));
   const frames=announcementFrames(old,waiting);
   assert.deepEqual(frames.map(f=>f.announcement),['challenge','proof','coins']);
   assert.equal(frames[2].headline,'Sora gains 2 coins from Tax.');
+  for(const f of frames)assert(render(f,'table').includes('<div class="kicker">Your turn</div>'));
   assert.match(waiting.message,/Akira is choosing/);
   assert(game.loseInfluence(r,'c',0).ok);
   assert.deepEqual(announcementFrames(waiting,read(r,'a')).map(f=>f.announcement),['loss']);
@@ -90,13 +97,18 @@ for(const factions of [false,true]){
     const frames=announcementFrames(before,next);
     assert.deepEqual(frames.map(f=>f.announcement),['challenge','proof','loss']);
     const [challenge,proof,loss]=frames.map(f=>render(f,'table'));
+    const turn=before.you.id==='a'?'Your turn':'Sora’s turn';
+    for(const html of [challenge,proof,loss]){
+      assert(html.includes(`<div class="kicker">${turn}</div>`));
+      assert(!html.includes('Match complete'));
+    }
     assert(!challenge.includes('data-proof'));
     assert.match(proof,/data-proof><div class="room-role-card portrait-lord"/);
     assert(!proof.split('data-proof>')[1].split('</section>')[0].includes('data-influence-slot'));
     assert(!proof.includes('class="lost"'));
     assert.match(loss,/class="lost"><div class="room-role-card portrait-kingpin"/);
     assert(!loss.includes('Match complete'));
-    assert(render(next,'table').includes('Match complete'));
+    assert(render(next,'table').includes('<div class="kicker">Match complete</div>'));
     if(before.you.id!=='a')assert(!proof.includes('portrait-assassin'));
     assert.deepEqual(announcementFrames(next,next),[]);
   }
@@ -166,6 +178,7 @@ for(const factions of [false,true]){
   for(const [duration,message] of [[1200,'Mei challenges you'],[1500,'You reveal Assassin'],
     [2000,'Mei is eliminated'],[0,'Akira is choosing']]){
     assert(h.app.querySelector('.prompt').textContent.includes(message));
+    assert.equal(h.app.querySelector('.prompt .kicker').textContent,duration?'Your turn':'Akira’s turn');
     if(duration)timers.get(duration)();
   }
 }

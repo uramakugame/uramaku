@@ -67,7 +67,7 @@ Create a new room. Check Maximum players (2–6, default 6), then test owner-onl
 
 The board has six player positions (three columns by two rows), a fourth column with match information and draw/discard piles, and Latest outcome above the log. Watch a proved claim, Summon replacement/discard and opening deal: pile movements stay local and lead into the existing player-card motions. Eliminated influences stay face up on the player.
 
-Enable Riot Mode (or Faction + Riot). Verify gold Order versus crimson Chaos, the treasury and wealth goal, distinct Loot/Overthrow icons, and quiet state-change emphasis. There is no cinematic or new timer pause. Coin animation durations remain 1.475 seconds for gain/loss and 1.175 seconds for transfers.
+Enable Riot Mode (or Faction + Riot). Verify gold Order versus crimson Riot, the treasury and wealth goal, distinct Loot/Overthrow icons, and quiet state-change emphasis. There is no cinematic or new timer pause. Coin animation durations remain 1.475 seconds for gain/loss and 1.175 seconds for transfers.
 
 The browser preview tool was unavailable during this run. Automated checks exercise the real multiplayer/tutorial renderers and animation callbacks; rendered spacing and subjective timing still need local browser review.
 
@@ -77,7 +77,7 @@ Loot now uses your turn and is rejected off-turn or during every pending decisio
 
 ## Coin placement and state notifications
 
-Coin gain/loss floats are centered on the player card again. Order/Chaos changes now use the ordinary board notification stack as well as the persistent indicator. Notices are bilingual, nonblocking, and do not replay on refresh. See [focused checks](docs/coin-position-and-state-notices.md) and the [proposed Railway development setup](docs/railway-development.md).
+Coin gain/loss floats are centered on the player card again. Order/Riot changes now use the ordinary board notification stack as well as the persistent indicator. Notices are bilingual, nonblocking, and do not replay on refresh. See [focused checks](docs/coin-position-and-state-notices.md) and the [proposed Railway development setup](docs/railway-development.md).
 
 ## Reactions-only room update
 

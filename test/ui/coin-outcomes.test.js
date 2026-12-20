@@ -25,7 +25,8 @@ function live(r,id='c'){
   h.value("roomCode='LIVE'");
   const send=()=>h.handlers.state(read(r,id));
   send();
-  return {send,fire:ms=>timers.get(ms)(),title:()=>h.app.querySelector('.prompt h2').textContent};
+  return {id,send,fire:ms=>timers.get(ms)(),title:()=>h.app.querySelector('.prompt h2').textContent,
+    turn:()=>h.app.querySelector('.prompt .kicker').textContent};
 }
 function enforce(r){
   ok(game.performAction(r,'a','extort','b'));
@@ -65,6 +66,7 @@ for(const [round,count] of [[0,2],[1,2],[4,3]]){
   assert.deepEqual(announcementFrames(frames[0],next),[]);
   for(const client of clients){
     client.send();client.send();assert.equal(client.title(),sentence);
+    assert.equal(client.turn(),client.id==='a'?'Your turn':'Ren’s turn');
     client.fire(1500);assert.match(client.title(),/Mei is choosing|Your turn/);
   }
 }
@@ -87,7 +89,9 @@ for(const [round,count] of [[0,2],[1,2],[4,3]]){
   ok(game.choosePayment(r,'a',true));h.send();
   assert.equal(h.title(),'Ren pays 2 coins to Mei for Enforce.');
   assert(game.treasuryInvariant(r));
+  assert.equal(h.turn(),'Ren’s turn');
   h.fire(1500);assert.match(h.title(),/Mei wins/);
+  assert.equal(h.turn(),'Match complete');
 }
 for(const [action,round,amount] of [['earn',0,1],['earn',2,2],['tax',0,2],['tax',1,3],['tax',0,1],['loot',0,1],['loot',4,2]]){
   const r=table(round);
@@ -102,7 +106,9 @@ for(const [action,round,amount] of [['earn',0,1],['earn',2,2],['tax',0,2],['tax'
   const sentence=action==='loot'?'Ren loots '+coins+' from Mei.':'Ren gains '+coins+' from '+(action==='tax'?'Tax':'Earn')+'.';
   check(before,read(r),sentence);
   h.send();assert.equal(h.title(),sentence);
+  assert.equal(h.turn(),'Ren’s turn');
   h.fire(850);assert.match(h.title(),/Mei is choosing/);
+  assert.equal(h.turn(),'Mei’s turn');
   assert(game.treasuryInvariant(r));
 }
 for(const [action,round,expected] of [['curse',2,'Mei pays 3 coins to the treasury for Curse.'],['intrigue',0,'Mei pays 1 coin to Ren for Intrigue.']]){

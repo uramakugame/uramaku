@@ -16,6 +16,10 @@
    return list;
  }
  function content(room,lang='en',tab='howto'){
+   // The lobby has no active season, even though the first round will be Spring.
+   if(tab==='actions'&&room.status!=='playing'&&room.seasons){
+     room={...room,season:null,rules:game.rules({seasons:false})};
+   }
    const t=(key,data)=>esc(i18n.get(key,lang,data));
    const action=id=>esc(i18n.action(id,lang));
    const coins=count=>t(count===1?'guideOneCoin':'guideCoins',{count});
@@ -72,7 +76,7 @@
      </ol>`;
    }
    if(tab==='seasons'){
-     // Project the actual rules onto each round. Chaos is temporary, not a seasonal modifier.
+     // Each round shows its seasonal effects independently of the treasury balance.
      const moves=['income','earn','purge',...(room.treasuryMode?['loot','overthrow']:[])];
      for(const id of keys)moves.push(game.ROLES[id].actionId,game.ROLES[id].counterId);
      return lead(t('guideCycle'))+`<div class="guide-pairs">`+['spring','summer','fall','winter'].map((season,i)=>{
@@ -90,8 +94,13 @@
    const [two,three,more]=game.startingEconomy(room).goals;
    const target=shortfall?t('wealthShortfall',shortfall):goal?t('guideWealth',{goal}):t('guideWealthTable',{two,three,more});
    const replaces=id=>t('guideReplaces',{action:i18n.action(id,lang)});
-   return lead(target)+`<p>${t('guideRiotSupply',{count:room.treasuryCoinsPerPlayer,coins:startingCoins})}</p>
-     <h3 class="guide-subhead">${t('riot')}</h3><p>${t('guideChaos')}${keys.includes('lord')?' '+t('guideTax'):''}</p>
+   const effects=[t('guideRiot')];
+   if(keys.includes('lord'))effects.push(t('guideTax'));
+   if(keys.includes('shrineMaiden'))effects.push(t('guideDivine',{action:i18n.action('divinate',lang)}));
+   return `<h3 class="guide-lead">${t(shortfall?'guideGoal':'guideRiotGoal')}</h3>
+     <p>${target}</p>
+     <p>${t('guideRiotSupply',{count:room.treasuryCoinsPerPlayer,coins:startingCoins})}</p>
+     <h3 class="guide-subhead">${t('riot')}</h3><p>${effects.join(lang==='jp'?'':' ')}</p>
      <div class="guide-basics">
        ${tile('loot',t(rule.loot===2?'guideWinterLoot':'guideLoot'),replaces('earn'))}
        ${tile('overthrow',t('guidePurge',{coins:coins(rule.costs.overthrow)}),replaces('purge'))}

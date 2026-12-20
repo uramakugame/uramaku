@@ -36,11 +36,11 @@ The displayed mode name is Riot Mode / 動乱モード. Combined Faction + Riot 
 
 > Compete for a finite supply of wealth. When the treasury runs dry, order collapses, looting begins, and overthrowing your rivals becomes easier.
 
-The information cell shows ORDER / 秩序 while coins remain, or CHAOS / 混乱 at zero, plus the current treasury and existing wealth requirement. Muted gold and deep crimson are accompanied by text, not used alone. Loot and Overthrow have new dark crimson UI icons; normal Earn/Purge icons and all approved portraits/card backs are unchanged.
+The information cell shows ORDER / 秩序 while coins remain, or RIOT / 動乱 at zero, plus the current treasury and existing wealth requirement. Muted gold and deep crimson are accompanied by text, not used alone. Loot and Overthrow have new dark crimson UI icons; normal Earn/Purge icons and all approved portraits/card backs are unchanged.
 
 A treasury crossing records one bounded, monotonic public presentation event inside the existing successful transaction. A 700 ms local border/action accent and a small 2.2-second notice follow existing effects, without holding the queue or locking/covering a choice. Rapid reversals in one update produce one concise arrow sequence ending at the actual latest state. Victory takes priority. First load, refresh, reconnect and spectator entry initialize the right state without replaying historical notices. Reduced motion keeps a static notice without decorative animation. Public logs present the explanatory action/coin line before its state consequence.
 
-Existing `treasuryMode`, `treasuryCoins`, `riot` and metrics mode IDs stay internal, so there is no renaming migration or new deployment-compatibility framework. Costs, counter rules, wealth goals, treasury supply settings and timer deadlines remain unchanged. Loot is now strictly a normal turn action and cannot interrupt decisions. Wealth remains 10 / 12 / 14 for 2 / 3 / 4+ starting players; supply remains 5/6/7 per player, default 6.
+Existing `treasuryMode`, `treasuryCoins`, `riot` and metrics mode IDs stay internal, so there is no renaming migration or new deployment-compatibility framework. Costs, counter rules, wealth goals, treasury supply settings and timer deadlines remain unchanged. Loot is now strictly a normal turn action and cannot interrupt decisions. The [Riot supply and wealth goals](treasury-mode.md) depend on starting hand size.
 
 ## Local review
 
@@ -49,6 +49,6 @@ Existing `treasuryMode`, `treasuryCoins`, `riot` and metrics mode IDs stay inter
 3. Inspect the six-player board at desktop and compact widths in English/Japanese. Check piles, counts, outcome readability and the reaction menu.
 4. Watch opening deal, identical-role proof replacement, Summon keep/discard, spectator replacements and a lazy reshuffle. Only the affected influence should move; hidden cards remain hidden.
 5. Empty and refill the treasury, including an Overthrow payment and an elimination refund. Check state labels, icons, normal action availability, rapid reversals, active challenge prompts and reduced motion.
-6. Refresh/reconnect or join as spectator during Chaos. Inspect the correct state without an old animation. Existing private intel effects, counters, last-influence Extort payments and ordinary restart recovery should still work.
+6. Refresh/reconnect or join as spectator during Riot. Inspect the correct state without an old animation. Existing private intel effects, counters, last-influence Extort payments and ordinary restart recovery should still work.
 
 Run `npm test` and `npm run test:economy-stress`. UI automation covers both real controllers and animation stages; browser spacing and subjective animation pacing should also be reviewed locally. This source build has not been pushed or deployed, and contains no private database or runtime credentials.

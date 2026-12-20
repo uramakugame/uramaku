@@ -18,6 +18,7 @@ async function main(){
   for(const query of ['','?style=jade','?style=ink','?style=festival','?style=bad']){
     const h=harness('en',false,true,query);
     assert(el(h,'.lobby-shell.jade'));
+    assert.equal(el(h,'.lobby-welcome-intro p').textContent,'Power lies not in who you are, but in who others believe you to be.');
     const pdf=el(h,'.learn-links .classic-rules');
     assert.equal(pdf.getAttribute('href'),'/rulebook/uramaku-classic.pdf');
     assert.match(pdf.textContent,/Or read the rules/);

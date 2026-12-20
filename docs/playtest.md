@@ -14,7 +14,7 @@ Use fresh rooms and the [current rules](game-rules.md). The [comparison](tableto
 
 | Check | Expected result |
 | --- | --- |
-| Tutorials | On Table, confirm Mei uses Purge before you select a loss. Try both factions for Summon and a proven Lord. Follow the treasury through Chaos, recovery and a wealth win. Check that only successful attempts unlock Next scene. |
+| Tutorials | On Table, confirm Mei uses Purge before you select a loss. Try both factions for Summon and a proven Lord. Follow the treasury through Riot, recovery and a wealth win. Check that only successful attempts unlock Next scene. |
 | Archived bilingual tutorial | Complete 45 steps and replay with Back. Pass before countering, choose one card for Gossip, lose an influence when unable to pay Enforce and challenge the final bluff. |
 | Base with three players | Race **Challenge claim** against the target’s **Counter** in both orders. Counter closes the original window on all screens. Pass keeps other players’ responses open. Try both a new counter claim and Allow action. Reconnect and try a stale click from the old window. |
 | Intrigue and Gossip | Only intended viewers see the reveal. Return in either order during Gossip. Verify no new turn or income until the final return. Reconnect during a look, then leave a viewer offline for 30 seconds while another player stays. Verify that full concealment skips the wait. |
@@ -74,7 +74,7 @@ Record mode, player count, language, action/counter sequence, actual versus expe
 
 As host, change the challenge duration, turn the timer off and back on, then start. Guests should see the same settings but cannot edit them. Action claims and counter claims should both use the chosen duration. An untimed claim must not expire or beep; all eligible players passing should still advance it immediately.
 
-Use Purge, Overthrow during Chaos, Hire Blade and Assassinate. Verify each has its own sound and the initiating player moves toward the selected target. Challenge or counter a claimed attack and check that the initial motion does not imply a successful hit. Repeated chat/state updates and reconnects should not replay old attacks. Check gameplay mute and reduced-motion settings.
+Use Purge, Overthrow during Riot, Hire Blade and Assassinate. Verify each has its own sound and the initiating player moves toward the selected target. Challenge or counter a claimed attack and check that the initial motion does not imply a successful hit. Repeated chat/state updates and reconnects should not replay old attacks. Check gameplay mute and reduced-motion settings.
 
 ## Enforce at 2 coins and shared tooltips
 

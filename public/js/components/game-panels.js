@@ -161,6 +161,10 @@
  function newOutcome(before,room,lang='en'){
   return newCoinOutcome(before,room,lang)||latestOutcome(room,lang,feedback.newEvents(before,room));
  }
+ function turnLabel(player,viewerId,lang='en'){
+  if(!player)return word('openingDraw',lang);
+  return player.id===viewerId?word('yourTurn',lang):word('playerTurn',lang,{player:player.name});
+ }
  function announcement(room,event,lang='en'){
   const name=id=>room.players.find(p=>p.id===id)?.name;
   const {type,role,action,playerId,targetId}=event;
@@ -288,6 +292,6 @@
   const own=debts.some(q=>q.loserId===you?.id);
   return `<p class="challenge-penalty-note" role="status">${esc(word(own?'challengeLossChoose':'challengeLossWaiting',lang,{players:debts.map(q=>room.players.find(p=>p.id===q.loserId)?.name||'').join(', ')}))}</p>`;
  }
- const api={actions,seasonNote,change,ability,generalHint,decision,roleHint,challenge,counter,information,influenceChoice,summon,deck,board,boardTreasury,matchInfo,outcome,latestOutcome,newOutcome,lastCoinOutcome,newCoinOutcome,announcement,challengeLoss};
+ const api={actions,turnLabel,seasonNote,change,ability,generalHint,decision,roleHint,challenge,counter,information,influenceChoice,summon,deck,board,boardTreasury,matchInfo,outcome,latestOutcome,newOutcome,lastCoinOutcome,newCoinOutcome,announcement,challengeLoss};
  if(node)module.exports=api;if(root)root.URAMAKU_PANELS=api;
 })(typeof window!=='undefined'?window:null);

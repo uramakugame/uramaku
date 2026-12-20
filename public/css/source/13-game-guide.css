@@ -4,7 +4,7 @@ body:has(.rules-reference-modal[open]) {overflow:hidden}
 .rules-reference-modal {
   --guide-paper:#fbf1dd;--guide-muted:#bdd1c8;--guide-gold:#f0cb87;--guide-edge:#f6dfad31;
   --guide-type:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
-  width:min(940px,calc(100vw - 32px));height:min(790px,calc(100dvh - 40px));
+  width:min(940px,calc(100vw - 32px));height:min(824px,calc(100dvh - 24px));
   max-height:none;max-width:none;padding:0;margin:auto;overflow:hidden;
   background:radial-gradient(ellipse at right top,#285047,#102925 68%);
   color:var(--guide-paper);border:1px solid #f4d29366;border-radius:16px;
@@ -77,6 +77,19 @@ body:has(.rules-reference-modal[open]) {overflow:hidden}
 .guide-season[aria-current=true] {border-color:var(--guide-gold);background:#315246}
 .rules-reference-body .guide-subhead {margin:20px 0 7px;border-top:1px solid var(--guide-edge);padding-top:16px}
 [data-page=riot] .guide-basics {margin-top:16px}
+[data-page=riot] p+p {margin-top:10px}
+@media(min-width:751px) {
+  /* Give wrapped text room first. Spread any spare height across the five steps. */
+  .rules-reference-body[data-page=howto] {display:flex;flex-direction:column;padding-block:12px}
+  [data-page=howto] .guide-lead {margin-bottom:10px}
+  [data-page=howto] .guide-steps {display:flex;flex-direction:column;flex:1 0 auto}
+  [data-page=howto] .guide-steps li {flex:1 0 auto;align-content:center;padding-block:4px}
+}
+@media(min-width:751px) and (max-height:750px) {
+  .rules-reference-body[data-page=howto] {font-size:14px;line-height:1.4}
+  .rules-reference-modal header {padding-block:12px 6px}
+  .rules-reference-modal .guide-tabs {padding-bottom:10px}
+}
 @media(max-width:750px) {
   .rules-reference-modal {width:calc(100vw - 16px);height:calc(100dvh - 20px);font-size:14px;border-radius:12px}
   .rules-reference-modal header {padding-block:12px 6px}
