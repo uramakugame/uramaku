@@ -64,6 +64,7 @@ try {
   assert.equal(counter.pending.challengeDeadline,now+15000,'Counter claim has a fresh fifteen seconds');
   now=counter.pending.challengeDeadline;
   assert(game.expireChallenge(counter));
+  assert.equal(counter.pending.kind,'payment');assert(game.choosePayment(counter,'a',true).ok);
   assert.equal(counter.players[0].coins,2);
   assert.equal(counter.players[1].coins,7,'Counter pays claimant then next-turn Income');
   assert.equal(counter.pending,null);

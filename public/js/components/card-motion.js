@@ -75,13 +75,15 @@
  }
  function pileMotion(container,{kind='draw',faction=null,delay=0,onComplete=null}={}){
   if(!container||reduced())return false;
-  const target=container.querySelector(`[data-card-pile="${kind==='draw'?'draw':'discard'}"]`);
+  const selector=faction?`[data-faction-pile="${faction}"]`:null;
+  const findPile=table=>(selector&&table.querySelector(selector))||table.querySelector(`[data-card-pile="${kind==='draw'?'draw':'discard'}"]`);
+  const target=findPile(container);
   if(!target?.animate)return false;
   const doc=target.ownerDocument,layer=doc.createElement('div');layer.className='player-roles card-pile-motion';layer.setAttribute('aria-hidden','true');layer.setAttribute('inert','');layer.innerHTML=cards.hidden({faction});target.appendChild(layer);
   let s=pileSessions.get(container);if(!s){s=new Set();pileSessions.set(container,s);}
   let done=false,timer,animation,release;
   const finish=(notify=true)=>{if(done)return;done=true;clearTimeout(timer);layer.remove();s.delete(job);release?.();if(notify)onComplete?.();};
-  const job={kind,layer,cancel(){finish(false);animation?.cancel?.();},rebind(nextContainer){const next=nextContainer.querySelector(`[data-card-pile="${kind==='draw'?'draw':'discard'}"]`);if(!next){job.cancel();return;}next.appendChild(layer);}};s.add(job);release=root?.URAMAKU_PRESENTATION?.hold(container,()=>job.cancel());
+  const job={kind,layer,cancel(){finish(false);animation?.cancel?.();},rebind(nextContainer){const next=findPile(nextContainer);if(!next){job.cancel();return;}next.appendChild(layer);}};s.add(job);release=root?.URAMAKU_PRESENTATION?.hold(container,()=>job.cancel());
   const height=target.getBoundingClientRect().height;
   const frames=kind==='draw'?[{transform:'translateY(0px)',opacity:1},{transform:`translateY(${-height-24}px)`,opacity:0}]:[{transform:`translateY(${-height-24}px)`,opacity:0},{transform:'translateY(0px)',opacity:1}];
   try{animation=layer.animate(frames,{duration:280,delay,easing:'ease-in-out',fill:'both'});animation?.finished?.then(finish,finish);timer=setTimeout(finish,delay+380);}catch{finish();}

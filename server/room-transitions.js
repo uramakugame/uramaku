@@ -28,7 +28,7 @@ class RoomTransitions{
     }
     if(data?.expectedMatch!==undefined&&data.expectedMatch!==(room.matchNumber||1))return{ok:false,error:'This request belongs to a previous match.'};
     const decision=event==='loseInfluence'?require('./game').lossDecision(room,seat):room.pending;
-    const response=['counter','declineCounter'].includes(event)&&['claim','counterOffer'].includes(decision.kind);
+    const response=['counter','declineCounter'].includes(event)&&['claim','counterOffer'].includes(decision?.kind);
     const decisionId=response?(decision.responseDecisionId||decision.decisionId):decision?.decisionId;
     if(data?.expectedDecision!==undefined&&data.expectedDecision!==(decisionId||null))return{ok:false,error:'This decision is no longer available.'};
     if(data?.expectedTurn!==undefined&&data.expectedTurn!==room.turnNumber)return{ok:false,error:'This request is no longer valid.'};

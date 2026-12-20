@@ -1,5 +1,4 @@
 'use strict';
-const path=require('node:path');
 const {randomUUID,randomBytes,randomInt}=require('node:crypto');
 const {setTimeout,clearTimeout}=require('node:timers');
 const http=require('http');
@@ -24,19 +23,35 @@ const server=http.createServer(app);
 const io=new Server(server,{maxHttpBufferSize:16384,allowRequest:(request,callback)=>callback(null,allowOrigin(request,runtime))});
 const rooms=new Map();
 const socketsByPlayer=new Map();
-const challengeTimers=new Map();
+const decisionTimers=new Map();
+const bots=require('./bots');
+const botTimers=new Map();
 const store=new RoomStore(runtime.filename,{onTransaction:(ms,ok)=>{metricRuntime.recordTransaction(ms,ok);telemetry?.recordTransaction(ms,ok);}});
 const transitions=new RoomTransitions(store,rooms);
 let shuttingDown=false;
 const browserSubscribers=new Set();
 let directorySignature='',directoryTimer=null,cleanupTimer=null;
+// Do not rewrite a dealt hand or a pending expansion decision on a rollout.
+function applyLobbyFeatures(room){
+  if(room.status==='lobby'&&room.shiki){
+    if(!runtime.shikiEnabled)return game.configureShiki(room,room.hostId,{enabled:false});
+    // A legacy, unpaired selection is reset on setup or rematch, never mid-deal.
+    if(!game.validShikiCast(room.cast,room.handSize)){
+      return game.configureShiki(room,room.hostId,{enabled:true,seasons:room.seasons,handSize:room.handSize});
+    }
+  }
+  return {ok:true};
+}
 for(const room of store.loadAll()){
-  for(const p of [...room.players,...(room.spectators||[])])p.connected=false;
+  for(const p of [...room.players,...(room.spectators||[])])p.connected=!!p.bot;
   rooms.set(room.code,room);
+  if(room.status==='lobby'&&room.shiki&&(!runtime.shikiEnabled||!game.validShikiCast(room.cast,room.handSize))){
+    const reset=transitions.run(room.code,null,'refreshLobbySetup',{},applyLobbyFeatures);
+    if(!reset.ok)throw Error(reset.error);
+  }
 }
 require('./metrics-dashboard').installDashboard(app,{env:process.env,store,rooms,abuse,runtime:metricRuntime});
-app.use(express.static(path.join(__dirname,'..','public')));
-app.use('/shared',express.static(path.join(__dirname,'..','shared')));
+require('./public-files').installPublicFiles(app,runtime);
 app.get('/health',(_,res)=>{
   try{if(!shuttingDown&&store.healthy())return res.json({ok:true,rooms:rooms.size});}catch{}
   res.status(503).json({ok:false});
@@ -47,27 +62,51 @@ function reply(socket,cb,result){
   if(!result.ok){cb({error:result.error});error(socket,result.error);return false;}
   cb(result);return true;
 }
-function syncChallengeTimer(room){
+// Give a disconnected viewer time to reconnect. Solo play stays paused
+// while its owner is away. Connected viewers have no reading deadline.
+function offlineViewers(room){
   const q=room.pending;
-  const active=room.status==='playing'&&['claim','counterClaim'].includes(q?.kind)&&q.stage==='challenge'&&Number.isFinite(q.challengeDeadline);
-  const key=active?`${q.decisionId}:${q.challengeDeadline}`:null;
-  const previous=challengeTimers.get(room.code);
+  if(q?.kind!=='look'||!room.players.some(p=>!p.bot&&p.connected))return [];
+  return q.viewers.filter(id=>member(room,id)?.connected===false);
+}
+function syncDecisionTimer(room){
+  const q=room.pending;
+  const challenge=room.status==='playing'&&['claim','counterClaim'].includes(q?.kind)&&q.stage==='challenge'&&Number.isFinite(q.challengeDeadline);
+  const offline=offlineViewers(room);
+  const active=challenge||offline.length>0;
+  const key=active?`${q.decisionId}:${challenge?q.challengeDeadline:offline.join(',')}`:null;
+  const previous=decisionTimers.get(room.code);
   if(active&&previous?.key===key)return;
-  if(previous){clearTimeout(previous.timer);challengeTimers.delete(room.code);}
+  if(previous){clearTimeout(previous.timer);decisionTimers.delete(room.code);}
   if(!active||shuttingDown)return;
-  const timer=setTimeout(()=>{
-    if(challengeTimers.get(room.code)?.key!==key)return;
-    challengeTimers.delete(room.code);
-    if(rooms.get(room.code)?.pending?.decisionId!==q.decisionId)return;
-    try{if(!expireRoom(room.code))syncChallengeTimer(room);}
-    catch{
-      // A failed write never advances the published game. Retry the same
-      // saved deadline; there is no fresh challenge window.
-      const retry=setTimeout(()=>{challengeTimers.delete(room.code);syncChallengeTimer(room);},1000);retry.unref();
-      challengeTimers.set(room.code,{key,timer:retry});
-    }
-  },Math.max(0,q.challengeDeadline-Date.now()));
-  timer.unref();challengeTimers.set(room.code,{key,timer});
+  function schedule(delay){
+    const timer=setTimeout(()=>{
+      if(decisionTimers.get(room.code)?.timer!==timer)return;
+      decisionTimers.delete(room.code);
+      if(rooms.get(room.code)?.pending?.decisionId!==q.decisionId)return;
+      try{
+        if(challenge){
+          if(!expireRoom(room.code))syncDecisionTimer(room);
+          return;
+        }
+        const result=transitions.run(room.code,null,'returnOfflineLooks',{},next=>{
+          for(const id of offlineViewers(next)){
+            if(!offline.includes(id))continue;
+            const returned=game.closeLook(next,id,member(next,id).lookId);
+            if(!returned.ok)return returned;
+          }
+          return {ok:true};
+        });
+        if(result.ok)emitRoom(room.code);
+        else syncDecisionTimer(room);
+      }catch{
+        // Retry the same decision if the transaction was not committed.
+        schedule(1000);
+      }
+    },delay);
+    timer.unref();decisionTimers.set(room.code,{key,timer});
+  }
+  schedule(challenge?Math.max(0,q.challengeDeadline-Date.now()):30000);
 }
 function notifyDirectory(){
   const signature=JSON.stringify(availableRooms(rooms));
@@ -77,12 +116,39 @@ function notifyDirectory(){
   directoryTimer=setTimeout(()=>{directoryTimer=null;for(const socket of browserSubscribers)socket.emit('publicRoomsChanged');},150);
   directoryTimer.unref();
 }
+function cancelBot(code){
+  const entry=botTimers.get(code);
+  if(entry){clearTimeout(entry.timer);botTimers.delete(code);}
+}
+// A scheduled move belongs to this exact committed room revision. A human
+// decision, disconnect, rematch or expired claim invalidates the old timer.
+function syncBots(room,retries=0){
+  const {code,revision}=room,id=bots.actor(room);
+  if(shuttingDown||!id)return cancelBot(code);
+  if(botTimers.get(code)?.revision===revision)return;
+  cancelBot(code);
+  const delay=room.pending||room.challengeLosses?.length?550:1750;
+  const timer=setTimeout(()=>{
+    if(botTimers.get(code)?.timer!==timer)return;
+    botTimers.delete(code);
+    if(shuttingDown||rooms.get(code)!==room||room.revision!==revision)return;
+    try{
+      if(expireRoom(code))return;
+      const result=transitions.run(code,null,'bot',{},next=>bots.step(next,id));
+      if(result.ok)return emitRoom(code);
+    }catch{console.error('Bot decision could not be saved.');}
+    if(retries<2)syncBots(room,retries+1);
+  },delay);
+  timer.unref();botTimers.set(code,{timer,revision});
+}
 function emitRoom(code){
   try{if(cleanupRoom(code))return;}catch{console.error('Room cleanup could not be saved.');}
   notifyDirectory();
   const room=rooms.get(code);if(!room)return;
-  syncChallengeTimer(room);
+  syncDecisionTimer(room);
+  syncBots(room);
   const publicRoom=game.publicState(room),serverNow=Date.now();
+  publicRoom.shikiAvailable=runtime.shikiEnabled||!!room.shiki;
   for(const p of [...room.players,...(room.spectators||[])]){
     const socket=socketsByPlayer.get(p.id);
     if(socket&&socket.data.room===code&&socket.data.playerId===p.id)socket.emit('state',{room:publicRoom,you:game.privateState(room,p.id),serverNow});
@@ -92,7 +158,7 @@ function cleanupRoom(code,now=Date.now()){
   const room=rooms.get(code);if(!room||!shouldRemove(room,now,config.lobbyTtl))return false;
   // Removal, credential revocation and receipt/entry cleanup commit together.
   transitions.run(code,null,'deleteEmptyRoom',{},()=>({ok:true}),{remove:true});
-  const timer=challengeTimers.get(code);if(timer)clearTimeout(timer.timer);challengeTimers.delete(code);
+  const timer=decisionTimers.get(code);if(timer)clearTimeout(timer.timer);decisionTimers.delete(code);cancelBot(code);
   notifyDirectory();return true;
 }
 function sweepRooms(){
@@ -122,6 +188,7 @@ function nextCode(){
 function seat(id,name,ready=false){return {id,name:name.trim(),coins:0,influences:[],alive:true,ready,connected:true,commandSequence:0};}
 function validateJoin(room,name,spectator=false){
   if(!room)return {ok:false,error:'Room not found.'};
+  if(room.players.some(p=>p.bot))return {ok:false,error:'This is a solo game.'};
   if(!spectator&&room.status!=='lobby')return {ok:false,error:'This game has already started. Join as a spectator instead.'};
   if(spectator&&(room.spectators||[]).length>=config.maxSpectators)return {ok:false,error:'This room has reached its spectator limit.'};
   if(!spectator&&room.players.length>=Math.min(game.MAX_PLAYERS,room.maxPlayers??game.MAX_PLAYERS))return {ok:false,error:'This room is full.'};
@@ -234,7 +301,7 @@ io.on('connection',socket=>{
     const code=socket.data.room,id=socket.data.playerId,room=rooms.get(code);
     if(!room||!member(room,id))return cb({error:'You are not in a room.'});
     expireRoom(code);
-    const closing=room.status==='lobby'&&room.players.length===1&&room.players[0].id===id;
+    const closing=room.hostId===id&&((room.status==='lobby'&&room.players.length===1)||room.players.some(p=>p.bot));
     const result=transitions.run(code,id,'leaveRoom',data,next=>{
       const p=next.players.find(p=>p.id===id);
       if(next.status==='playing'&&p?.alive){const r=game.forfeitPlayer(next,id);if(!r.ok)return r;}
@@ -251,7 +318,7 @@ io.on('connection',socket=>{
     if(!reply(socket,cb,result))return;
     socketsByPlayer.delete(id);socket.data.playerId=null;socket.data.room=null;
     if(closing){
-      const timer=challengeTimers.get(code);if(timer)clearTimeout(timer.timer);challengeTimers.delete(code);
+      const timer=decisionTimers.get(code);if(timer)clearTimeout(timer.timer);decisionTimers.delete(code);cancelBot(code);
       for(const p of room.spectators||[]){const peer=socketsByPlayer.get(p.id);if(peer){peer.data.playerId=null;peer.data.room=null;peer.emit('kicked',{message:'The host closed the room.'});}socketsByPlayer.delete(p.id);}
     }else emitRoom(code);
     notifyDirectory();
@@ -264,7 +331,7 @@ io.on('connection',socket=>{
       else{
         if(room.hostId!==id)return {ok:false,error:'Only the host can remove players.'};
         const target=room.players.find(p=>p.id===data.targetId);
-        if(room.status!=='playing'||!target||target.id===id||!target.alive||!target.influences.length)return {ok:false,error:'This player cannot be removed.'};
+        if(room.status!=='playing'||!target||target.id===id||!target.alive||(!target.influences.length&&room.pending?.purpose!=='draft'))return {ok:false,error:'This player cannot be removed.'};
         if(target.connected!==false)return {ok:false,error:'Only disconnected players can be removed.'};
         target.connected=false;
         r=target.alive?game.forfeitPlayer(room,target.id):{ok:true};
@@ -288,29 +355,30 @@ io.on('connection',socket=>{
     }
   });
   on('setRevealFactions',(data,cb)=>run(socket,'setRevealFactions',data,(room,id)=>{const valid=ownerSettings(room,id);if(valid.ok)room.revealFactions=data.enabled;return valid;},cb));
+  on('setShiki',(data,cb)=>{
+    if(!runtime.shikiEnabled)return reply(socket,cb,{ok:false,error:'This setting is unavailable.'});
+    run(socket,'setShiki',data,(room,id)=>game.configureShiki(room,id,data),cb);
+  });
   on('setTreasuryMode',(data,cb)=>run(socket,'setTreasuryMode',data,(room,id)=>game.configureTreasuryMode(room,id,data),cb));
   on('setMaxPlayers',(data,cb)=>run(socket,'setMaxPlayers',data,(room,id)=>game.configureMaxPlayers(room,id,data.maxPlayers),cb));
   on('setChallengeTimer',(data,cb)=>run(socket,'setChallengeTimer',data,(room,id)=>game.configureChallengeTimer(room,id,data),cb));
   on('ready',(data,cb)=>run(socket,'ready',data,(room,id)=>{const p=room.players.find(p=>p.id===id);if(!p||room.status!=='lobby')return {ok:false,error:'Only lobby players can change readiness.'};p.ready=data.ready;return {ok:true};},cb));
-  on('rematch',(data,cb)=>run(socket,'rematch',data,(room,id)=>require('./rematch').returnToLobby(room,id),cb));
+  on('rematch',(data,cb)=>run(socket,'rematch',data,(room,id)=>{
+    const result=require('./rematch').returnToLobby(room,id);
+    return result.ok?applyLobbyFeatures(room):result;
+  },cb));
   on('startGame',(data,cb)=>run(socket,'startGame',data,(room,id)=>{
     if(room.hostId!==id)return {ok:false,error:'Only the host can start the game.'};
     if(room.status!=='lobby')return {ok:false,error:'This match has already started.'};
+    if(data.bots===3){const added=bots.add(room,id);if(!added.ok)return added;}
     if(room.players.length<2)return {ok:false,error:'At least 2 players are required.'};
     if(room.players.length>Math.min(game.MAX_PLAYERS,room.maxPlayers??game.MAX_PLAYERS))return {ok:false,error:'Room capacity exceeded.'};
     if(room.players.some(p=>p.connected===false))return {ok:false,error:'Everyone must be connected to start.'};
     if(room.players.some(p=>!p.ready))return {ok:false,error:'Everyone must be ready.'};
-    game.startGame(room);return {ok:true};
+    if(room.shiki&&!runtime.shikiEnabled)return {ok:false,error:'This setting is unavailable.'};
+    game.startGame(room,{shuffleSeats:data.bots!==3});return {ok:true};
   },cb));
-  const actions={
-    action:(r,id,d)=>game.performAction(r,id,d.action,d.targetId),
-    passChallenge:(r,id,d,now)=>game.passChallenge(r,id,now),challenge:(r,id,d,now)=>game.challenge(r,id,now),
-    loseInfluence:(r,id,d)=>game.loseInfluence(r,id,d.cardIndex),
-    declineCounter:(r,id,d,now)=>game.declineCounter(r,id,now),
-    counter:(r,id,d)=>game.chooseCounter(r,id,d.counter),summonChoice:(r,id,d)=>game.chooseSummon(r,id,d.choice,d.cardIndex),
-    intrigueReveal:(r,id,d)=>game.revealIntrigue(r,id,d.cardIndex),intrigueSharing:(r,id,d)=>game.chooseIntrigueSharing(r,id,d.share,d.indices),
-    sharePrivateIntel:(r,id,d)=>game.sharePrivateIntel(r,id,d.targetId,d.slot),endTurn:(r,id)=>game.requestEndTurn(r,id)
-  };
+  const actions=game.commands;
   for(const [event,operation] of Object.entries(actions))on(event,(data,cb)=>run(socket,event,data,(room,id,now)=>operation(room,id,data,now),cb));
   socket.on('disconnect',()=>{
     browserSubscribers.delete(socket);abuse.release(socket);
@@ -326,14 +394,15 @@ io.on('connection',socket=>{
   });
 });
 // Replay no commands or randomness: restore and expire each saved deadline once.
-for(const room of rooms.values()){if(cleanupRoom(room.code))continue;expireRoom(room.code);syncChallengeTimer(room);}
+for(const room of rooms.values()){if(cleanupRoom(room.code))continue;expireRoom(room.code);syncDecisionTimer(room);}
 cleanupTimer=setTimeout(sweepRooms,config.cleanupInterval);cleanupTimer.unref();
 telemetry?.start(()=>({connections:abuse.total,rooms:rooms.size}));
 server.listen(runtime.port,runtime.host,()=>console.log(`Uramaku running on http://localhost:${server.address().port}`));
 function shutdown(){
   if(shuttingDown)return;shuttingDown=true;
   if(directoryTimer)clearTimeout(directoryTimer);if(cleanupTimer)clearTimeout(cleanupTimer);browserSubscribers.clear();
-  for(const {timer} of challengeTimers.values())clearTimeout(timer);challengeTimers.clear();
+  for(const code of botTimers.keys())cancelBot(code);
+  for(const {timer} of decisionTimers.values())clearTimeout(timer);decisionTimers.clear();
   telemetry?.stop();
   io.close(()=>{store.close();if(server.listening)server.close();});
 }

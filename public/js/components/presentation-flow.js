@@ -4,7 +4,7 @@
  const sessions=new WeakMap();
  const text=(key,lang)=>root.URAMAKU_I18N.get(key,lang);
  function session(container){let value=sessions.get(container);if(!value){value={code:null,impacts:new Map(),jobs:new Set(),decorations:new Set(),waiters:new Set(),intro:null,summon:null,decision:null,queue:[],current:null};sessions.set(container,value);}return value;}
- const selectors='.game-actions-panel .actions,.player-decision-overlay,.t-decision,.t-choices,[data-lose],[data-summon-replace],[data-intrigue-reveal],[data-share-private-target],.selectable-target';
+ const selectors='.game-actions-panel .actions,.player-decision-overlay,.t-decision,.t-choices,[data-lose],[data-choose-card],[data-summon-replace],[data-intrigue-reveal],[data-share-private-target],.selectable-target';
  function lock(container){
   const busy=!!session(container).current;
   container.classList.toggle('presentation-busy',busy);

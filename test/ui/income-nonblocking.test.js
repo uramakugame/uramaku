@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),game=require('../../shared/game'),roo
 async function main(){
  for(const lang of ['en','jp']){
   const p=(id,roles)=>({id,name:id,coins:4,influences:roles,alive:true,connected:true,ready:true,privateInvestigations:{},intrigueVisibility:[0,0]}),r=game.createGame('FAST',p('a',['kingpin','lord']));Object.assign(r,{status:'playing',players:[p('a',['kingpin','lord']),p('b',['magistrate','assassin'])],challengeTimerEnabled:false,turnNumber:1});
-  assert(game.performAction(r,'a','extort','b').ok);const before={room:game.publicState(r),you:game.privateState(r,'b')};assert(game.declineCounter(r,'b').ok);const after={room:game.publicState(r),you:game.privateState(r,'b')};
+  assert(game.performAction(r,'a','extort','b').ok);assert(game.passChallenge(r,'b').ok);const before={room:game.publicState(r),you:game.privateState(r,'b')};assert(game.declineCounter(r,'b').ok);const after={room:game.publicState(r),you:game.privateState(r,'b')};
   const h=roomHarness(lang),animations=[];h.window.matchMedia=()=>({matches:false});Object.getPrototypeOf(h.app).animate=function(frames,options){const item={element:this,frames,options,done:false};animations.push(item);return{cancel(){if(!item.done){item.done=true;item.cancel?.();}},finished:{then(resolve,reject){item.complete=()=>{if(!item.done){item.done=true;resolve();}};item.cancel=reject;}}};};
   const flow=h.window.URAMAKU_PRESENTATION;h.paint(before.room,before.you);let completed=0;
   flow.enqueue(h.app,{code:r.code,run:(complete,current)=>h.window.URAMAKU_FEEDBACK.present({container:h.app,before:before.room,after:after.room,oldYou:before.you,you:after.you,lang,current,render:(room,you)=>h.paint(room,you),complete:()=>{h.paint(after.room,after.you);completed++;complete();}})});

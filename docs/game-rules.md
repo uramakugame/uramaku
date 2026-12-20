@@ -1,59 +1,65 @@
-# Current gameplay rules
+# Rules for online play
 
-The printed English ability text is stored in `shared/i18n.js`. The engine is `shared/game.js`, also exported by `server/game.js`. This page summarizes the implemented interactions for developers.
+The [tabletop comparison](tabletop-parity.md) records the printed sources, changes and online decisions. `shared/game.js` is authoritative for multiplayer, tutorials and the guided match. The browser receives legal roles, the current season, costs and other values with each room snapshot.
 
-## Setup and turns
+## Setup
 
-A match supports 2–6 players. Each begins with two hidden influences and one coin. At the start of each turn, the active player receives one Income, then chooses an action. The final surviving player wins. Optional visible factions show Order or Underworld on hidden cards, including the top card of the draw pile. The deck display shows the remaining draw-pile count; it reveals only the top card’s faction in faction mode.
+| Setting | Classic | Shiki with 2 influences | Shiki with 3 influences (default) |
+| --- | --- | --- | --- |
+| Players | 2–6 | 2–6 | 2–6 |
+| Characters, 3 copies each | 6 | 6 or 8 | 8 |
+| Starting influences | 2 | 2 | 3 |
+| Starting coins | 1 | 1 | 2 |
+| Riot supply per player, including starting coins | **5**, 6 or 7 | **5**, 6 or 7 | **7**, 8 or 9 |
+| Riot wealth goal for 2 / 3 / 4–6 starting players | 10 / 12 / 14 | 10 / 12 / 14 | 12 / 14 / 16 |
 
-Earn gains one additional coin. Purge costs seven coins and removes an opponent's influence. In Standard Mode, holding ten or more coins after Income makes Purge mandatory. Riot Mode uses a finite supply, Riot actions and an additional wealth victory, described in [Riot Mode](treasury-mode.md).
+Classic mixes the cards into one deck. In the Shiki lobby, choose three influences to include all eight characters. Choose two to keep all eight or exclude one pair. The pairs are Lord and Courtesan, Shrine Maiden and Abbot, Swordsman and Assassin, and Magistrate and Kingpin. Selecting another pair restores the previous one. Each included role has three copies and can be claimed, even as a bluff. Roles outside the cast have neither an action nor a counter. Factions and Riot work with either deck. Selecting Shiki turns on Seasons. The host can turn it off. Changing the starting hand resets the Riot supply to the default shown in bold. The choice of Seasons and characters leaves the starting economy unchanged.
 
-## Claims and counters
+## Turns and claims
 
-Role claims can be bluffs. Players still holding influences may challenge within the configured time limit (fifteen seconds by default). The host can set 10–60 seconds or disable the timer before starting. Everyone passing can close a challenge window sooner. A truthful claimant proves a matching card, discards it and draws a replacement; the challenger owes one influence. A caught bluff costs the claimant an influence and cancels that claim.
+1. Randomize the seats once. Deal one card per player per pass. Begin with the first seat, collect Income and take one action. Continue clockwise past eliminated seats. Each wrap starts a new round.
+2. Normally Income gives 1 coin. Earn adds 1. Purge costs 7 and removes one influence. General actions cannot be challenged or countered. At 10 or more coins after Income the only action outside Riot is Purge.
+3. Pay declaration costs immediately, even when bluffing. Other active players may challenge. The first accepted challenge settles the claim. Passing, or running out the optional timer, closes that player's opportunity. The default is 15 seconds, adjustable from 10 to 60 or untimed.
+4. A false claimant loses an influence. Cancel a false action. A false counter lets the original action proceed. A truthful claimant proves the role, draws a replacement, then puts the proved card into the reusable discard. The challenger loses an influence. If the last opponent challenges with just one influence left and loses, show the proved role, reveal the lost influence and announce the winner. Skip the replacement draw.
+5. Only the target can counter. With a legal counter available, **Counter** closes the original challenge for everyone immediately and opens the usual choice of a role or **Allow action**. The first valid challenge or shortcut the server receives wins. **Pass** leaves other players free to challenge and preserves the normal counter choice if the action stands. Challenging the action forfeits that choice. Highlighting is private and shows held, affordable roles. You may also bluff. Declaring a counter opens a separate challenge window.
+6. Reveal lost influences permanently. Select which cards to lose unless every remaining card is owed. A three-card hand losing two can choose both. On elimination resolve any owed Extort before returning remaining coins. The last player with influence wins.
 
-The target of Intrigue, Assassinate or Extort can choose **Challenge**, **Allow action**, or any legal counter immediately in the same panel. Counter roles may be bluffs; Hire Guard requires 5 coins. Allow action commits the target to no challenge or counter, while other players retain their challenge opportunity. Challenging forfeits the target's later counter, even if they survive. Selecting a counter immediately closes the original challenge window, pays its cost and opens a fresh counter-claim challenge window. A caught counter bluff resumes the original action without reopening that action's challenge window.
+## Characters
 
-The timer limits challenges only. Expiry leaves an undecided target an untimed counter-or-allow choice. A third-party failed challenge requires its loss selection and public reveal before the target's next counter choice. Intrigue concealment choices and the extra Summon draw also wait for that reveal. Automatic effects and separate unavoidable losses can proceed in parallel; the next turn waits for everything. Gossip uses the exchange-before-replacement order described below. Existing final-card and automatic double-loss rules remain in force.
+| Faction | Role | Action | Counter |
+| --- | --- | --- | --- |
+| Order | Lord | Tax collects 2 from the treasury. | Authority blocks Intrigue. |
+| Veil | Courtesan | Intrigue makes the target privately show each held card or pay the investigator 1 per card concealed. | Gossip blocks Intrigue. Each participant chooses 1 surviving card to show the other in private. No payment. |
+| Order | Shrine Maiden | Divine takes 1 coin, inspects the top influence privately and returns it. | Purify blocks Curse. |
+| Veil | Abbot | Curse targets a player with at least 5 coins. They pay 2 to the treasury or lose 1 influence. | Renounce blocks Curse. Publicly discard a hidden card of your choice and replace it. |
+| Order | Swordsman | Contract costs 5 and removes 1 influence. It cannot be countered. | Retaliate costs 5, blocks Assassinate and removes 1 attacker influence. |
+| Veil | Assassin | Assassinate costs 3 and removes 1 influence. | False Trail blocks Assassinate. |
+| Order | Magistrate | Summon draws 1 privately. Discard the draw or replace a held card. | Enforce blocks Extort. The attacker chooses to pay the Magistrate 2 or lose 1 influence. Short funds force the loss. |
+| Veil | Kingpin | Extort takes up to 2 coins from an opponent with coins. | Intimidate blocks Extort. |
 
-## Roles
+The Shrine Maiden and Abbot belong to Shiki. Gossip choices use the surviving hands after proof replacement and challenge losses. Private information can be discussed. A private reveal never removes an influence from play or lets a player show it to the table.
 
-| Role | Action | Counter |
-| --- | --- | --- |
-| Lord | Tax collects two coins | Authority blocks Intrigue |
-| Courtesan | Intrigue investigates eligible hidden influences privately, with one coin per concealed influence paid to the investigator | Gossip privately reveals both participants' remaining influences to each other |
-| Swordsman | Hire Blade costs five coins and removes an influence, with a challenge window and no counter | Hire Guard costs five coins on declaration and counters Assassinate by removing an influence from its attacker |
-| Assassin | Assassinate costs three coins and removes an influence | False Trail blocks Assassinate |
-| Magistrate | Summon automatically draws one private card and discards either it or a replaced influence | Enforce blocks Extort and makes its attacker pay the claimant two coins or lose an influence if unable to pay |
-| Kingpin | Extort takes two coins, limited by the target's available balance | Intimidate blocks Extort |
+**Return influences** ends the private look. The next turn and its Income wait for the investigator after Intrigue or for both players after Gossip. A block or full concealment skips this step. A connected player can take as long as needed. If a viewer disconnects while another human player is present, the server returns their influences after 30 seconds unless they reconnect.
 
-## Card selections and information
+## Faction
 
-Influence-loss, Intrigue concealment and Summon replacement choices use the player's actual influence cards on the board. A final influence loss is automatic. Summon draws automatically when its challenge resolves and reveals the private draw on top of the deck after proof presentation finishes. Instructions and the Discard draw button stay in Current Turn. Clicking a held influence immediately replaces it with the draw; Discard draw keeps the original hand. After a failed Summon challenge, the proved Magistrate is replaced first. The challenger then selects and reveals their lost influence. Only then does Summon draw its separate private preview and offer the card choice. The preview waits for the preceding proof and public loss animations to finish. The next turn waits for the Summon choice. Loot pauses while Summon or challenge penalties are resolving.
+The two piles contain 9 cards each in the base game or 12 each with the full expansion. Each player chooses Order or Veil for one card in clockwise seat order, repeating from the first seat for every pass. Backs are visible. Bluff any role included in play.
 
-Discovered influences remain private until the investigator shares a discovered card publicly. Card replacement invalidates its recorded knowledge. Eliminated influences remain face up and permanently out of circulation. Reusable discards are shuffled into a new deck when the draw pile runs out.
+Choose the deck for each later draw or inspection, including replacements. Return reusable discards to the correct faction. If one draw pile is empty, use the other. When both run out, shuffle each discard pile separately on demand. A card being proved cannot enter its own replacement draw. Lost influences stay out of both piles.
 
-Enforce collects the full 2 coins from the original Extort attacker or makes that attacker lose one influence. With 0 or 1 coin, no partial payment is made. If that attacker unsuccessfully challenges a truthful Magistrate claim while unable to pay 2, both influences are lost automatically: one for the challenge and one for Enforce. If the attacker can afford 2 coins, payment happens immediately and still applies if the failed challenge eliminates their last influence; Treasury refunds only their remaining coins. A third-party challenger loses only their own challenge penalty; the original attacker still separately owes the counter.
+For a two-card draw, reserve the first pick before the second. If there is only one card left across both draw piles, take it and refill before the second pick. If one remains in each pile, take both. Two inspected cards from one deck can change order. Split inspections return to their respective decks.
 
-Gossip resolves as soon as its Courtesan claim is proved: privately exchange the two participants' current hands, replace the proved Courtesan, then settle the challenger's influence-loss choice. The replacement becomes hidden, including when it has the same role as the old card. Other discovered cards remain known. If the Intrigue initiator is the challenger, Gossip sees their hand before the loss; losing a card removes that card's old knowledge and shifts surviving indices normally. A third-party challenger receives no private information. This exchange also precedes an automatic final-card challenge loss. A caught Gossip bluff still cancels the counter and resumes Intrigue normally.
+## Seasons
 
+Start in Spring and advance once per round, returning to Spring after Winter. Without Seasons, use normal values year-round.
 
-When the target loses their last influence by unsuccessfully challenging a genuine Kingpin, Extort still transfers up to 2 of their coins. In Riot Mode this precedes refunding their remaining coins. Influence elimination does not erase the accepted coin transfer; victory is settled after it. A surviving target who challenged has forfeited countering. Extort transfers immediately while their loss selection is pending.
-
-
-## Independent failed-challenge resolution
-
-| Accepted claim | What may continue while the challenger selects a loss |
+| Season | Effects |
 | --- | --- |
-| Tax | Collect 2 immediately; preserve the existing instant victory when a final opponent automatically loses their last influence before payout |
-| Summon | Replace the proved Magistrate, wait for the challenge-loss reveal, then draw and choose the Summon card |
-| Extort | Wait for the loss reveal before an undecided target can counter/allow. If already allowed or personally challenged, transfer coins immediately |
-| Intrigue | Wait for the challenge-loss reveal before counter or concealment choices; inspect only surviving target cards |
-| Assassinate | Wait for an undecided target's defense; if already allowed, its mandatory loss may run alongside the challenge penalty |
-| Hire Blade | Its unavoidable target loss may run alongside the third-party penalty. A targeted failed challenger loses both automatically |
-| Authority / False Trail / Intimidate | Block immediately; the challenge penalty still must be settled |
-| Enforce | Pay 2 immediately when affordable; otherwise resolve the separate Enforce loss. An attacking failed challenger unable to pay loses both automatically |
-| Hire Guard | The attacking player owes an influence independently of a third-party challenge penalty; an attacking failed challenger loses both automatically |
-| Gossip | Exchange current hands immediately after proof, replace Courtesan with a hidden card, then settle the challenge penalty |
+| Spring | Income 2. Tax 3. Intrigue must show at least 1 card. Gossip shows 2 each, or 1 if that is all the player has. |
+| Summer | Earn 2. Divine inspects 2 and still collects at most 1. Curse costs the target 3 or an influence. Renounce discards privately. |
+| Fall | Purge 6. Overthrow 4. Contract 4. Assassinate 2. Retaliate 4. |
+| Winter | No Income. Loot takes up to 2. Summon draws 2 and discards any 2 from the combined hand and draws. Extort takes up to 3. Enforce costs 3 or an influence. |
 
-General Earn, Purge, Loot and Overthrow have no role claim to challenge. A caught bluff continues to use the existing claimant-loss-first flow. No new action or next-turn Income occurs until all required decisions are finished. Multiple pending penalties have separate durable decision IDs; resolving one cannot clear or replay another.
+## Riot
+
+Riot adds immediate wealth victory, removes mandatory Purge and uses a fixed coin supply. Riot begins as soon as the treasury empties, even during Income. Loot replaces Earn and Overthrow replaces Purge. During Riot, Tax is unavailable. Selecting a held Lord explains why Tax would return 0 coins. Divine still allows inspection when there are no coins to take. Payments to the treasury restore Order immediately. See [Riot examples and checks](treasury-mode.md).

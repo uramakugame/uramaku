@@ -1,0 +1,259 @@
+/* Jade home page and room setup. */
+body:has(.lobby-shell.jade) {
+  --type:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --body:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --display:Cinzel,"Iowan Old Style",Georgia,serif;
+  --text:#fbf1dd;--subtle:#bfd1c9;--detail:#efca86;--base:#102623;--surface:#17342f;
+  --inside:#f7e5c009;--edge:#e7d5a632;--on:#365546;--btn:#e9c483;--label:#19291e;
+  --ready:#a2dbaf;--wait:#e2bd9b;--radius:12px;--mini:7px;
+  background:radial-gradient(ellipse at 68% 23%,#35605070,transparent 56%),
+    repeating-linear-gradient(25deg,#fff5cb04 0 1px,transparent 1px 4px),var(--base);
+  color:var(--text);font-family:var(--body);background-attachment:fixed;
+}
+.lobby-shell.jade {
+  max-width:1230px;padding:0 clamp(18px,4vw,58px) 55px;
+  font:15px/1.45 var(--body);color:var(--text);isolation:isolate
+}
+.jade :is(h1,h2,h3,p) {color:inherit}
+.jade a {color:var(--detail);text-underline-offset:4px}
+.jade :is(button,a,summary):focus-visible,.room-entry-dialog :focus-visible {
+  outline:2px solid currentColor;outline-offset:4px
+}
+.jade .project-mast {display:flex;align-items:center;margin:0;padding:20px 0;gap:14px;text-align:left}
+.jade .project-mast .jp {font:600 20px/1 "Noto Serif JP",var(--type);letter-spacing:-.05em;color:var(--detail)}
+.jade .project-wordmark {font:600 16px/1 var(--display);letter-spacing:.2em;color:var(--text)}
+.jade:has(.lobby-welcome) .project-wordmark {display:none}
+.jade .project-mast .sub {font:600 10px/1.25 var(--body);letter-spacing:.25em;color:var(--subtle)}
+.jade .project-beta {margin-left:auto;color:var(--detail);background:transparent;border:0;
+  font:600 10px/1.2 var(--body);text-transform:uppercase;letter-spacing:.16em;padding:0}
+.jade .project-beta:before {content:"";display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:currentColor;margin:0 9px 1px 0}
+.jade .lobby-welcome {
+  display:grid;align-content:center;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas:"intro art" "play art" "learn art" "disclosure disclosure" "campaign campaign";
+  grid-template-rows:1fr auto 1fr auto auto;gap:0 clamp(26px,4.5vw,75px);
+}
+.jade .front-art {grid-area:art;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;position:relative;min-width:0;isolation:isolate}
+.jade .lobby-welcome-intro {grid-area:intro;align-self:end;text-align:left;color:var(--text);margin:0}
+.jade .lobby-eyebrow,.jade .section-title {
+  color:var(--detail);text-transform:uppercase;font:600 11px/1.5 var(--body);letter-spacing:.15em
+}
+.jade .lobby-welcome-intro h1 {font:500 clamp(42px,6.2vw,81px)/1.16 var(--display);
+  margin:9px 0;color:var(--text);letter-spacing:.025em;text-transform:uppercase}
+.jade .lobby-welcome-intro p {font:400 clamp(18px,1.68vw,23px)/1.42 var(--type);max-width:35ch;text-wrap:balance;color:var(--subtle);margin:0}
+.jade .lobby-entry-actions {grid-area:play;max-width:none;margin:28px 0 0;gap:0}
+.jade .lobby-entry-buttons {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.jade .lobby-entry-language:empty {display:none}
+.jade :is(button,input,select) {font-family:var(--body)}
+.jade :is(.lobby-entry-buttons,.lobby-dashboard) button,
+.jade .lobby-entry-buttons #playBots {
+  border:1px solid var(--edge);border-radius:var(--mini);background:var(--inside);color:var(--text);
+  box-shadow:none;text-shadow:none;min-height:38px;font:600 13px/1.3 var(--body);letter-spacing:0
+}
+.jade .lobby-entry-buttons :is(button,#playBots) {
+  grid-column:auto;min-height:56px;font-size:16px;padding:10px
+}
+.jade .lobby-entry-buttons #create,.jade .lobby-dashboard button.primary {
+  color:var(--label);border-color:var(--btn);background:var(--btn)
+}
+.jade :is(.lobby-entry-buttons,.lobby-dashboard) button:enabled:hover,
+.jade .lobby-entry-buttons #playBots:hover {border-color:var(--detail);background:var(--on);color:var(--text);transform:none}
+.jade .lobby-entry-buttons #create:hover,.jade .lobby-dashboard button.primary:enabled:hover {filter:brightness(1.12)}
+.jade .learn-links {grid-area:learn;align-self:start;display:grid;justify-items:start;margin-top:16px}
+.jade .classic-rules {display:inline-flex;gap:8px;align-items:baseline;padding:5px 0;
+  color:var(--subtle);font-size:13px;text-decoration:none}
+.jade .classic-rules small {color:var(--detail);font-size:12px}
+.jade .classic-rules:hover {color:var(--text);text-decoration:underline}
+.jade .lobby-tutorial-link {display:flex;justify-content:start;
+  margin:0;gap:8px;max-width:none;padding:6px 0;border:0;background:none;
+  color:var(--subtle);text-align:left;font-size:13px;line-height:1.5;flex-wrap:wrap}
+.jade .lobby-tutorial-link :is(strong,span) {color:var(--detail)}
+.jade .lobby-tutorial-link:hover {color:var(--text);text-decoration:underline;text-underline-offset:4px}
+.jade .project-disclosure {grid-area:disclosure;font-size:12px;line-height:1.6;color:var(--subtle);
+  text-align:center;margin:28px 0 24px}
+.jade .project-campaign {grid-area:campaign;background:transparent;color:var(--text);border:0;border-radius:0;
+  box-shadow:none;border-block:1px solid var(--edge);margin:0;padding:24px 0}
+.jade .project-campaign .section-title {color:var(--detail)}
+.jade .project-campaign h2 {font:400 23px/1.3 var(--type)}
+.jade .project-campaign p,.jade .project-campaign .project-placeholder small,
+.jade .project-footer,.jade .project-footer small {color:var(--subtle)}
+.jade .project-footer {padding:22px 0;gap:20px;flex-wrap:wrap;font:400 12px/1.5 var(--body)}
+
+/* Jade — a fan of influences, set on the felt of the game table. */
+.jade .front-art {min-height:clamp(430px,44vw,535px);background:radial-gradient(ellipse,#71968133,transparent 68%)}
+.jade .front-art:before,.jade .front-art:after {
+  content:"";position:absolute;width:97%;aspect-ratio:1.3;border-radius:50%;border:1px solid #e5c07a52;
+  box-shadow:inset 0 0 0 5px #163831, inset 0 0 0 6px #e5c07a42;transform:rotate(-12deg)
+}
+.jade .front-art:after {transform:rotate(10deg) scale(.91);box-shadow:none}
+.fan-influence {grid-area:1/1;aspect-ratio:11/15;width:43%;border-radius:6%/4.4%;
+  position:relative;overflow:hidden;transform-origin:50% 100%;background:#1a2e27;
+  box-shadow:0 22px 38px #0006,0 0 0 1px #f9db9ec2,0 0 0 5px #12251f;z-index:2}
+.fan-influence img {height:100%;width:100%;display:block;object-fit:cover}
+.fan-influence:before {content:"";position:absolute;inset:4%;border:1px solid #f6df9d7a;border-radius:4%/3%}
+.fan-influence:first-child {transform:translate(-27%,6%) rotate(-17deg)}
+.fan-influence:nth-child(2) {z-index:3;transform:translateY(-6%)}
+.fan-influence:last-child {transform:translate(27%,6%) rotate(17deg)}
+/* The real waiting room, including the guest and spectator states. */
+.jade .lobby-dashboard {color:var(--text)}
+.jade .lobby-intro {padding:10px 0 22px;color:inherit;gap:12px}
+.jade .lobby-intro h1 {font:400 clamp(26px,3.5vw,43px)/1.15 var(--type);margin:4px 0}
+.jade .room-name-line {display:flex;align-items:center;gap:10px}
+.jade .room-name-line h1 {min-width:0;overflow-wrap:anywhere}
+.jade #editRoomName {
+  display:inline-grid;place-items:center;flex:none;width:36px;min-height:36px;
+  color:var(--detail);background:transparent;border-radius:50%;padding:0
+}
+.jade #editRoomName:enabled:hover {background:var(--on);border-color:var(--detail)}
+.jade .room-name-editor {display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:5px 0}
+.jade .lobby-dashboard .room-name-editor input[type=text] {
+  flex:1 1 200px;margin:0;min-width:0;padding:6px 10px;font:400 23px/1.25 var(--type)
+}
+.jade .room-name-editor button {padding:8px 12px}
+.jade .lobby-intro .setup-summary {color:var(--subtle);font-size:14px}
+.jade .lobby-intro .lobby-code-box {background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius)}
+.jade .lobby-code-box .lobby-code {color:var(--detail);font:600 25px var(--type);letter-spacing:.17em}
+.jade .lobby-panels {gap:22px;grid-template-columns:minmax(0,1.5fr) minmax(335px,1fr)}
+.jade .lobby-panels>.panel {background:var(--surface);border:1px solid var(--edge);
+  color:inherit;border-radius:var(--radius);margin:0;box-shadow:0 14px 34px #050a0717;padding:clamp(16px,2vw,27px)}
+.jade .lobby-panels h2 {font:400 25px/1.2 var(--type);color:inherit;margin-top:0}
+.jade .lobby-dashboard :is(.lobby-options,.lobby-ready-footer,.lobby-reference-actions) {border-color:var(--edge)}
+.jade .lobby-dashboard :is(.deck-tile,.mode-choice,.lobby-option,.lobby-seat) {
+  border:1px solid var(--edge);border-radius:var(--mini);background:var(--inside);color:inherit
+}
+.jade .lobby-dashboard :is(.deck-tile,.mode-choice).chosen {border-color:var(--detail);
+  background:var(--on);box-shadow:none}
+.jade .lobby-dashboard :is(.deck-tile,.mode-choice).chosen strong {color:var(--detail)}
+.jade .lobby-dashboard :is(.deck-tile,.mode-choice):has(:enabled):hover {
+  border-color:var(--detail);box-shadow:inset 0 0 0 1px var(--detail)
+}
+.jade .lobby-dashboard :is(input,select) {accent-color:var(--detail);color:var(--text)}
+.jade .lobby-dashboard :is(select,input[type=text],input[type=number]) {background:var(--base);
+  color:var(--text);border:1px solid var(--edge);border-radius:var(--mini);font-size:15px}
+.jade .lobby-dashboard :is(small,.lobby-detail,.lobby-you,.lobby-spectators) {color:var(--subtle)}
+.jade .lobby-dashboard .mode-choice i {background:#788580}
+.jade .mode-choice.locked {border-style:dashed}
+.jade .mode-choice.locked i {opacity:.5}
+.jade .mode-choice input:checked~i {background:var(--detail)}
+.jade .mode-choice input:checked~i:after {background:var(--base)}
+.jade .lobby-dashboard :is(.deck-tile,.mode-choice):focus-within {outline-color:var(--detail)}
+.jade .lobby-options summary:is(:hover,:focus-visible),.jade .lobby-options summary::marker,
+.jade .lobby-dashboard .lobby-exit {color:var(--detail)}
+.jade .mode-picker .lobby-setting-value {margin:14px 0 0;color:var(--text)}
+.jade .roster-settings {
+  display:flex;align-items:center;justify-content:space-between;gap:9px 12px;flex-wrap:wrap;
+  margin-bottom:17px;padding-bottom:15px;border-bottom:1px solid var(--edge)
+}
+.jade .roster-settings label {
+  display:flex;align-items:center;gap:7px;color:var(--subtle);font-size:12px;margin:0
+}
+.jade .roster-settings #maxPlayers {width:auto;min-width:48px;min-height:38px;padding:6px;margin:0}
+.jade #roomVisibility {display:flex;border-radius:var(--mini);background:var(--base)}
+.jade #roomVisibility button {
+  padding:7px 11px;color:var(--subtle);background:transparent;border:1px solid transparent;
+  font-size:12px;opacity:1
+}
+.jade #roomVisibility button:enabled:hover {color:var(--text);border-color:var(--edge)}
+.jade #roomVisibility button[aria-pressed=true] {
+  background:var(--on);color:var(--detail);border-color:var(--detail)
+}
+.jade .hand-settings {margin:0 0 16px}
+.jade .cast-options {padding:0 0 19px}
+.jade .cast-options small {display:block;font-size:13px;line-height:1.5;margin-top:10px}
+.jade .cast-options>div {margin:10px 0 5px}
+.jade .cast-options button {font-size:13px;text-wrap:balance;padding:10px 8px}
+.jade .lobby-dashboard button[aria-pressed=true] {background:var(--on);border-color:var(--detail)}
+.jade .cast-options button[aria-pressed=true] span {color:var(--detail)}
+.jade .cast-options button[aria-pressed=false] {border-style:dashed;color:var(--subtle)}
+.jade .lobby-dashboard .lobby-ready-count {color:var(--ready);background:var(--inside);border:1px solid var(--edge)}
+.jade .lobby-dashboard .lobby-ready-footer {margin-top:18px;gap:8px}
+.jade .lobby-ready-footer button {flex:1;min-height:45px;white-space:normal}
+.jade .lobby-dashboard .lobby-seat {padding:11px 8px;gap:8px}
+.jade .lobby-seat-monogram {background:var(--base);color:var(--detail);border-radius:50%;
+  border:1px solid var(--edge);font:500 17px var(--type)}
+.jade .lobby-seat .lobby-seat-status {color:var(--wait);font-size:12px;font-weight:500}
+.jade .lobby-seat.is-ready .lobby-seat-status {color:var(--ready)}
+.jade .lobby-seat.is-ready .lobby-seat-status:before {content:"✓ ";font-size:12px}
+.jade .lobby-seat .lobby-kick {color:var(--subtle);border-color:transparent;
+  background:none;font-size:11px;padding:5px;min-height:32px}
+.jade .lobby-seat .lobby-kick:enabled:hover {color:var(--wait)}
+.jade .lobby-roster-panel>.lobby-detail {margin-bottom:0}
+.jade .lobby-roster-panel {background:linear-gradient(165deg,#23453c,#132c28)}
+.jade .lobby-roster-panel .lobby-roster-head {border-bottom:1px solid var(--edge);padding-bottom:14px}
+.jade .lobby-roster-panel .lobby-seat {border-color:transparent;background:#0a211f66}
+.jade .lobby-roster-panel .lobby-seat.is-ready {background:#325b4c70}
+@media(min-width:861px) and (min-height:740px) {
+  .jade .lobby-roster-panel {position:sticky;top:16px}
+}
+
+/* Keep entry dialogs and the public directory within the same palette. */
+body:has(.lobby-shell.jade) .room-entry-dialog {
+  color:var(--text);font:14px/1.45 var(--body);background:var(--surface);border:1px solid var(--edge);
+  box-shadow:0 32px 72px #0a0a1040;border-radius:var(--radius)
+}
+body:has(.lobby-shell.jade) .room-entry-dialog :is(h2,label,p,th,td,small,.room-browser-code) {color:inherit}
+body:has(.lobby-shell.jade) .room-entry-dialog :is(input,select) {
+  color:var(--text);background:var(--base);border:1px solid var(--edge);font-size:16px;padding-inline:12px
+}
+body:has(.lobby-shell.jade) .room-entry-dialog button {background:var(--inside);color:var(--text);
+  border:1px solid var(--edge);border-radius:var(--mini);min-height:40px}
+body:has(.lobby-shell.jade) .room-entry-dialog button:is(.primary,:enabled:hover) {
+  color:var(--label);border-color:var(--btn);background:var(--btn)
+}
+body:has(.lobby-shell.jade) .room-browser-dialog button[data-room-code] {
+  font-size:14px;font-weight:750;letter-spacing:.02em;padding-inline:16px;text-shadow:none
+}
+body:has(.lobby-shell.jade) .room-entry-dialog h2 {font:400 27px/1.25 var(--type)}
+body:has(.lobby-shell.jade) .room-entry-dialog .room-entry-error {color:#882420}
+@media(max-width:960px){
+  .lobby-shell.jade {padding-inline:24px}
+  .jade .lobby-welcome-intro h1 {font-size:6.4vw}
+  .jade .lobby-entry-buttons :is(button,#playBots) {font-size:15px}
+}
+@media(max-width:860px){
+  .jade .lobby-panels {grid-template-columns:minmax(0,1fr);gap:18px}
+  .jade .lobby-intro-tools {width:100%}
+  .jade .lobby-intro-tools .lobby-code-box {flex:1}
+  .jade .lobby-roster-panel {grid-row:1}
+  .jade .lobby-roster-panel .lobby-detail {font-size:13px}
+  .jade .lobby-dashboard :is(input[type=number],input[type=text],select) {font-size:16px}
+}
+@media(max-width:740px){
+  .lobby-shell.jade {padding-inline:clamp(14px,4vw,26px)}
+  .jade .project-mast {padding:16px 0;gap:10px}
+  .jade:has(.lobby-dashboard) .project-mast .sub {display:none}
+  .jade .lobby-welcome {display:flex;flex-direction:column;align-items:stretch}
+  .jade .front-art {height:clamp(170px,31svh,265px);grid-template-rows:minmax(0,1fr);min-height:0;max-width:340px;width:100%;margin:0 auto 13px}
+  .jade .front-art:before,.jade .front-art:after {width:auto;height:90%}
+  .fan-influence {height:72%;width:auto;min-height:0}
+  .jade .lobby-welcome-intro {text-align:center;align-self:center}
+  .jade .lobby-welcome-intro h1 {font-size:clamp(34px,10vw,57px);margin:5px 0}
+  .jade .lobby-welcome-intro p {font-size:17px}
+  .jade .lobby-entry-actions {margin:18px auto 0;width:100%;max-width:530px}
+  .jade .lobby-entry-buttons :is(button,#playBots) {min-height:50px;font-size:15px}
+  .jade .learn-links {width:100%;justify-items:center;margin-top:11px}
+  .jade .lobby-tutorial-link {width:100%;justify-content:center;text-align:center;gap:4px 8px}
+  .jade .project-disclosure {margin:20px 0}
+}
+@media(max-width:520px){
+  .jade .project-mast .sub {letter-spacing:.12em;font-size:9px}
+  .jade .project-beta {font-size:9px}
+  .jade .lobby-dashboard .lobby-intro-tools {gap:8px}
+  .jade .lobby-dashboard .lobby-intro-tools button {font-size:12px;padding-inline:8px}
+  .jade .lobby-code-box .lobby-code {font-size:19px;letter-spacing:.1em}
+  .jade .lobby-dashboard .lobby-seat {gap:6px}
+  .jade .lobby-roster-panel .lobby-seat-monogram {width:28px;height:28px;flex-basis:28px}
+  .jade .lobby-dashboard .room-name-editor input[type=text] {flex-basis:100%}
+  .jade .room-name-editor button {flex:1}
+  .jade .cast-options>div {grid-template-columns:1fr}
+  .jade .cast-options button {min-height:42px;padding-left:12px}
+}
+@media(max-width:375px){
+  .jade .lobby-entry-buttons :is(button,#playBots) {font-size:14px}
+  .jade .lobby-tutorial-link strong {width:100%}
+  .jade .lobby-seat .lobby-seat-monogram {display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  .front-art>* {animation:front-reveal .36s ease-out both}
+  @keyframes front-reveal {from{opacity:0;translate:0 7px}}
+}

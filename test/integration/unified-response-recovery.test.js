@@ -15,15 +15,19 @@ async function main(){
   }
   store.close();store=null;server=await launch(file);const clients={};
   async function resume(code,name){const c=await server.connect();ok(await c.timeout(3000).emitWithAck('resumeSession',{code,token:credentials[code][name]}));await until(()=>c.state?.room.code===code,'restored '+code+name);return c;}
-  for(const code of Object.keys(credentials)){clients[code]={};for(const name of ['a','b','c'])clients[code][name]=await resume(code,name);}
+  for(const code of Object.keys(credentials)){clients[code]={};for(const name of ['a','b','c','d'])clients[code][name]=await resume(code,name);}
   const ack=(c,event,data={})=>c.timeout(3000).emitWithAck(event,data);
-  // Immediate counter closes the original window; a stale challenge cannot hit it.
+  // A counter cannot preempt challenges. Both steps get independent IDs.
   const {a:ra,b:rb,c:rc}=clients.RACE,original=ra.state.room.pending.decisionId;
-  ok(await ack(rb,'counter',{counter:'swordsman',expectedDecision:rb.state.room.pending.responseDecisionId}));await until(()=>ra.state.room.pending?.kind==='counterClaim','immediate counter');assert.equal(rb.state.you.coins,1);
+  assert((await ack(rb,'counter',{counter:'swordsman',expectedDecision:original})).error);
+  assert.equal(rb.state.you.coins,6);
+  for(const seat of [rb,rc,clients.RACE.d])ok(await ack(seat,'passChallenge'));
+  await until(()=>rb.state.room.pending.kind==='counterOffer','target offer');
+  ok(await ack(rb,'counter',{counter:'swordsman',expectedDecision:rb.state.room.pending.responseDecisionId}));await until(()=>ra.state.room.pending?.kind==='counterClaim','counter after passes');assert.equal(rb.state.you.coins,1);
   assert((await ack(rc,'challenge',{expectedDecision:original})).error);assert.equal(ra.state.room.pending.kind,'counterClaim');assert.equal(ra.state.room.challengeLosses.length,0);
   // Original expiry preserves an untimed target response and its stable identity.
-  const t=clients.TIME.b;assert.equal(t.state.room.pending.kind,'counterOffer');assert.equal(t.state.room.pending.challengeDeadline,undefined);assert.equal(t.state.room.pending.responseDecisionId,saved.TIME.pending.responseDecisionId);
-  ok(await ack(t,'counter',{counter:'courtesan',expectedDecision:saved.TIME.pending.responseDecisionId}));await until(()=>t.state.room.pending?.kind==='counterClaim','post-expiry counter');assert(t.state.room.pending.challengeDeadline>Date.now()+10000);
+  const t=clients.TIME.b;assert.equal(t.state.room.pending.kind,'counterOffer');assert.equal(t.state.room.pending.challengeDeadline,undefined);assert.notEqual(t.state.room.pending.responseDecisionId,saved.TIME.pending.responseDecisionId);
+  ok(await ack(t,'counter',{counter:'courtesan',expectedDecision:t.state.room.pending.responseDecisionId}));await until(()=>t.state.room.pending?.kind==='counterClaim','post-expiry counter');assert(t.state.room.pending.challengeDeadline>Date.now()+10000);
   // The public-information barrier survives restart and creates a fresh response ID.
   const l=clients.LOSS;assert.equal(l.b.state.room.pending.kind,'lose');assert((await ack(l.b,'counter',{counter:'courtesan'})).error);
   ok(await ack(l.c,'loseInfluence',{cardIndex:0,expectedDecision:l.c.state.room.pending.decisionId}));await until(()=>l.b.state.room.pending?.kind==='counterOffer','loss then response');assert.notEqual(l.b.state.room.pending.responseDecisionId,saved.LOSS.pending.responseDecisionId);
@@ -39,8 +43,8 @@ async function main(){
   ok(await ack(anew,'summonChoice',{choice:'replace',cardIndex:1,expectedDecision:anew.state.room.pending.decisionId}));await until(()=>anew.state.room.turnNumber===2,'complete restored Summon');assert.equal(anew.state.room.drawPile.count,3);
   const early=await resume('EARL','b');const pending=early.state.room.pending;
   // Failed commits cannot save a counter cost or close a window in isolation.
-  store=new RoomStore(':memory:');const r=fixture('FAIL',['assassin','lord'],['swordsman','courtesan']),rooms=new Map(),testTx=new RoomTransitions(store,rooms);ok(g.performAction(r,'FAILa','assassinate','FAILb'));testTx.create(r);const before=JSON.stringify(r);store.beforeCommit=()=>{throw Error('disk full');};assert.throws(()=>testTx.run('FAIL','FAILb','counter',{},x=>g.chooseCounter(x,'FAILb','swordsman')));assert.equal(JSON.stringify(r),before);assert.equal(store.loadAll()[0].pending.kind,'claim');store.beforeCommit=null;
-  assert.equal(pending.kind,'claim');console.log('Real Socket.IO/SQLite: immediate counter races, stable untimed offers, loss-first response IDs, private loss-first Summon, crash/retry recovery and atomic cost rollback passed.');
+  store=new RoomStore(':memory:');const r=fixture('FAIL',['assassin','lord'],['swordsman','courtesan']),rooms=new Map(),testTx=new RoomTransitions(store,rooms);ok(g.performAction(r,'FAILa','assassinate','FAILb'));for(const seat of ['FAILb','FAILc','FAILd'])ok(g.passChallenge(r,seat));testTx.create(r);const before=JSON.stringify(r);store.beforeCommit=()=>{throw Error('disk full');};assert.throws(()=>testTx.run('FAIL','FAILb','counter',{},x=>g.chooseCounter(x,'FAILb','swordsman')));assert.equal(JSON.stringify(r),before);assert.equal(store.loadAll()[0].pending.kind,'counterOffer');store.beforeCommit=null;
+  assert.equal(pending.kind,'claim');console.log('Real Socket.IO/SQLite: premature counter rejection, stable untimed offers, loss-first response IDs, private loss-first Summon, crash/retry recovery and atomic cost rollback passed.');
  }finally{if(server)await server.stop();if(store&&!store.closed)store.close();fs.rmSync(dir,{recursive:true,force:true});}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

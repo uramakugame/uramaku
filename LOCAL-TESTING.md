@@ -34,13 +34,16 @@ For visual checks, play through lesson 27, the final Summon and the final challe
 
 ## Treasury supply and challenge minimum
 
-The challenge timer now accepts 10–60 seconds, still defaulting to 15 or optionally disabled. There is no deployment-specific timer/settings migration.
+The challenge timer accepts 10–60 seconds. It defaults to 15 and can be disabled.
 
-Enable Riot Mode in the lobby to see **Coin supply per player**. The owner can choose 5, 6 or 7, defaulting to 6 in new rooms. This is the fixed shared supply, including each player's initial 1 coin. All other players can view the selection; it is locked after starting and survives reconnection/restarts.
+Enable Riot in the lobby. Verify that the host can change **Coin supply per player** and guests can see the selection. Starting coins come out of this supply. The settings lock when the game starts and survive reconnection and restarts.
 
-Wealth victory is 10 / 12 / 14 coins for 2 / 3 / 4+ starting players. With 2 players and supply 5, holding all 10 coins now wins by wealth. Check the Treasury guide in both languages.
+| Starting influences | Starting coins | Supply per player | Default | Wealth goal for 2 / 3 / 4+ players |
+| --- | --- | --- | --- | --- |
+| 2 | 1 | 5, 6, 7 | 5 | 10 / 12 / 14 |
+| 3 | 2 | 7, 8, 9 | 7 | 12 / 14 / 16 |
 
-The newest checks cover every supply at 2–6 players, both faction settings, validation/owner authorization, mode toggling, exact shared totals, and SQLite recovery in both lobby and active matches. The randomized economy check now exercises 5, 6 and 7 rather than just the previous fixed supply.
+Select Shiki and check that Seasons turns on. Turn it off, choose two influences and exclude Shrine Maiden and Abbot. Verify that Seasons stays off, the summary shows 1 coin and the supply resets to 5. Changing role pairs or toggling Seasons should preserve a custom supply. In a two-player game at 5 each, all 10 coins win by wealth. Check the guide in both languages.
 
 ## Latest visual sequence
 
@@ -64,7 +67,7 @@ Create a new room. Check Maximum players (2–6, default 6), then test owner-onl
 
 The board has six player positions (three columns by two rows), a fourth column with match information and draw/discard piles, and Latest outcome above the log. Watch a proved claim, Summon replacement/discard and opening deal: pile movements stay local and lead into the existing player-card motions. Eliminated influences stay face up on the player.
 
-Enable Riot Mode (or Faction + Riot). Verify gold Order versus crimson Chaos, the treasury and wealth goal, distinct Loot/Overthrow icons, and quiet state-change emphasis. There is no cinematic or new timer pause. Coin animation durations remain 1.475 seconds for gain/loss and 1.175 seconds for transfers.
+Enable Riot Mode (or Faction + Riot). Verify gold Order versus crimson Riot, the treasury and wealth goal, distinct Loot/Overthrow icons, and quiet state-change emphasis. There is no cinematic or new timer pause. Coin animation durations remain 1.475 seconds for gain/loss and 1.175 seconds for transfers.
 
 The browser preview tool was unavailable during this run. Automated checks exercise the real multiplayer/tutorial renderers and animation callbacks; rendered spacing and subjective timing still need local browser review.
 
@@ -74,7 +77,7 @@ Loot now uses your turn and is rejected off-turn or during every pending decisio
 
 ## Coin placement and state notifications
 
-Coin gain/loss floats are centered on the player card again. Order/Chaos changes now use the ordinary board notification stack as well as the persistent indicator. Notices are bilingual, nonblocking, and do not replay on refresh. See [focused checks](docs/coin-position-and-state-notices.md) and the [proposed Railway development setup](docs/railway-development.md).
+Coin gain/loss floats are centered on the player card again. Order/Riot changes now use the ordinary board notification stack as well as the persistent indicator. Notices are bilingual, nonblocking, and do not replay on refresh. See [focused checks](docs/coin-position-and-state-notices.md) and the [proposed Railway development setup](docs/railway-development.md).
 
 ## Reactions-only room update
 

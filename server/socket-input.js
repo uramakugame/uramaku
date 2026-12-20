@@ -5,10 +5,13 @@
 const text = max => value => typeof value==='string' && value.trim().length>0 && value.length<=max && !/[\u0000-\u001f\u007f-\u009f]/u.test(value);
 const id=text(128), name=text(18), word=text(32);
 const boolean=value=>typeof value==='boolean';
-const slot=value=>Number.isInteger(value)&&value>=0&&value<=1;
+const slot=value=>Number.isInteger(value)&&value>=0&&value<=2;
 const optional=check=>value=>value===undefined||check(value);
 const code=value=>typeof value==='string'&&/^[a-z0-9]{4}$/i.test(value.trim());
 const reactions=require('../shared/reactions');
+const {startingEconomy}=require('./game');
+// The engine checks the submitted supply against the current starting hand.
+const supplies=new Set([2,3].flatMap(handSize=>startingEconomy({handSize}).supplies));
 const shapes={
   createRoom:{nickname:name}, joinRoom:{code,nickname:name}, joinSpectator:{code,nickname:name},
   prepareEntry:{kind:value=>['create','join','spectator'].includes(value),code:optional(code),nickname:name},
@@ -19,12 +22,17 @@ const shapes={
   setRoomDetails:{name:optional(text(40)),visibility:optional(value=>['public','private'].includes(value))},
   leaveRoom:{}, kickPlayer:{targetId:id},
   reaction:{reaction:reactions.valid},
-  setRevealFactions:{enabled:boolean}, setTreasuryMode:{enabled:optional(boolean),coinsPerPlayer:optional(value=>[5,6,7].includes(value))},
+  setShiki:{enabled:boolean,seasons:optional(boolean),handSize:optional(v=>[2,3].includes(v)),cast:optional(v=>Array.isArray(v)&&v.length<=8&&v.every(word))},
+  closeLook:{lookId:v=>Number.isSafeInteger(v)&&v>=0},
+  chooseDeck:{faction:v=>['order','underworld'].includes(v)},
+  chooseCard:{cardIndex:v=>Number.isInteger(v)&&v>=0&&v<=4},
+  choosePayment:{pay:boolean},returnInspection:{reverse:boolean},
+  setRevealFactions:{enabled:boolean}, setTreasuryMode:{enabled:optional(boolean),coinsPerPlayer:optional(value=>supplies.has(value))},
   setChallengeTimer:{enabled:optional(boolean),seconds:optional(value=>Number.isInteger(value)&&value>=10&&value<=60)},
   setMaxPlayers:{maxPlayers:value=>Number.isInteger(value)&&value>=2&&value<=6},
-  ready:{ready:boolean}, startGame:{}, rematch:{},
+  ready:{ready:boolean}, startGame:{bots:optional(v=>v===3)}, rematch:{},
   action:{action:word,targetId:optional(id)},
-  passChallenge:{}, challenge:{}, loseInfluence:{cardIndex:slot}, declineCounter:{},
+  passChallenge:{}, challenge:{}, openCounter:{expectedDecision:id}, loseInfluence:{cardIndex:slot}, declineCounter:{},
   counter:{counter:word},
   summonChoice:{choice:value=>['discard','replace'].includes(value),cardIndex:optional(slot)},
   intrigueReveal:{cardIndex:slot},

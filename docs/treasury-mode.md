@@ -1,45 +1,34 @@
-# Riot Mode — URAMAKU playtest rules
+# Riot and the treasury
 
-This mode is **optional** and can be toggled by the room host before starting. It can be combined with the separate visible-factions option. Standard Mode continues to use unlimited coin generation.
+The host can combine Riot with Factions, Shiki and Seasons. The server tracks the current treasury, fixed total and wealth goal. The total includes starting coins. The goal depends on the starting hand size and player count. It stays fixed after influence losses and eliminations.
 
-## Starting coins and bank
+| Players | 2 influences, 5 each | Wealth goal | 3 influences, 7 each | Wealth goal |
+| --- | ---: | ---: | ---: | ---: |
+| 2 | 10 | 10 | 14 | 12 |
+| 3 | 15 | 12 | 21 | 14 |
+| 4 | 20 | 14 | 28 | 16 |
+| 5 | 25 | 14 | 35 | 16 |
+| 6 | 30 | 14 | 42 | 16 |
 
-- The host chooses **5, 6 or 7 coins per starting player**, with **6 as the default** for new rooms. Fixed total supply = selected amount × original number of players. The setting is locked after the match starts.
-- Everyone starts with **1 coin**, drawn from that supply. Thus the treasury begins with **(selected amount − 1) × players** (5 × players at the default); the first player immediately draws passive Income from it at the start of their first turn.
-- At the start of a turn, passive Income withdraws *up to* 1 coin. Earn withdraws *up to* 1 coin. Successful Tax withdraws *up to* 2 coins. They produce no new coins when funds are unavailable. Tax cannot be declared if the treasury is empty (during Chaos).
-- Assassinate (3), Hire Blade (5), Purge (normally 7) and Hire Guard (5) put their payments into the treasury.
-- Extort, Intrigue concealment, Loot and Enforce transfer coins **between players**. Enforce pays the player who claimed Magistrate.
-- When a player loses their last influence or forfeits the match, all their remaining coins return to the treasury.
+With two starting influences, each player starts with 1 coin. The host can select a supply of 5, 6 or 7 per player (default 5). With three starting influences, each player starts with 2 coins and the choices are 7, 8 or 9 (default 7). The table shows both defaults. Switching hand size resets the supply. Changing Seasons, the character selection or the supply leaves starting coins and wealth goals unchanged.
 
-## Order and Chaos
+Two players with two influences and the default supply have 10 coins in play. Holding all 10 wins by wealth in Classic or Shiki. With Seasons on, Spring Income gives the first player 2 coins after the deal, bringing that player to 3.
 
-**Chaos activates whenever the treasury is at 0 coins. Order returns immediately when coins enter the treasury.**
+With four players, three influences and Spring active, Shiki starts with 28 coins at the default supply, 20 in the treasury after setup and 18 after first Income. At 9 per player the same game has 36 coins total, 28 after setup and 26 after first Income.
 
-- **Earn** changes to **Loot**, with a distinct action icon. On your turn during Chaos, take 1 coin from an opponent as your action. It consumes your turn, cannot interrupt a pending claim/counter/information/loss/Summon decision, and cannot be challenged or countered.
-- **Overthrow (下剋上 / Gekokujō) replaces Purge** during Chaos, costing 5 coins. It cannot be challenged or countered. Overthrow is a distinct action and its payment can restore Order immediately.
-- Passive Income awards 0 while the treasury is empty. Other role actions and their challenges/counters work normally.
+## Moving coins
 
-## Victory
+- Income, Earn, Tax and Divine take only the available amount.
+- Paid action and counter costs, Curse payments and remaining coins on elimination or forfeit return to the treasury.
+- Intrigue concealment, Loot, Extort and Enforce transfer coins directly between players. Resolve a successful Extort against a target losing their final card before refunding the remainder.
+- The treasury plus players’ coins must equal the original supply after every transition. Wealth victory can happen on another player’s turn or during Income. Outstanding challenge penalties still resolve. There is no forced Purge in Riot.
 
-- The traditional elimination win still works: be the last player with influence.
-- **Economic victory occurs immediately** when a player reaches the coin goal through a completed income payment, action, or transfer (after any relevant claim/counter challenge resolves).
-- The goal is fixed at the **original room size**, not the remaining survivors.
+## Riot begins
 
-| Starting players | Coins to win |
-| ---: | ---: |
-| 2 | 10 |
-| 3 | 12 |
-| 4–6 | 14 |
+At zero treasury coins, skip Income, disable Tax (selecting a held Lord explains why it would yield zero) and retain Divine's inspection. Loot replaces Earn and takes 1 coin from a player who has coins, up to 2 in Winter. Overthrow replaces Purge and costs 5, or 4 in Fall. Neither can interrupt a pending decision, be challenged or be countered.
 
-There is **no mandatory Purge** in Riot Mode. Wealth goals depend on the original player count and do not scale with the supply setting. With 2 players and a 5-coin supply, the 10-coin wealth goal requires holding the entire supply.
+A single coin entering the treasury restores Order. If Fall Overthrow pays 4 into an empty treasury, Order returns before the target chooses the lost card. Finish the declared Overthrow at its paid price. The next player takes normal seasonal Income up to the available balance.
 
-Supply settings use the ordinary room snapshot for persistence and reconnection. The game does not migrate old matches through rule-changing deployments; start a fresh match after such updates.
+A match already underway keeps its original supply, starting coins and wealth goal when the server restarts. When an older lobby or rematch has a supply outside the allowed range for its hand size, the server restores the default for that size.
 
-## Standard Mode
-
-At the beginning of each turn, **after passive Income**, if the active player holds **10 or more coins**, they must use the normal 7-coin Purge for their action. This restriction applies only in Standard Mode. Standard Mode does not enable Chaos, Loot, a finite treasury, or economic victory.
-
-## Testing
-
-- `npm test` — gameplay, UI, tutorial, and economy regression suites.
-- `npm run test:economy-stress` — 280 additional randomized matches across Standard/Riot Modes and 2–6 players. This verifies actions resolve and the fixed supply remains conserved. It is **not** a balance or win-rate simulation.
+The `treasuryMode` field records whether the host enabled Riot Mode. The `riot` field indicates that the treasury is empty and Riot is active. The [rules](game-rules.md) describe all other interactions.

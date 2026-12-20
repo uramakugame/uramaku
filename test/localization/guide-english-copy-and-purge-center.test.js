@@ -6,13 +6,13 @@ const i18n=require('../../shared/i18n');
 const roles=require('../../shared/roles');
 const app=fs.readFileSync(path.join(__dirname,'../../public/js/app.js'),'utf8');
 const styles=fs.readFileSync(path.join(__dirname,'../../public/css/game.css'),'utf8');
-const names={lord:['Tax','Authority'],courtesan:['Intrigue','Gossip'],swordsman:['Hire Blade','Hire Guard'],assassin:['Assassinate','False Trail'],magistrate:['Summon','Enforce'],kingpin:['Extort','Intimidate']};
+const names={lord:['Tax','Authority'],courtesan:['Intrigue','Gossip'],swordsman:['Contract','Retaliate'],assassin:['Assassinate','False Trail'],magistrate:['Summon','Enforce'],kingpin:['Extort','Intimidate']};
 const wanted={
  lord:['Collect 2 coins from the treasury.','Block Intrigue.'],
- courtesan:["Target privately reveals remaining influences or pays you 1 coin per influence.",'Counter Intrigue; Both players privately reveal remaining influences.'],
- swordsman:["Pay 5 coins; Target loses an influence.",'Pay 5 coins; Counter Assassinate; Target loses an influence.'],
+ courtesan:["For each hidden influence, the target shows it to you privately or pays you 1 coin to hide it.",'Block Intrigue. Each player chooses 1 influence to show the other privately.'],
+ swordsman:["Pay 5 coins; Target loses an influence.",'Pay 5 coins; Block Assassinate. The attacker loses an influence.'],
  assassin:["Pay 3 coins; Target loses an influence.",'Block Assassinate.'],
- magistrate:['Draw 1 influence; Discard 1 influence.','Counter Extort; Target must pay you 2 coins or lose an influence.'],
+ magistrate:['Draw 1 influence; Discard 1 influence.','Block Extort. The attacker chooses to pay you 2 coins or lose an influence.'],
  kingpin:['Take 2 coins from a player.','Block Extort.'],
 };
 for(const [id,[action,counter]] of Object.entries(wanted)){
@@ -24,10 +24,15 @@ for(const [id,[action,counter]] of Object.entries(wanted)){
 assert.equal(i18n.get('incomeRule','en'),'Take 1 coin from treasury at the beginning of your turn.');
 assert.equal(i18n.get('earnRule','en'),'Take 1 coin from treasury.');
 assert.equal(i18n.get('purgeRule','en'),"Pay 7 coins to treasury to eliminate a player's influence.");
-assert.equal(i18n.get('basicNoChallenge','en'),'Basic actions cannot be challenged.');
-assert.equal(i18n.get('basicNote','en'),'Purge is mandatory if player holds 10+ coins at beginning of turn.');
-assert(app.includes("['role','faction','action','effect','counter','effect']"),'Keep existing counter/effect columns');
-assert(app.includes("i18n.roleEffect(key,'counter',referenceLanguage,{boldRoles:true})"),'Guide must emphasize dynamic role names');
+assert.equal(i18n.get('basicNoChallenge','en'),'Basic actions cannot be challenged or countered.');
+assert.equal(i18n.get('basicNote','en'),'At 10+ coins after Income, you must Purge unless playing Riot.');
+const game=require('../../shared/game'),guide=require('../../public/js/components/guide');
+const room=game.createGame('READ',{name:'Host',id:'host',influences:[]});
+const html=guide.content(game.publicState(room),'en','actions');
+for(const [id,effects] of Object.entries(wanted)){
+ const section=html.split(`data-guide-role="${id}"`)[1].split('</section>')[0];
+ for(const text of [...names[id],...effects])assert(section.includes(text),text);
+}
 const oldName=i18n.STRINGS.roles.kingpin.en;
 try{
  i18n.STRINGS.roles.kingpin.en='Boss';
@@ -40,7 +45,7 @@ assert(styles.includes('.game-layout .game-players-panel .forced-purge-explainer
 assert(styles.includes('left:50%;right:auto;'));
 assert(styles.includes('border:2px solid #9d4934;border-radius:8px;'));
 assert(!styles.includes('border-left:5px solid #a22f27'));
-console.log('Printed card names and descriptions, existing guide columns, and centered mandatory-Purge notice passed.');
+console.log('Printed card names and descriptions, paired guide actions and counters, and centered mandatory-Purge notice passed.');
 
 const generalTooltips={
  hintEarn:'Take 1 coin from the treasury. Cannot be challenged.',

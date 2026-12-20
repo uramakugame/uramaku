@@ -26,11 +26,11 @@ function effects(before,after,choice=null){return feedback.changes(before?.[0],a
  assert.equal(room.pending.kind,'counterOffer');
  const before=view(room,'a');game.chooseCounter(room,'b','swordsman');const after=view(room,'a');
  const copy=feedback.challengeCopy(...after);
- assert.match(copy.summary,/B claims Swordsman and uses Hire Guard against A’s Assassinate/,'Counter summary must identify the counter claimant');
+ assert.match(copy.summary,/B claims Swordsman and uses Retaliate against A’s Assassinate/,'Counter summary must identify the counter claimant');
  assert.equal(copy.risk,'','Challenge prompt does not repeat tutorial coaching');
  assert.deepEqual(effects(before,after).targets,['a']);
  assert.equal(feedback.challengeCopy(...view(room,'c')).risk,'');
- assert.match(feedback.challengeCopy(after[0],after[1],'jp').summary,/護衛を雇う/);
+ assert.match(feedback.challengeCopy(after[0],after[1],'jp').summary,/反撃/);
 }
 {
  const room=fixture();const [state,you]=view(room,'a');
@@ -56,9 +56,10 @@ function effects(before,after,choice=null){return feedback.changes(before?.[0],a
 }
 {
  const before={code:'T',status:'playing',players:[{id:'a',name:'A',coins:2},{id:'b',name:'B',coins:5}],log:['old']};
- const after={...before,players:[{id:'a',name:'A',coins:4},{id:'b',name:'B',coins:3}],log:['old','A takes 2 coins from B through Extort.']};
+ const after={...before,players:[{id:'a',name:'A',coins:4},{id:'b',name:'B',coins:3}],events:[{id:1,type:'coins',action:'extort',fromId:'b',toId:'a',amount:2}],log:['old','別の文章']};
  assert.deepEqual(feedback.changes(before,after,null,null).transfers,[{from:'b',to:'a',amount:2}]);
- const ambiguous={...after,players:[...after.players,{id:'c',name:'B',coins:1}]};assert.deepEqual(feedback.changes(before,ambiguous,null,null).transfers,[],'Duplicate nicknames must not animate the wrong source');
+ const ambiguous={...after,players:[...after.players,{id:'c',name:'B',coins:1}]};assert.deepEqual(feedback.changes(before,ambiguous,null,null).transfers,[{from:'b',to:'a',amount:2}],'Duplicate nicknames must not animate the wrong source');
+ assert.deepEqual(feedback.changes(after,{...after,log:['A takes 2 coins from B through Extort.']},null,null).transfers,[],'Copy changes cannot replay a transfer');
  assert.deepEqual(feedback.newLogEntries({log:['a','b','c']},{log:['b','c','d']}),['d']);
  const won={...after,status:'finished',winner:'A',players:[{id:'a',name:'A',alive:true,coins:4},{id:'b',name:'B',alive:false,coins:0}]};
  assert.deepEqual(feedback.changes(after,won,null,{id:'a'}).sounds,['victory']);
@@ -86,7 +87,7 @@ console.log('Explicit counter claims, risk copy, availability, transition cues, 
  global.document={createElement(){const el=node();created.push(el);return el;}};
  try{
   const title=node(),parent=node();parent.insertBefore=function(el){this.children.push(el)};
-  const button={...node(),dataset:{action:'hireBlade',tooltip:'Swordsman\nAction — Hire Blade: Pay 5 coins; Target loses an influence.'},parentNode:parent,querySelector:()=>title};
+  const button={...node(),dataset:{action:'hireBlade',tooltip:'Swordsman\nAction — Contract: Pay 5 coins; Target loses an influence.'},parentNode:parent,querySelector:()=>title};
   const container={querySelectorAll:()=>[button]},room={status:'playing',turnPlayerId:'a',players:[]},you={id:'a',alive:true,coins:2};
   feedback.decorateActions(container,{room,you,lang:'en'});
   assert.equal(button.disabled,true);assert.equal(button.parentNode.tabIndex,0);assert.match(button.parentNode.dataset.unavailableReason,/Requires 5 coins/);assert.equal(title.children[0].textContent,'5 coins');

@@ -2,7 +2,6 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const vm=require('node:vm');
 const root=path.join(__dirname,'../..');
 const app=fs.readFileSync(path.join(root,'public/js/app.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'public/css/game.css'),'utf8');
@@ -37,14 +36,25 @@ assert(!riotActions.includes('data-action="purge"'));
 assert(!riotActions.includes('riot-cost'));
 assert(!app.includes('riot-cost'));
 assert(game.includes("if (action==='purge' || action==='overthrow')"));
-assert(game.includes("Purge is replaced by Overthrow during Chaos."));
-assert(game.includes("Overthrow is only available during Chaos."));
-assert(require('../../shared/i18n').get('treasuryModeHtml','jp').includes('下剋上（げこくじょう）'));
-assert(require('../../shared/i18n').get('treasuryModeHtml','en').includes('Overthrow (下剋上 / Gekokujō)'));
+assert(game.includes("Purge is replaced by Overthrow during Riot."));
+assert(game.includes("Overthrow is only available during Riot."));
+const dictionary=require('../../shared/i18n');
+for(const lang of ['en','jp']){
+ assert.equal(dictionary.get('modeStateChaos',lang),lang==='en'?'RIOT':'動乱');
+ for(const key of ['actionLootRiot','actionEarnRiot','actionPurgeRiot','actionOverthrowRiot']){
+  const english=dictionary.get(key,'en');
+  assert(english.includes('during Riot'));
+  assert.equal(dictionary.translate(english,lang),dictionary.get(key,lang));
+ }
+ const replaced=dictionary.get('guideReplaces',lang,{action:dictionary.action('purge',lang)});
+ assert(replaced.includes(dictionary.action('purge',lang)));
+}
 
 // Correct names appear in announcements; regular Purge remains normal mode.
-const source=app.slice(app.indexOf('function announcementForLog('),app.indexOf('function showActionAnnouncement('));
-const sandbox={};vm.runInNewContext(source,sandbox);
-assert.equal(sandbox.announcementForLog('Sora uses Overthrow against Akira during Chaos (5 coins).'),'Sora uses Overthrow against Akira');
-assert.equal(sandbox.announcementForLog('Sora uses Purge against Akira.'),'Sora uses Purge against Akira');
+const {announcement}=require('../../public/js/components/game-panels');
+const seats={players:[{id:'a',name:'Sora'},{id:'b',name:'Akira'}]};
+for(const action of ['purge','overthrow'])for(const lang of ['en','jp']){
+ const title=announcement(seats,{type:'attack',playerId:'a',targetId:'b',action},lang);
+ assert(title.includes(dictionary.action(action,lang))&&title.includes('Sora')&&title.includes('Akira'));
+}
 console.log('Center announcements, private Intel control, action badges, and distinct Riot Overthrow regression checks passed.');

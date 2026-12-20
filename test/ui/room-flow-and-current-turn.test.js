@@ -8,7 +8,7 @@ const app=fs.readFileSync(path.join(root,'public/js/app.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'public/css/game.css'),'utf8');
 // Intrigue has a single canonical action name across all stages.
 const flowSource=app.slice(app.indexOf('function renderActionFlow(){'),app.indexOf('// Lobby settings remain separate'));
-const ctx={state:null,me:null,referenceLanguage:'en',i18n:require('../../shared/i18n'),esc:x=>String(x)};
+const ctx={window:{URAMAKU_PANELS:require('../../public/js/components/game-panels')},state:null,me:null,referenceLanguage:'en',i18n:require('../../shared/i18n'),esc:x=>String(x)};
 vm.createContext(ctx);vm.runInContext(flowSource,ctx);
 const players=[{id:'one',name:'Akira',alive:true},{id:'two',name:'Sora',alive:true}];
 ctx.me={id:'one',alive:true};
@@ -31,8 +31,9 @@ assert.equal(room.pending.kind,'information');
 assert.equal(room.pending.action,'intrigue');
 // Free-form chat is unavailable in every room phase.
 assert(!app.includes('chatToggle'));assert(!app.includes('renderChat'));
-// All exits have one consistent label, including the victory dialog.
-assert(app.includes('id="victoryLeaveRoom">Leave room</button>'));
+// Both live and completed matches provide an explicit exit.
+assert(app.includes('id="victoryLeaveRoom"')&&app.includes("t('leaveRoom')"));
+assert(app.includes('id="matchExit"')&&app.includes("t('leaveMatch')"));
 assert(app.includes('id="exitRoom" class="small" type="button">Leave room</button>'));
 assert(!app.includes('>Exit game</button>'));
 // Faction mode affects the card emblems without changing the game mechanics.

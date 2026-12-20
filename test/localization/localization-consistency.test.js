@@ -9,7 +9,7 @@ const roles=require('../../shared/roles');
 const art=require('../../public/js/config/action-assets');
 const main=fs.readFileSync(path.join(web,'js/app.js'),'utf8');
 const tutorial=fs.readFileSync(path.join(web,'js/tutorial.js'),'utf8');
-const html=fs.readFileSync(path.join(web,'tutorial.html'),'utf8');
+const html=fs.readFileSync(path.join(web,'tutorial-guided.html'),'utf8');
 const css=fs.readFileSync(path.join(web,'css/game.css'),'utf8');
 const styles=fs.readFileSync(path.join(web,'css/source/03-game-components.css'),'utf8');
 
@@ -21,11 +21,11 @@ for(const [category,group] of Object.entries(i18n.STRINGS)){
   assert(copy.en.length&&copy.jp.length,`${category}.${id} has an empty translation`);
  }
 }
-assert.equal(Object.keys(roles).length,6);
+assert.equal(Object.keys(roles).length,8);
 for(const [id,definition] of Object.entries(roles)){
  assert.equal(definition.name,i18n.role(id,'en'));
  assert.equal(definition.jp,i18n.role(id,'jp'));
- assert(fs.existsSync(path.join(web,'assets/portraits',`${id}.jpg`)),`Missing shared character portrait for ${id}`);
+ assert(fs.existsSync(path.join(web,require('../../public/js/components/role-cards').portrait(id))),`Missing shared character portrait for ${id}`);
  for(const [en,jp] of [[definition.action,definition.actionJp],[definition.counter,definition.counterJp]]){
   if(en==='—')continue;
   const entry=Object.values(i18n.STRINGS.actions).find(c=>c.en===en);
@@ -41,8 +41,8 @@ for(const [id,definition] of Object.entries(roles)){
 }
 assert.equal(roles.swordsman.name,'Swordsman');
 assert.equal(roles.swordsman.jp,'用心棒');
-assert.equal(roles.swordsman.counter,'Hire Guard');
-assert.equal(roles.swordsman.counterJp,'護衛を雇う');
+assert.equal(roles.swordsman.counter,'Retaliate');
+assert.equal(roles.swordsman.counterJp,'反撃');
 assert.equal(i18n.action('overthrow','en'),'Overthrow');
 assert.equal(i18n.action('overthrow','jp'),'下剋上');
 for(const [id,src] of Object.entries(art)){
@@ -54,7 +54,11 @@ assert(tutorial.includes('URAMAKU_ROLE_CARDS.hidden'));
 assert(tutorial.includes('t-shell factions-off'));
 assert(html.indexOf('/shared/i18n.js')<html.indexOf('/shared/roles.js'),'Localized metadata must load after its glossary');
 assert(main.includes('languageToggleMarkup()}${window.URAMAKU_PLAYER_REACTIONS.controls({room:state,you:me,lang:referenceLanguage})}'), 'React follows the language toggle');
-assert(main.includes('i18n.get(\'howToHtml\',referenceLanguage)'));
+assert(main.includes('URAMAKU_GUIDE.create'));
+for(const [id,entry] of Object.entries(i18n.STRINGS.guideCopy)){
+ assert(entry.en&&entry.jp,id);
+ assert.deepEqual(entry.en.match(/\{\w+\}/g)?.sort(),entry.jp.match(/\{\w+\}/g)?.sort(),id);
+}
 assert(tutorial.includes('URAMAKU_TUTORIAL'));
 for(const step of require('../../shared/tutorial').steps){
  for(const lang of ['en','jp']){
@@ -64,13 +68,8 @@ for(const step of require('../../shared/tutorial').steps){
 }
 assert(html.indexOf('/shared/game.js')<html.indexOf('/shared/tutorial.js'));
 assert(html.indexOf('/shared/tutorial.js')<html.indexOf('/js/tutorial.js'));
-assert(!i18n.get('howToHtml','en').includes('undefined'));
-assert(i18n.get('treasuryModeHtml','en').includes('Basic actions (Chaos)'));
-assert(i18n.get('treasuryModeHtml','jp').includes('基本アクション（混乱中）'));
-assert(!main.slice(main.indexOf('function showRules(){')).includes('When the treasury is empty, <strong>Riot</strong>'),'How to play text should come from dictionary');
 assert(!i18n.get('basicNote','en').toLowerCase().includes('treasury'));
 assert(!i18n.get('basicNote','jp').includes('宝庫'));
-assert(/height:min\(930px, calc\(100dvh - 12px\)\)/.test(styles),'Guide should retain fixed height between views');
 assert(css.includes('background:#363441'));
 assert(css.includes('border:2px solid #e6e4ef'));
 assert(css.includes('animation:action-enter .40s'));

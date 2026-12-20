@@ -14,7 +14,8 @@ const files = [
   '09-board-polish.css',
   '10-turn-feedback.css',
   '11-intel-and-reactions.css',
-  '12-six-player-table.css'
+  '12-six-player-table.css',
+  '13-game-guide.css'
 ];
 const root = path.join(__dirname, '..', 'public', 'css');
 const header = '/* GENERATED from public/css/source/*.css. Edit those files, then run npm run build:css. */\n';

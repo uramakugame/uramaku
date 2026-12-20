@@ -1,5 +1,7 @@
 /* One shared asset catalog for live-game and guided-tutorial action cards. */
 const URAMAKU_ACTION_ART = Object.freeze({
+  divinate:'/assets/portraits/shrineMaiden.png',
+  curse:'/assets/portraits/abbot.png',
   earn:'/assets/icons/earn-coins.svg',
   loot:'/assets/icons/chaos-loot.svg',
   tax:'/assets/portraits/lord.jpg',

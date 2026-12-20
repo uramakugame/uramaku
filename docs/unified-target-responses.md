@@ -1,5 +1,7 @@
 # Unified target responses and loss-first decisions
 
+> Historical implementation notes. For the current rules and controls, use the [tabletop comparison](tabletop-parity.md) and [decision reference](architecture.md#decisions-and-timers). The previous combined challenge and counter window has been retired.
+
 Local test build prepared November 25, 2026 from main commit `94e2ba0`. Nothing is pushed or deployed automatically.
 
 ## Implemented behavior

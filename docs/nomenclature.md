@@ -6,20 +6,24 @@ Use the identifiers below throughout engine state, socket payloads, browser code
 | --- | --- | --- | --- | --- | --- | --- |
 | Lord | `lord` | 大名 | Tax | `tax` | Authority | `authority` |
 | Courtesan | `courtesan` | 花魁 | Intrigue | `intrigue` | Gossip | `gossip` |
-| Swordsman | `swordsman` | 用心棒 | Hire Blade | `hireBlade` | Hire Guard | `hireGuard` |
+| Swordsman | `swordsman` | 用心棒 | Contract | `hireBlade` | Retaliate | `hireGuard` |
 | Assassin | `assassin` | くノ一 | Assassinate | `assassinate` | False Trail | `falseTrail` |
 | Magistrate | `magistrate` | 奉行 | Summon | `summon` | Enforce | `enforce` |
 | Kingpin | `kingpin` | 親分 | Extort | `extort` | Intimidate | `intimidate` |
+| Shrine Maiden | `shrineMaiden` | 巫女 | Divine | `divinate` | Purify | `purify` |
+| Abbot | `abbot` | 住職 | Curse | `curse` | Renounce | `renounce` |
+
+Order uses `order` and Veil uses `underworld`. These faction IDs and the two Swordsman ability IDs remain stable for protocol and asset compatibility. In Riot, `treasuryMode` enables the mode and `riot` indicates active Chaos.
 
 | General action | ID | Availability |
 | --- | --- | --- |
 | Earn | `earn` | Normal play |
 | Purge | `purge` | Normal play |
-| Loot | `loot` | Riot |
-| Overthrow | `overthrow` | Riot |
+| Loot | `loot` | Chaos |
+| Overthrow | `overthrow` | Chaos |
 
 Income is the automatic payment at the beginning of a turn. Earn is the player's selected action. Their names and identifiers describe separate events.
 
-Role portrait paths follow `/assets/portraits/<roleId>.jpg`. JavaScript identifiers use lower camel case. CSS files and ordinary filenames use kebab case. Japanese appears in localized content and display labels.
+The shared portrait resolver uses existing faction emblems for the two expansion roles. Base portrait paths follow `/assets/portraits/<roleId>.jpg`. JavaScript identifiers use lower camel case. CSS files and ordinary filenames use kebab case. Japanese appears in localized content and display labels.
 
 The action socket event carries `{action, targetId}`. A counter event carries the claiming role's ID in `{counter}`. Intrigue concealment uses `intrigueReveal`. Public disclosure from a discovered card uses `sharePrivateIntel`.

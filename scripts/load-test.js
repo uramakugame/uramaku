@@ -52,6 +52,7 @@ async function runCase(roomCount,{duration=30,thinkMs=300,seed=20261124}={}){
   // Exercise leaving/rejoining a waiting lobby before the first match.
   if(first){const guest=crew[3];await send(guest,'leaveRoom');guest.state=null;await enter(guest,'join',code);stats.departures++;}
   await send(crew[0],'setRoomDetails',{name:'Benchmark '+index,visibility:index%2?'private':'public'});
+  if(index%6>=3&&crew[0].state.room.shikiAvailable)await send(crew[0],'setShiki',{enabled:true});
   if(index%3===1)await send(crew[0],'setRevealFactions',{enabled:true});
   if(index%3===2)await send(crew[0],'setTreasuryMode',{enabled:true});
   const listing=await send(crew[0],'listRooms',{query:code},false);if(index%2===0&&!listing.rooms.some(r=>r.code===code))throw Error('Public discovery missing room');stats.discovery++;
@@ -84,26 +85,34 @@ async function runCase(roomCount,{duration=30,thinkMs=300,seed=20261124}={}){
     else if(['claim','counterClaim'].includes(q.kind)){
      const eligible=crew.filter(b=>b.state.you.alive&&b.state.you.id!==q.claimantId&&!(q.passedBy||[]).includes(b.state.you.id));
      if(!eligible.length)throw Error('No eligible claim responder');bot=pick(eligible);event=roll()<.15?'challenge':'passChallenge';data={};
-     if(q.kind==='claim'&&(q.options||[]).length&&q.targetId===bot.state.you.id){
-      const options=(q.options||[]).filter(role=>bot.state.you.influences.includes(role));
-      if(options.length&&roll()<.6){event='counter';data={counter:pick(options)};}else if(roll()<.5){event='declineCounter';data={};}
-     }
+    }else if(q.kind==='deckChoice'){
+     bot=botFor(q.claimantId);event='chooseDeck';data={faction:pick(q.options)};
+    }else if(q.kind==='payment'){
+     bot=botFor(q.targetId);event='choosePayment';data={pay:true};
+    }else if(q.kind==='inspect'){
+     bot=botFor(q.claimantId);event='returnInspection';data={reverse:q.canReorder&&roll()<.5};
+    }else if(['gossip','renounce','winterSummon'].includes(q.kind)){
+     bot=botFor(q.kind==='gossip'?q.choosers[0]:q.claimantId);event='chooseCard';
+     const you=bot.state.you;
+     data={cardIndex:you.influences.concat(you.privateDraw||[]).findIndex((_,i)=>!you.selectedSlots.includes(i))};
     }else if(q.kind==='counterOffer'){
-     bot=botFor(q.targetId);const options=q.options.filter(role=>bot.state.you.influences.includes(role)&&(role!=='swordsman'||bot.state.you.coins>=5));
+     bot=botFor(q.targetId);const options=q.options.filter(role=>bot.state.you.influences.includes(role));
      event=options.length&&roll()<.7?'counter':'declineCounter';data=event==='counter'?{counter:pick(options)}:{};
     }else if(q.kind==='summon'){bot=botFor(q.claimantId);event='summonChoice';data=roll()<.75?{choice:'replace',cardIndex:0}:{choice:'discard'};}
     else if(q.kind==='information'){
      bot=botFor(q.targetId);const privateChoice=bot.state.you.informationChoice;
      if(q.stage==='selectHidden'){event='intrigueReveal';data={cardIndex:privateChoice.unknownIndices[0]};}
-     else{event='counter';data={counter:bot.state.you.coins&&roll()<.5?'keepOne':'revealAll'};}
-    }else if(q.kind==='informationShare'){bot=botFor(q.claimantId);event='intrigueSharing';data={share:roll()<.5};}
+     else{event='counter';data={counter:privateChoice.maxHide&&roll()<.5?'keepOne':'revealAll'};}
+    }else if(q.kind==='informationShare'){bot=botFor(q.claimantId);event='intrigueSharing';data={share:false};}
     else throw Error('Unknown pending decision: '+q.kind);
    }else{
     bot=botFor(r.turnPlayerId);const own=bot.state.you,opponents=r.players.filter(p=>p.alive&&p.id!==own.id),target=pick(opponents),wealth=opponents.filter(p=>p.coins>0);
     let action='earn',targetId;
     if(r.mandatoryPurge||own.coins>=r.purgeCost){action=r.riot?'overthrow':'purge';targetId=target.id;}
-    else if(own.coins>=3&&own.influences.includes('assassin')){action='assassinate';targetId=target.id;}
-    else if(own.coins>=5&&own.influences.includes('swordsman')){action='hireBlade';targetId=target.id;}
+    else if(own.coins>=r.rules.costs.assassinate&&own.influences.includes('assassin')){action='assassinate';targetId=target.id;}
+    else if(own.coins>=r.rules.costs.hireBlade&&own.influences.includes('swordsman')){action='hireBlade';targetId=target.id;}
+    else if(own.influences.includes('shrineMaiden')&&roll()<.55)action='divinate';
+    else if(own.influences.includes('abbot')&&target.coins>=5&&roll()<.55){action='curse';targetId=target.id;}
     else if(own.influences.includes('magistrate')&&roll()<.22)action='summon';
     else if(own.influences.includes('courtesan')&&own.intrigueEligibleTargets.length&&roll()<.3){action='intrigue';targetId=pick(own.intrigueEligibleTargets);}
     else if(own.influences.includes('kingpin')&&wealth.length){action='extort';targetId=pick(wealth).id;}

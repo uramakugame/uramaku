@@ -21,6 +21,12 @@ view.room={code:'DUAL',turnNumber:4,pending:{kind:'summon',decisionId:'summon-ch
 sender.send('loseInfluence',{cardIndex:1});assert.equal(sent.at(-1).packet.expectedDecision,'loss-choice');sent.at(-1).cb(null,{ok:true});
 view.you.id='claimant';sender.send('summonChoice',{choice:'replace',cardIndex:0});assert.equal(sent.at(-1).packet.expectedDecision,'summon-choice');sent.at(-1).cb(null,{ok:true});
 view.you.id='me';view.room.pending=null;sender.send('loseInfluence',{cardIndex:0});assert.equal(sent.at(-1).packet.expectedDecision,'loss-choice');sent.at(-1).cb(null,{ok:true});
+// A shortcut belongs to this exact claim, independent of older response IDs.
+view.room.pending={kind:'claim',decisionId:'claim-2',responseDecisionId:'other'};
+sender.send('openCounter');
+assert.equal(sent.at(-1).packet.expectedDecision,'claim-2');
+assert.equal(sent.at(-1).packet.expectedTurn,4);
+sent.at(-1).cb(null,{ok:true});
 // The room stays the same across rematches, but the command context does not.
 view.room={code:'DUAL',matchNumber:2,turnNumber:1,pending:null};view.you={id:'me',commandSequence:20};
 sender.send('action',{action:'earn'});const priorGame=sent.at(-1);assert.equal(priorGame.packet.expectedMatch,2);

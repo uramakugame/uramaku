@@ -1,0 +1,124 @@
+/* The original card exports retain their complete printed rules. Frame only
+   the illustration inside the shared card and action components. */
+.room-role-card:is(.portrait-shrineMaiden,.portrait-abbot)>img {
+  object-fit:cover!important;object-position:50% 0!important;width:100%!important;height:100%!important;
+  transform-origin:50% 0;transform:scale(1.21) translateY(-3.6%);clip-path:inset(0 0 29% 0);
+}
+.room-role-card:is(.portrait-shrineMaiden,.portrait-abbot)>.role-card-bottom {z-index:1}
+img:is(.portrait-shrineMaiden,.portrait-abbot),.move:is([data-value=divinate],[data-value=curse]) img,
+.action-flight[src$="/abbot.png"],.action-flight[src$="/shrineMaiden.png"] {
+  object-fit:cover!important;object-position:50% 4%!important;
+}
+.reference-role img:is(.portrait-shrineMaiden,.portrait-abbot){aspect-ratio:1;height:auto!important}
+
+@property --chaos-shade {syntax:"<number>";inherits:true;initial-value:0}
+@property --dusk {syntax:"<color>";inherits:true;initial-value:#151c20}
+@property --sky {syntax:"<color>";inherits:true;initial-value:#415b55}
+@property --sun {syntax:"<color>";inherits:true;initial-value:#ffcb91}
+@property --petal {syntax:"<color>";inherits:true;initial-value:#edd39a}
+body {transition:--sky .95s,--dusk 1s,--sun 1s,--petal .9s}
+/* The preview survives prompt changes. Fade only when the treasury crosses zero. */
+#preview {transition:--sky .95s,--dusk 1s,--sun 1s,--petal .9s,--chaos-shade .85s ease}
+#preview[data-chaos=true] {--chaos-shade:1}
+.stage:is(.table,.hand)::after {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:var(--chaos-shade,0);
+  background:radial-gradient(ellipse at center,#06060a36,#09050970 74%,#160a0d99);
+  box-shadow:inset 0 0 6cqw #ba4e2536;
+}
+@media(prefers-reduced-motion:no-preference){
+  #preview[data-chaos=true] .stage:is(.table,.hand)::after {animation:treasury-embers 4s ease-in-out infinite alternate}
+  @keyframes treasury-embers {
+    from {box-shadow:inset 0 0 6cqw #ba4e2536}
+    to {box-shadow:inset 0 0 9cqw #db6a364a}
+  }
+}
+[data-season=spring] {--dusk:#291e30;--sky:#775364;--sun:#ffd0b3;--petal:#ffd9df}
+[data-season=summer] {--dusk:#092322;--sky:#216760;--sun:#f1d184;--petal:#e3f59b}
+[data-season=fall] {--dusk:#2c1719;--sky:#93432d;--sun:#ffbd6a;--petal:#ff9554}
+[data-season=winter] {--dusk:#101c30;--sky:#3d5872;--sun:#b3e1ff;--petal:#e5f7ff}
+
+/* Live matches pick up the season in the space around the board. The same
+   palette lights the two studies, with a separate foreground for each. */
+body[data-season] {
+  background-color:var(--dusk);
+  background-image:radial-gradient(ellipse at 55% 15%,color-mix(in srgb,var(--sky) 80%,transparent),transparent 75%);
+  background-attachment:fixed;
+}
+body[data-season] .game-shell .table-season{color:var(--petal);font-weight:700}
+body[data-season] .game-shell .table-match-info .table-season{background:var(--dusk);border-radius:5px;padding:3px 10px}
+.stage.seasonal {
+  --sky:inherit;--dusk:inherit;--petal:inherit;--sun:inherit;
+  --accent:var(--sun);--muted:#eee5df;--rule:color-mix(in srgb,var(--petal) 27%,transparent);
+  --deep:var(--dusk);--base:var(--dusk);
+}
+.table.seasonal,.hand.seasonal {
+  background:
+    radial-gradient(ellipse at 53% 40%,transparent 0%,var(--dusk) 100%),
+    repeating-linear-gradient(15deg,#ffffff07 0 1px,transparent 1px 4px),var(--sky);
+}
+.table.seasonal .ring {
+  background:radial-gradient(ellipse,color-mix(in srgb,var(--dusk) 74%,transparent),color-mix(in srgb,var(--sky) 44%,var(--dusk)));
+  border-color:var(--rule);
+}
+.table.seasonal .ring:before,.table.seasonal .ring:after {background:var(--dusk);border-color:var(--sun)}
+.hand.seasonal .foreground:before {
+  background:linear-gradient(155deg,color-mix(in srgb,var(--sun) 39%,transparent),transparent 76%);
+  box-shadow:0 0 0 1px var(--rule),0 0 0 11px #ffedd010,0 0 0 12px var(--rule),0 0 0 21px #ffedd004,0 0 0 22px var(--rule);
+}
+.gallery.seasonal {--accent:#7f342d;--muted:#654f44;--deep:#fff9ef;--rule:#6d4d2b40;
+  background:linear-gradient(120deg,#fff8ea,color-mix(in srgb,var(--petal) 30%,#f7f0e7))}
+.weather {position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+.weather i {
+  position:absolute;left:var(--x);top:-20px;background:var(--petal);width:10px;height:14px;
+  border-radius:75% 0 75% 38%;opacity:.38;
+  animation:drift 24s linear infinite;animation-delay:var(--offset);
+}
+.weather i:nth-child(1) {--x:2%;--offset:-17s}
+.weather i:nth-child(2) {--x:6%;--offset:-8s}
+.weather i:nth-child(3) {--x:10%;--offset:-23s}
+.weather i:nth-child(4) {--x:20%;--offset:-4s}
+.weather i:nth-child(5) {--x:29%;--offset:-18s}
+.weather i:nth-child(6) {--x:37%;--offset:-10s}
+.weather i:nth-child(7) {--x:64%;--offset:-6s}
+.weather i:nth-child(8) {--x:70%;--offset:-14s}
+.weather i:nth-child(9) {--x:78%;--offset:-2s}
+.weather i:nth-child(10){--x:87%;--offset:-20s}
+.weather i:nth-child(11){--x:92%;--offset:-11s}
+.weather i:nth-child(12){--x:97%;--offset:-15s}
+.weather i:nth-child(3n){animation-duration:18s;scale:.67}
+[data-season=fall] .weather i {border-radius:0;width:19px;height:20px;
+  clip-path:polygon(49% 0,61% 35%,89% 14%,76% 52%,100% 50%,62% 79%,52% 77%,47% 100%,45% 77%,35% 80%,1% 47%,25% 51%,12% 16%,40% 36%)}
+[data-season=summer] .weather i,[data-season=winter] .weather i {width:5px;height:5px;border-radius:50%;box-shadow:0 0 8px var(--petal)}
+[data-season=winter] .weather i {box-shadow:0 0 8px var(--petal),38px 45px 1px -1px #fff,22px -60px 1px -1px #fff}
+[data-season=summer] .weather i {animation-direction:reverse;box-shadow:0 0 8px 3px var(--petal)}
+@keyframes drift {
+  0% {transform:translate(0,0) rotate(15deg);opacity:0}
+  12% {opacity:.43}
+  40% {transform:translate(24px,44cqh) rotate(105deg);opacity:.21}
+  78% {transform:translate(-19px,80cqh) rotate(330deg);opacity:.41}
+  100% {transform:translate(12px,110cqh) rotate(410deg);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.weather{display:none}#preview,body{transition:none}}
+
+/* Order labels live beside the private cards. Nobody else gets this markup. */
+.private-draw .inspection-card{display:grid;justify-items:center;align-items:center;gap:4px}
+.private-draw .draw-number,.private-draw .inspection-card>small{font:600 12px/1.2 system-ui,sans-serif;white-space:nowrap}
+.private-draw .draw-number{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.game-shell .private-draw .draw-number{color:#713525}
+.game-shell .game-layout:has(.inspection-card){--turn-panel-height:252px}
+.stage .private-draw .draw-number{color:var(--accent)}
+.stage .private-draw .inspection-card>small{color:var(--muted)}
+
+/* Keep the rule change close to the active decision on both boards. */
+.season-note{font:500 13px/1.4 system-ui,sans-serif;margin-top:8px;text-wrap:pretty}
+.season-note b{letter-spacing:.055em;text-transform:uppercase;font-size:.85em;margin-right:4px}
+.stage .season-note{color:var(--ink)}
+.stage .season-note b{color:var(--accent)}
+.table .season-note{font-size:12px;line-height:1.35;text-wrap:balance}
+.game-shell .season-note{color:#47342b;border-left:3px solid #ab7c41;padding:2px 8px}
+.game-shell .season-note b{color:#75351f}
+.game-shell .game-layout:has(.season-note):not(:has(.private-draw)){--turn-panel-height:198px}
+@container board (max-width:900px){
+  .stage .season-note{margin-top:7px;font-size:12px}
+  .table .prompt:has(.season-note) p{font-size:13px}
+}

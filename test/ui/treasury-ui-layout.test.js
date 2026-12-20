@@ -21,6 +21,7 @@ for(const lang of ['en','jp']){
 }
 assert(app.includes('URAMAKU_PANELS.board({room:state'));assert(!app.includes('renderBoardEconomy'));assert(!app.includes('economyStatus'));
 assert(css.includes('.table-match-info{grid-column:4;grid-row:1'));assert(css.includes('.table-piles{grid-column:4;grid-row:2'));assert(css.includes('grid-template-rows:repeat(8,minmax(32px,1fr))!important'));
-assert(i18n.get('treasuryModeHtml','en').includes('Riot Mode has no mandatory Purge.'));assert(i18n.get('treasuryModeHtml','jp').includes('召喚の解決中は略奪できません。'));
+assert(i18n.get('guideRiotSupply','en').includes('Purge is optional'));
+assert(i18n.get('guideRiotSupply','jp').includes('粛清は任意'));
 assert(require('../../public/js/components/role-cards').hidden().includes('aria-label="Hidden role"'));
 console.log('Shared in-board match information, Riot-only state/treasury/wealth, Classic unchanged, equal board/action/log height and bilingual hidden labels passed.');

@@ -12,7 +12,7 @@ for(const limit of [2,3,4,5,6]){
 for(let n=2;n<=6;n++){
  const room=g.createGame('DEAL',{id:'h',name:'Host'});room.players=Array.from({length:n},(_,i)=>({id:'p'+i,name:'Player '+i}));
  g.startGame(room);assert.equal(room.deck.length,18-2*n);assert(room.players.every(p=>p.influences.length===2));
- const cards=[...room.deck,...room.players.flatMap(p=>p.influences)];for(const role of Object.keys(g.ROLES))assert.equal(cards.filter(r=>r===role).length,3);
+ const cards=[...room.deck,...room.players.flatMap(p=>p.influences)];for(const role of g.BASE_ROLES)assert.equal(cards.filter(r=>r===role).length,3);
 }
 const invalid=g.createGame('FULL',host);invalid.players=Array.from({length:7},(_,i)=>({id:String(i),name:String(i)}));assert.throws(()=>g.startGame(invalid),/capacity/);assert.equal(invalid.status,'lobby');
 console.log('Owner-only 2–6 capacity, occupied-seat protection, match lock, exact 18-card/three-copy deals and six cards remaining at six players passed.');

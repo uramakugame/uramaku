@@ -5,6 +5,10 @@
   "description": "URAMAKU multiplayer hidden-role card game with English and Japanese localization",
   "main": "server/index.js",
   "scripts": {
+    "build:rulebook": "node scripts/build-rulebook.js",
+    "prestart": "npm run build:rulebook",
+    "predev": "npm run build:rulebook",
+    "pretest": "npm run build:rulebook",
     "start": "node server/index.js",
     "dev": "node server/index.js",
     "test": "node scripts/test.js && npm run test:css",

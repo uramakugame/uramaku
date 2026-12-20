@@ -51,9 +51,6 @@
 .lobby-entry-actions .language-toggle{min-width:96px}
 @media(max-width:520px){.language-toggle{min-width:83px;gap:3px;padding:4px!important}}
 
-/* Compact paired notes below the Game Guide general actions. */
-.rules-reference-body .basic-action-notes{display:grid;gap:4px;margin-top:8px}
-.rules-reference-body .basic-action-notes .howto-note{margin:0;padding:8px 12px}
 /* Both entry and room lobbies place language selection last, centered with their controls. */
 .lobby-entry-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
 .lobby-entry-actions>button:not(.language-toggle){flex:1 1 190px;max-width:310px}

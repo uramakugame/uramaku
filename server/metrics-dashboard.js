@@ -36,7 +36,7 @@ function installDashboard(app,{env,store,rooms,abuse,runtime}){
    for(const room of rooms.values()){
     if(room.status==='lobby')current.waitingRooms++;
     if(room.status==='playing')current.activeMatches++;
-    current.connectedPlayers+=room.players.filter(p=>p.connected===true).length;
+    current.connectedPlayers+=room.players.filter(p=>!p.bot&&p.connected===true).length;
     current.connectedSpectators+=(room.spectators||[]).filter(p=>p.connected===true).length;
    }
    res.json({...engagement.report(store.db,raw==='all'?0:Number(raw)),current,runtime:{since:Date.now()-process.uptime()*1000,db:runtime.report()}});

@@ -1,12 +1,42 @@
 # Current playtest priorities
 
-Focus on following turns before adding more visual effects. Play one Standard match and one Treasury match with 3–4 people, including someone unfamiliar with the interface. Then use a two-player room for fast edge-case checks.
+Focus on following turns before adding more visual effects. Play one Classic match and one Riot match with 3–4 people, including someone unfamiliar with the interface. Then use a two-player room for fast edge-case checks.
 
-## New guided tutorial
+## Current development build
 
-Complete the tutorial in English and Japanese. Follow the sidebar for Tax, Extort, Summon, Earn and Assassinate; choose targets and affected influences directly on the board. Check that an incorrect choice stays on the lesson with a hint. Use Back before and after Summon and paid counters, then replay: payments, draws and information must be restored exactly once. Restart should show four players with 1 coin and two hidden influences each.
+Verify that English opens even with a saved Japanese preference. The language buttons stay hidden. Check that a saved Hand preference still opens Table without a view switcher. Send a reaction from the top-right edge of the last influence and verify that it leaves the current decision intact. The [layout studies](classic-layouts.md) remain available separately.
 
-Check the fixed order You → Mei → Akira → Sora until eliminations. Akira and Mei demonstrate Earn before you use it in the closing race. Pass Sora’s genuine Enforce in lesson 27, then choose Kingpin to lose because you cannot pay 2 coins. Do not confuse this with a failed-challenge penalty. The first Gossip privately exchanges your hand with Mei; the late bluff Gossip exchanges your remaining Assassin with Sora's Courtesan and Magistrate. Akira should not see the Swordsman before attacking and challenging Hire Guard. The counter costs 5 immediately, his failed challenge costs both influences, and your proved Swordsman is exchanged. After your late Assassinate, pass Sora’s known Magistrate Summon and verify that the replacement is hidden. Earn to 2 coins, then challenge Sora’s Extort: Lord is revealed, Extort is canceled and you win with both coins.
+Start with `SHIKI_ENABLED` unset and verify that a Classic lobby, Guide and Riot notes omit the expansion. For the Shiki cases below, use a test environment with `SHIKI_ENABLED=true`. After disabling the expansion, check restored lobbies, active hands and rematches. Automated bilingual coverage still exercises the retained Japanese interface.
+
+## Tabletop parity checks
+
+Use fresh rooms and the [current rules](game-rules.md). The [comparison](tabletop-parity.md) explains the baseline. Run the following on development before releasing to the production branch.
+
+| Check | Expected result |
+| --- | --- |
+| Tutorials | On Table, confirm Mei uses Purge before you select a loss. Try both factions for Summon and a proven Lord. Follow the treasury through Riot, recovery and a wealth win. Check that only successful attempts unlock Next scene. |
+| Archived bilingual tutorial | Complete 45 steps and replay with Back. Pass before countering, choose one card for Gossip, lose an influence when unable to pay Enforce and challenge the final bluff. |
+| Base with three players | Race **Challenge claim** against the target’s **Counter** in both orders. Counter closes the original window on all screens. Pass keeps other players’ responses open. Try both a new counter claim and Allow action. Reconnect and try a stale click from the old window. |
+| Intrigue and Gossip | Only intended viewers see the reveal. Return in either order during Gossip. Verify no new turn or income until the final return. Reconnect during a look, then leave a viewer offline for 30 seconds while another player stays. Verify that full concealment skips the wait. |
+| Faction with six players | Two clockwise passes, or three in Shiki. Empty one deck and use the other. After both empty, check separate replenishment. A proof never draws itself. |
+| Shiki lobby | Check that three influences hide the character choices, two allow at most one pair to be excluded and switching back restores all eight roles. Try Seasons on and off. Omitted roles have no actions or counters. Rematch retains settings and clears private draws. |
+| Shiki with Faction and Riot | Reconnect during the second Summer inspection pick and after one Winter discard. Only the actor sees private choices. Check split and same-deck inspections. |
+| Spring | First Income and Tax pay 2 and 3 if available. Verify one mandatory Intrigue reveal and two-card Gossip with a one-card exception. |
+| Summer | Earn gives 2. Curse requires 5 or more. Offer 3 to the treasury or one loss. Check Purify and private Renounce. |
+| Fall | Verify costs 6, 4, 4, 2, 4 for Purge, Overthrow, Contract, Assassinate and Retaliate. An attack still resolves after a payment restores Order. |
+| Winter | No Income. Verify Loot 2, Extort 3, Enforce 3 or a loss and two Summon discards from up to five slots. Return to Spring after the last live seat. |
+| Display | Check full and narrow game windows with three cards and all eight characters. Confirm keyboard access, announcements, reactions and sounds. Leave match should stay visible beside sound controls. |
+| Leaving and winning | Cancel a forfeit, then confirm it. Check that opponents can continue. In a solo room, leaving ends the test match. Check wealth and elimination results, View table, leaving and the host’s Play again button. |
+
+Record the room mode, number of players, language, steps and expected result. Avoid sharing session tokens or a private hand in public reports.
+
+## Earlier playtest archive
+
+The following historical notes describe earlier builds. The checklist above supersedes earlier references to combined counters, public reveals, hand sizes and economy settings.
+
+### Previous guided tutorial
+
+See the [current tutorial route](tutorial.md).
 
 ## Following the action
 
@@ -44,17 +74,19 @@ Record mode, player count, language, action/counter sequence, actual versus expe
 
 As host, change the challenge duration, turn the timer off and back on, then start. Guests should see the same settings but cannot edit them. Action claims and counter claims should both use the chosen duration. An untimed claim must not expire or beep; all eligible players passing should still advance it immediately.
 
-Use Purge, Overthrow during Chaos, Hire Blade and Assassinate. Verify each has its own sound and the initiating player moves toward the selected target. Challenge or counter a claimed attack and check that the initial motion does not imply a successful hit. Repeated chat/state updates and reconnects should not replay old attacks. Check gameplay mute and reduced-motion settings.
+Use Purge, Overthrow during Riot, Hire Blade and Assassinate. Verify each has its own sound and the initiating player moves toward the selected target. Challenge or counter a claimed attack and check that the initial motion does not imply a successful hit. Repeated chat/state updates and reconnects should not replay old attacks. Check gameplay mute and reduced-motion settings.
 
 ## Enforce at 2 coins and shared tooltips
 
-Try Extort against Magistrate with 0, 1 and 2 coins. A resolved Enforce takes the full 2 coins when affordable, otherwise one influence with no partial payment. Challenge a genuine Enforce with 0 or 1 coin: both influences should disappear automatically, the counter claimant receives no payment, and turns advance once. With 2 coins, payment happens immediately while the challenge influence is selected. Repeat with a last-influence challenger: they are eliminated but the Magistrate still receives 2, before any Treasury refund. Have a third player challenge to verify that the losses remain assigned to the correct players. Repeat in Riot Mode, including elimination refunds and exact wealth victories.
+Try Extort with 0, 1 and 2 coins against Magistrate. Below 2 coins, Enforce forces an influence loss. With enough coins, check both the payment and voluntary loss options. A failed challenge against a genuine Enforce costs one influence first. If that eliminates the attacker, no payment follows. If the attacker cannot afford Enforce, verify the combined loss. Check a third-party challenge as well. Repeat in Winter at 3 coins and in Riot with exact wealth victories.
+
+Verify the action result names the payer, recipient and amount or names the player losing influence and the cause. Watch from all seats, including the incoming player. Verify the payment appears before Income or the victory screen. Test Earn, Tax, Divine, Extort, Loot, Intrigue and Curse with seasonal changes and a short treasury. Confirm a repeated state update never repeats an announcement.
 
 During the tutorial Extort, click the sidebar and check Sora is gold before hovering. Other opponents must remain unselectable, and the instruction should name Sora. Compare tooltips in both pages and both languages: headings, action/counter sections, colors, fonts and spacing should match. Enforce must say 2 coins, and the removed challenge warning should not appear.
 
 ## Gossip challenge order and full-distance attack motion
 
-Have the Intrigue initiator challenge genuine Gossip. Verify challenge failure → exchange current hands → replace Courtesan → choose the loss. The replacement must remain hidden after the loss, including same-role/recycled replacements. Other discovered influences remain known, and the defender learns both challenger cards before a chosen loss, then keeps only surviving-card knowledge. Repeat with a third-party challenger, both slots, duplicate Courtesans, previous public intel, final-card automatic losses and a reload. The third party must receive no private Gossip hand. Catch a bluff and verify that only the original Intrigue proceeds.
+Have the Intrigue initiator challenge genuine Gossip. Verify the proof and Courtesan replacement, then the failed challenge loss, then private selection from the surviving influences. No one sees the replacement unless the player selects it for Gossip. Repeat with a third-party challenger, both slots, duplicate Courtesans, previous public intel, final-card automatic losses and a reload. The third party must receive no private Gossip hand. Catch a bluff and verify that only the original Intrigue proceeds.
 
 For Purge, Overthrow, Hire Blade and Assassinate, watch the visual copy reach the targeted player card and fade. Try same-row and cross-row targets, different card sizes and a narrow viewport. The board must remain clickable during the effect. Check reduced motion, canceled animation cleanup, unique sounds and no replay after a repeated state update.
 
@@ -120,7 +152,7 @@ Cleanup and active-match disconnected-player kick controls are implemented in St
 
 ## Unified target response update
 
-Use [unified-target-responses.md](unified-target-responses.md) for the current combined menus, immediate counter windows, loss-first decisions and local regression checklist. Previously saved mid-action snapshots retain their previous continuation.
+Use the [decision reference](architecture.md#decisions-and-timers) for current online timing. [Earlier response notes](unified-target-responses.md) describe an older build.
 
 ## Action effects and turn handoff
 

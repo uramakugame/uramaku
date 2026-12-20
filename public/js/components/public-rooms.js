@@ -4,7 +4,7 @@
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function entries(rooms,lang,i18n){
   const t=(key,params)=>i18n.get(key,lang,params);
-  return rooms.map(room=>`<tr><td><strong class="room-browser-name">${escape(room.name)}</strong><small class="room-browser-code">${escape(room.code)}</small></td><td data-label="${escape(t('roomGameMode'))}">${escape(t('mode'+room.mode[0].toUpperCase()+room.mode.slice(1)))}</td><td data-label="${escape(t('roomSeats'))}">${room.playerCount} / ${room.maxPlayers}</td><td data-label="${escape(t('roomStatus'))}">${escape(t('roomWaiting'))}</td><td><button type="button" class="primary small" data-room-code="${escape(room.code)}">${escape(t('roomJoin'))}</button></td></tr>`).join('');
+  return rooms.map(room=>`<tr><td><strong class="room-browser-name">${escape(room.name)}</strong><small class="room-browser-code">${escape(room.code)}</small></td><td data-label="${escape(t('roomGameMode'))}">${[room.shiki?t('shiki'):'',room.seasons?t('seasons'):'',room.shiki&&room.mode==='classic'?'':t('mode'+room.mode[0].toUpperCase()+room.mode.slice(1))].filter(Boolean).map(escape).join(' + ')}</td><td data-label="${escape(t('roomSeats'))}">${room.playerCount} / ${room.maxPlayers}</td><td data-label="${escape(t('roomStatus'))}">${escape(t('roomWaiting'))}</td><td><button type="button" class="primary small" data-room-code="${escape(room.code)}">${escape(t('roomJoin'))}</button></td></tr>`).join('');
 }
 function install({socket,document,getLanguage,onJoin,i18n=root.URAMAKU_I18N,schedule=setTimeout,cancel=clearTimeout}){
   let current=null,serial=0;

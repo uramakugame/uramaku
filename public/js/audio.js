@@ -74,7 +74,7 @@
   else if(kind==='error')note(220,.15,{type:'triangle',volume:.019,endFrequency:170});
  }
  document.addEventListener('click',e=>{
-  const button=e.target.closest('button');
+  const button=(e.composedPath?.()[0]||e.target).closest?.('button');
   if(!button||button.disabled||button.closest('.sound-controls'))return;
   // Claim/counter/loss sounds follow confirmed state, not a rejected click.
   play('click');
@@ -87,7 +87,7 @@
   const lang=window.URAMAKU_I18N?.getLanguage()||'en';
   const text=(key)=>window.URAMAKU_I18N?.get(key,lang)||key;
   let controls=document.getElementById('uramakuSoundControls');
-  if(!controls){controls=document.createElement('div');controls.id='uramakuSoundControls';controls.className='sound-controls';document.body.appendChild(controls);}
+  if(!controls){controls=document.createElement('div');controls.id='uramakuSoundControls';controls.className='sound-controls';(document.getElementById('matchBar')||document.body).appendChild(controls);}
   controls.innerHTML=`<button id="uramakuSoundToggle" class="sound-toggle" type="button" aria-pressed="${!muted}" aria-label="${text(muted?'soundEnable':'soundMute')}">${muted?'🔇':'🔊'} ${text(muted?'soundOff':'soundOn')}</button><button id="uramakuSoundSettings" class="sound-settings-button" type="button" aria-expanded="${settingsOpen}" aria-controls="uramakuSoundPanel">${text('soundSettings')}</button><section id="uramakuSoundPanel" class="sound-settings-panel panel" aria-label="${text('soundSettings')}" ${settingsOpen?'':'hidden'}><div class="sound-panel-heading"><strong>${text('soundSettings')}</strong><button id="closeSoundSettings" type="button" aria-label="${text('soundClose')}">×</button></div>${[['master','soundMaster'],['gameplay','soundGameplay']].map(([key,label])=>`<label class="sound-volume-row" for="sound-${key}"><span>${text(label)}</span><output id="sound-${key}-value">${Math.round(settings[key]*100)}%</output><input id="sound-${key}" data-sound-volume="${key}" type="range" min="0" max="100" value="${Math.round(settings[key]*100)}"></label>`).join('')}<label class="sound-warning-row"><input id="soundDeadline" type="checkbox" ${settings.deadline?'checked':''}>${text('soundWarning')}</label><button type="button" id="testGameSound">${text('soundTest')}</button></section>`;
   controls.querySelector('#uramakuSoundToggle').onclick=()=>{muted=!muted;persist();renderToggle();controls.querySelector('#uramakuSoundToggle').focus();if(!muted)play('confirm');};
   controls.querySelector('#uramakuSoundSettings').onclick=()=>{settingsOpen=!settingsOpen;renderToggle();controls.querySelector(settingsOpen?'#sound-master':'#uramakuSoundSettings').focus();};
@@ -101,22 +101,15 @@
  }
  function closeSettings(){settingsOpen=false;renderToggle();document.getElementById('uramakuSoundSettings')?.focus();}
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&settingsOpen){e.preventDefault();closeSettings();}});
- function gameEvent(message){
-  const msg=String(message||'').toLowerCase();
-  if(/uses purge against/.test(msg))return 'attackPurge';
-  if(/uses overthrow against/.test(msg))return 'attackOverthrow';
-  if(/declares hire blade against/.test(msg))return 'attackHireBlade';
-  if(/declares assassinate against/.test(msg))return 'attackAssassinate';
-  if(/passes on challenging/.test(msg))return null;
-  if(/loses? (an? |both )?influence|has been eliminated/.test(msg))return 'eliminate';
-  if(/challeng/.test(msg)&&!/passes on challenging/.test(msg))return 'challenge';
-  if(/claims .+? \((authority|gossip|hire guard|false trail|intimidate|enforce)\)|uses? (authority|gossip|hire guard|false trail|intimidate|enforce)|counter/.test(msg))return 'counter';
-  if(/draws a card with summon/.test(msg))return 'draw';
-  if(/replaces an influence with summon/.test(msg))return 'replace';
-  if(/discards the card drawn with summon/.test(msg))return 'discard';
-  if(/intrigue|investigat|conceal/.test(msg))return 'intrigue';
-  if(/coin|tax|earn|income|extort|loot/.test(msg))return 'coin';
-  return 'confirm';
+ function gameEvent(event){
+  if(!event)return null;
+  if(event.type==='attack'||event.type==='claim'){
+   return {purge:'attackPurge',overthrow:'attackOverthrow',hireBlade:'attackHireBlade',
+    assassinate:'attackAssassinate',intrigue:'intrigue',tax:'coin',extort:'coin'}[event.action]||'confirm';
+  }
+  return {loss:'eliminate',elimination:'eliminate',challenge:'challenge',counter:'counter',counterEffect:'counter',
+   block:'counter',gossip:'intrigue',investigate:'intrigue',disclose:'intrigue',income:'coin',coins:'coin',
+   summonReplace:'replace',summonDiscard:'discard',summonWinter:'discard'}[event.type]||'confirm';
  }
  window.UramakuAudio={play,unlock,renderToggle,gameEvent};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',renderToggle);else renderToggle();

@@ -25,6 +25,10 @@ The existing Current Turn/Room Code height stays at 160 px on desktop. The tutor
 
 ## Implementation
 
+The engine keeps the last 16 public events in each room, numbered in match order. A client compares event IDs within the same match. Add new effects at their point of resolution and keep hidden influences, draws and choices out of public events. The text history remains available for display.
+
+A successful proof against the last opponent on their final influence uses the announced role to show a face-up card in the center. The client then shows the lost influence and finally opens the victory dialog. The winner keeps their hand and skips the replacement draw.
+
 `game-feedback.timeline` creates display frames from the confirmed public snapshot and the local player’s private snapshot. It separates the final turn-start Income from the action balance and updates Treasury/Riot presentation accordingly. It never examines an opponent’s hidden hand or changes the confirmed game state.
 
 `presentation-flow.enqueue` keeps incoming room snapshots in order. Coin badges, transfers, flips, card motions, attacks, blocks and the border handoff register completion in the existing shared coordinator. A newly exposed private draw also holds completion until its flip finishes. Animation failures have cleanup fallbacks.

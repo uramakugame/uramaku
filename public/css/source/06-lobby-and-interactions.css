@@ -6,7 +6,7 @@
 .lobby-intro p{margin:6px 0;color:#dcc2a0;font-size:14px}
 .lobby-eyebrow{font:700 11px Georgia,serif;letter-spacing:.17em;color:#d5aa6d}
 .lobby-exit{border:1px solid #906d4b;background:#362821;color:#f5e6d0;border-radius:6px}
-.lobby-panels{display:grid;grid-template-columns:minmax(260px,.9fr) minmax(320px,1.1fr);gap:14px;align-items:start}
+.lobby-panels{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(318px,1fr);gap:14px;align-items:start}
 .lobby-panels>.panel{border-radius:9px;background:#f2e6d2;margin:12px 0;padding:24px;min-width:0}
 .lobby-code-box{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#322820;color:#f6dfba;padding:14px 16px;border-radius:7px}
 .lobby-code{font-size:clamp(26px,4vw,39px);font-weight:800;letter-spacing:.19em;font-family:Georgia,serif}
@@ -33,6 +33,61 @@
 .lobby-kick{font-size:11px;padding:5px 8px;border-color:#a26b63;background:#593432;color:#fff1e7}
 .lobby-ready-footer{display:flex;gap:9px;flex-wrap:wrap;justify-content:space-between;margin-top:15px;padding-top:13px;border-top:1px solid #c9b69c}
 .lobby-spectators{font-size:12px;color:#76644f}
+/* Match setup. The deck sets the starting hand. Each optional rule has its own switch. */
+.lobby-intro .room-title{flex:1 1 310px;min-width:0;overflow-wrap:anywhere}
+.lobby-intro .setup-summary{color:#f2d6a5;line-height:1.55;font-size:13px}
+.lobby-intro-tools .lobby-code-box{padding:6px 7px 6px 16px;border:1px solid #9c8159;background:#1e2926}
+.lobby-intro-tools .lobby-code{font-size:24px;color:#ffdfa5;letter-spacing:.13em}
+.lobby-intro-tools button{padding:9px 12px;font-size:13px}
+.lobby-room-panel h2{font-size:22px;margin-bottom:10px}
+.deck-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:10px}
+.deck-tile,.mode-choice{display:flex;position:relative;align-items:center;gap:12px;border:1px solid #c9b69c;background:#fbf3e4;border-radius:8px;padding:13px;color:#372b20;line-height:1.35}
+.deck-tile:has(:enabled),.mode-choice:has(:enabled){cursor:pointer}
+.deck-tile:has(:enabled):hover,.mode-choice:has(:enabled):hover{border-color:#996c36;box-shadow:0 2px 6px #5e493019}
+.deck-tile:focus-within,.mode-choice:focus-within{outline:3px solid #ae682f;outline-offset:2px}
+.deck-tile strong,.deck-tile b,.deck-tile small,.mode-choice small{display:block}
+.deck-tile strong{font-size:17px}
+.deck-tile b,.deck-tile small,.mode-choice small{margin-top:3px;font-size:12px}
+.deck-tile small,.mode-choice small{color:#695743}
+.deck-tile.chosen{background:linear-gradient(125deg,#163931,#244c40);color:#fff6e6;border-color:#b09056;box-shadow:inset 0 0 0 2px #15382e}
+.deck-tile.chosen strong{color:#ffe1a5}
+.deck-tile.chosen small{color:#d6dfd6}
+.deck-tile input[type=radio]{margin:0 0 0 auto;align-self:flex-start;accent-color:#c29243;flex:none;width:16px;height:16px;padding:0}
+.deck-sample{display:flex;flex:none;align-items:center;margin:0 2px}
+.deck-sample img{width:34px;height:49px;object-fit:cover;object-position:center 12%;border-radius:4px;background:#f5ead5;outline:1px solid #e0c99e;transform:rotate(-9deg);box-shadow:1px 3px 6px #0004}
+.deck-sample img+img{margin-left:-17px;transform:rotate(8deg) translateY(2px)}
+.mode-picker{margin:22px 0 18px}
+.mode-picker h2{margin-bottom:0}
+.mode-picker .lobby-detail{margin:4px 0 10px}
+.mode-choices{display:grid;gap:7px}
+.mode-choice{justify-content:space-between;padding:10px 14px;font-size:15px}
+.mode-choice.chosen{background:#e5ebdc;border-color:#72937c}
+.mode-choice.locked{background:transparent;border-style:dashed;color:#71604e}
+.mode-choice input{position:absolute;width:1px;height:1px;clip-path:inset(50%);padding:0;margin:0}
+.mode-choice i{flex:0 0 38px;border-radius:20px;padding:3px;background:#93816c}
+.mode-choice i:after{content:"";display:block;width:16px;height:16px;border-radius:50%;background:white;box-shadow:0 1px 3px #0003}
+.mode-choice input:checked~i{background:#225c4f}
+.mode-choice input:checked~i:after{transform:translateX(16px)}
+.mode-choice.locked i{background:#baa991}
+.lobby-options{border-top:1px solid #cdbba1;font-size:14px}
+.lobby-options summary{padding:12px 1px;cursor:pointer;font-weight:700}
+.lobby-options summary::marker{color:#896633}
+.lobby-options summary:hover{color:#82313a}
+.lobby-options[open]{padding-bottom:10px}
+.lobby-options+.lobby-reference-actions{border-top:1px solid #cdbba1;margin-top:0;padding-top:16px}
+@media(max-width:780px){
+ .lobby-dashboard .lobby-intro{gap:9px}
+ .lobby-intro-tools{width:100%}
+ .lobby-intro-tools .lobby-code-box{flex:auto}
+ .lobby-dashboard .lobby-panels{gap:0}
+}
+@media(max-width:480px){
+ .lobby-intro-tools .lobby-code{font-size:19px;letter-spacing:.07em}
+ .lobby-intro-tools .lobby-code-box{padding:5px 5px 5px 10px;gap:7px}
+ .lobby-intro-tools button{padding:8px;font-size:12px}
+ .deck-tile{padding:11px}
+ .lobby-roster-head{flex-wrap:wrap}
+}
 /* One consistent red active-turn outline in gameplay and tutorial. */
 .game-shell .game-layout .game-players-panel .player.active-player{border:2px solid #b73e4a!important;box-shadow:inset 0 0 0 1px #b73e4a,0 0 0 1px #772833!important}
 /* Your own roles are already visible: avoid a competing permanent highlight. */
@@ -119,12 +174,6 @@ img[src*="/assets/portraits/swordsman.jpg"]{object-position:75% 12%!important}
 
 /* Room metadata and discovery extend the existing lobby/dialog styles. */
 .lobby-intro-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.lobby-room-settings{display:flex;flex-direction:column;gap:8px;margin:15px 0 20px}
-.lobby-room-settings label{font-size:13px;font-weight:700}
-.lobby-room-settings input,.lobby-room-settings select{min-width:0;width:100%;min-height:40px;background:#f9efde;color:#38271e;border:1px solid #b99d79;border-radius:5px;padding:8px}
-.lobby-room-settings small{font-size:12px;line-height:1.5;color:#6b5945}
-.lobby-room-name-input{display:flex;gap:8px;align-items:center}
-.lobby-room-name-input input{flex:1}.lobby-room-name-input button{flex:none}
 .room-browser-dialog{width:min(94vw,800px);max-height:90dvh;overflow-y:auto}
 .room-browser-search{display:flex;gap:10px;align-items:stretch}
 .room-browser-search input{min-width:0;flex:1;margin:0}
@@ -153,10 +202,10 @@ img[src*="/assets/portraits/swordsman.jpg"]{object-position:75% 12%!important}
 .project-wordmark{font:700 clamp(28px,5vw,44px) Cinzel,Georgia,serif;letter-spacing:.16em;color:#f0dfbd}
 .project-beta{font-size:11px;letter-spacing:.08em;border:1px solid #b28d59;border-radius:20px;padding:4px 11px;color:#e5c998;background:#4c382a}
 .lobby-welcome-intro .project-disclosure{font-size:12px;line-height:1.65;max-width:70ch;margin:13px auto 0;color:#ddc7a8}
-.project-disclosure a,.project-footer a,.project-campaign a,.project-about-tools a{color:#efd19f;text-underline-offset:3px}
+.project-campaign a,.project-about-tools a{color:#efd19f;text-underline-offset:3px}
 .project-campaign{display:flex;gap:20px;align-items:center;justify-content:space-between;margin-top:20px;padding:21px 24px;background:#3b2e26;color:#e8d8bd;border-color:#8e704e}
 .project-campaign .section-title{color:#c8a879;font-size:10px}.project-campaign h2{font-size:clamp(18px,2.2vw,23px);margin:6px 0 8px}.project-campaign p{max-width:65ch;font-size:13px;line-height:1.6;margin:0;color:#d5bfa0}
 .project-campaign-links{display:grid;gap:13px;min-width:180px;font-size:13px}.project-placeholder{cursor:default}.project-placeholder small{font-size:11px;color:#c4a981}
-.project-footer{display:grid;gap:9px;color:#c7ae8b}.project-footer nav{display:flex;gap:17px;flex-wrap:wrap;justify-content:center}.project-footer a{font-size:12px}
+.project-footer{display:grid;gap:9px;color:#c7ae8b}.project-footer .footer-topics{display:flex;gap:17px;flex-wrap:wrap;justify-content:center}.project-footer .footer-topics{font-size:12px}
 .project-about-tools{justify-content:space-between;margin:0 0 12px}.project-about main{padding:clamp(20px,4vw,38px)}.project-about h1{font-size:28px}.project-about h2{font-size:20px;margin:0 0 10px}.project-about section{margin-top:28px;scroll-margin-top:18px}.project-about p{line-height:1.75;max-width:80ch;font-size:14px}.project-about main .project-placeholder{color:#704224}.project-about main .project-placeholder small{color:#745c43}
-@media(max-width:650px){.project-campaign{display:block;padding:18px}.project-campaign-links{margin-top:18px;gap:12px}.project-mast{margin-bottom:17px}.project-footer nav{gap:12px}}
+@media(max-width:650px){.project-campaign{display:block;padding:18px}.project-campaign-links{margin-top:18px;gap:12px}.project-mast{margin-bottom:17px}.project-footer .footer-topics{gap:12px}}
