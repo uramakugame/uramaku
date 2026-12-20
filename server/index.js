@@ -1,5 +1,4 @@
 'use strict';
-const path=require('node:path');
 const {randomUUID,randomBytes,randomInt}=require('node:crypto');
 const {setTimeout,clearTimeout}=require('node:timers');
 const http=require('http');
@@ -52,12 +51,7 @@ for(const room of store.loadAll()){
   }
 }
 require('./metrics-dashboard').installDashboard(app,{env:process.env,store,rooms,abuse,runtime:metricRuntime});
-// Keep the tutorials and local bot matches in step with the lobby flag without joining a room.
-app.get('/layouts/options.json',(_req,res)=>{
-  res.set('Cache-Control','no-store').json({shiki:runtime.shikiEnabled});
-});
-app.use(express.static(path.join(__dirname,'..','public')));
-app.use('/shared',express.static(path.join(__dirname,'..','shared')));
+require('./public-files').installPublicFiles(app,runtime);
 app.get('/health',(_,res)=>{
   try{if(!shuttingDown&&store.healthy())return res.json({ok:true,rooms:rooms.size});}catch{}
   res.status(503).json({ok:false});

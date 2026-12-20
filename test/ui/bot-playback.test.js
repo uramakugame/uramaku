@@ -2,11 +2,11 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const preview=require('../helpers/preview-harness');
-const {create}=require('../../public/layouts/playback');
+const {create}=require('../../server/development/playback');
 const game=require('../../shared/game');
 const panels=require('../../public/js/components/game-panels');
 const guide=require('../../public/js/components/guide');
-const html=fs.readFileSync(require.resolve('../../public/layouts/index.html'),'utf8');
+const html=fs.readFileSync(require.resolve('../../server/development/index.html'),'utf8');
 const open=(query='',enabled=true)=>preview(query,enabled,true,html);
 assert(!html.includes('socket.io'));
 {

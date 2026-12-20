@@ -77,7 +77,11 @@ function fixture(){
   assert.equal(h.window.reacted.reaction,'thinking');assert.equal(h.window.reacted.event,'reaction');
   assert(get('reactionChoices').hidden);
   assert(board.querySelector('[data-reaction-toggle]').disabled);
-  assert(get('matchBar').contains(sound));
+  for(const control of [sound,get('matchRules'),get('matchExit')])assert(get('matchBar').contains(control));
+  const css=require('node:fs').readFileSync(require.resolve('../../public/css/live-match.css'),'utf8');
+  const mobile=css.split('@media(max-width:860px)')[1].split('@media')[0];
+  assert(mobile.includes('#matchBar {display:none}'));
+  assert(mobile.includes('.live-match {--live-tools:0px}'));
   assert.match(get('matchExit').textContent,/Leave match/);
   h.click('#matchExit');assert(get('leaveDialog'));
   get('stayMatch').click();

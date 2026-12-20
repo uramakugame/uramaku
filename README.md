@@ -47,7 +47,13 @@ To publish a new approved edition, run `split -b 10800000 -a 1 filename.pdf rule
 
 How to Play opens first. Actions always comes first in the tab order. Seasons, Factions and Riot appear when enabled in that room. Each browser tab remembers the last guide page separately for setup and the current match. A rematch starts on How to Play. The Actions tab shows base rules in the lobby. During play it updates the affected actions and counters for the current season. The guide follows the selected characters and treasury state. Reading the guide does not pause the challenge timer.
 
+**Play with 3 bots** opens a private lobby with one player named **You**. Choose the match settings and select **Play with 3 bots** in the lobby to add the bots and begin. This works on both branches.
+
+During a Seasons match the guide follows the table’s colors. At 860px and below the match toolbar is hidden to give the board more space.
+
 ## Step through a bot game
+
+The sample lobby and review table are available locally and on the Railway `development` branch. The server checks `RAILWAY_GIT_BRANCH` first, then the Railway environment name. Production without a development identifier keeps previews disabled. On `main`, a sample lobby link opens the regular home page and the review table is unavailable.
 
 Open the [bot table](https://uramaku-development.up.railway.app/layouts/) to play against three bots. Use **Back**, **Next** and **Auto** to review each decision. Select **Watch bots** to let a bot control your seat too. The review runs locally in one tab. See [playback controls and examples](docs/classic-layouts.md).
 

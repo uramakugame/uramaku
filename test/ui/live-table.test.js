@@ -86,21 +86,38 @@ function fixture(){
 {
   // The real home entry and the private lobby both use the normal seat,
   // handshake and startGame command. No other browser tabs are needed.
-  const server=serverHarness({SHIKI_ENABLED:'true'});
+  const server=serverHarness({SHIKI_ENABLED:'true',RAILWAY_GIT_BRANCH:'main'});
   try{
     const host=server.client('one');
-    const h=roomHarness('en',false,true);
+    const h=roomHarness('en',false,true,'?preview=lobby',false);
+    assert(!h.value('exampleLobby'));
+    assert.notEqual(h.value('socket.options?.autoConnect'),false);
     Object.defineProperty(Object.getPrototypeOf(h.app),'isConnected',{get(){return h.document.body.contains(this);}});
     h.context.forward=(event,data,cb)=>host.send(event,data,cb);
     h.value('socket.emit=forward');
     h.click('#playBots');
     const paint=()=>h.handlers.state(host.events.filter(e=>e.event==='state').at(-1).payload);
     paint();
+    const room=server.rooms.get(h.value('roomCode'));
+    assert.equal(room.status,'lobby');
+    assert.equal(room.visibility,'private');
+    assert.deepEqual(room.players.map(p=>p.name),['You']);
+    assert.equal(h.app.querySelector('.room-name-line h1').textContent,'Your room');
+    assert.equal(h.app.querySelector('.lobby-seat-detail strong').textContent,'You');
+    assert.equal(h.sent.length,0);
+    const timer=h.app.querySelector('#challengeTimerEnabled');
+    timer.listeners.change[0]({target:{checked:false}});
+    assert(host.send(...h.sent.shift()).ok);
+    paint();paint();
+    assert.equal(h.sent.length,0,'Updates in the solo lobby never start a match');
+    assert.equal(room.players.length,1);
+    h.click('#botStart');
     assert.equal(h.sent.length,1);
     assert.deepEqual(JSON.parse(JSON.stringify(h.sent[0])),['startGame',{bots:3}]);
-    assert(h.app.querySelector('#botStart'));
     assert(host.send(...h.sent.shift()).ok);
     paint();
+    assert.equal(room.challengeTimerEnabled,false);
+    assert.equal(room.players.filter(p=>p.bot).length,3);
     assert.equal(h.app.querySelectorAll('.stage.table .seat').length,4);
     h.click('.move[data-value="intrigue"]');
     const target=h.app.querySelector('.select-seat').dataset.value;
@@ -114,7 +131,7 @@ function fixture(){
     assert(!h.app.querySelector('[data-challenge]'));
   }finally{server.close();}
 }
-console.log('Live room, quick solo entry, private decisions, Table selection, disabled roles and Divine passed.');
+console.log('Live room, private solo lobby and explicit bot start, private decisions, Table selection, disabled roles and Divine passed.');
 
 {
   const r=fixture(),[actor,target,other]=r.players;

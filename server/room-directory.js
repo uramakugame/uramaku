@@ -1,9 +1,9 @@
 'use strict';
-const {MAX_PLAYERS}=require('../shared/game');
+const {MAX_PLAYERS,defaultRoomName}=require('../shared/game');
 const capacity=room=>Math.min(MAX_PLAYERS,room.maxPlayers??MAX_PLAYERS);
 function roomMetadata(room){
   const owner=room.players.find(p=>p.id===room.hostId);
-  return {name:typeof room.name==='string'&&room.name.trim()?room.name.trim().slice(0,40):`${owner?.name||room.code}'s room`,visibility:room.visibility==='public'?'public':'private'};
+  return {name:typeof room.name==='string'&&room.name.trim()?room.name.trim().slice(0,40):defaultRoomName(owner?.name||room.code),visibility:room.visibility==='public'?'public':'private'};
 }
 function availableRooms(rooms){
   return [...rooms.values()].filter(room=>room.visibility==='public'&&room.status==='lobby'&&room.players.length<capacity(room)&&room.players.some(p=>p.id===room.hostId&&p.connected!==false))

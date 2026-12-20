@@ -92,7 +92,6 @@ function send(event,data={}){
  if(event==='summonChoice'&&data.choice==='replace'&&Number.isInteger(data.cardIndex)&&state?.pending?.kind==='summon'&&state.pending.stage==='preview'&&state.pending.claimantId===me?.id){pendingReplacementChoice={code:state.code,playerId:me.id,turnNumber:state.turnNumber,slot:data.cardIndex};}
  return window.URAMAKU_COMMAND_SESSION.send(event,data);
 }
-let quickBotRoom=null;
 const liveMatch=window.URAMAKU_LIVE?.create({app,send,toolbar:matchToolbar,bindToolbar:bindMatchToolbar,syncReactions:reactionSession.sync,clock:()=>Date.now()+serverClockOffset});
 // Live room snapshots, reconnects and notices
 socket.on('state',d=>{
@@ -142,7 +141,6 @@ function presentRoomSnapshot(d,complete,current){
   if(!current())return;
   if(next.pending?.kind!=='summon'||pendingReplacementChoice?.code!==next.code)pendingReplacementChoice=null;
   paint(next,nextYou);
-  if(next.status==='lobby'&&quickBotRoom===next.code){quickBotRoom=null;send('startGame',{bots:3});}
   if(next.status==='finished'&&announcedWinnerRoom!==next.code){announcedWinnerRoom=next.code;showVictory(next.winner||'A player',next.winType==='economy',next.economyWinThreshold);}
   if(next.status!=='finished'&&announcedWinnerRoom===next.code)announcedWinnerRoom=null;
   complete();
@@ -427,7 +425,6 @@ function openEntryDialog(mode){
     socket.emit('confirmEntry',{code:prepared.code,token:prepared.resumeToken,intentId:prepared.intentId},res=>{
      if(settled)return;settled=true;clearTimeout(timer);submitting=false;
      if(res?.error){try{sessionStorage.removeItem(SEAT_STORAGE_KEY);}catch{}return fail(res.error);}
-     if(creating&&options.bots)quickBotRoom=res.code;
      roomCode=res.code;window.URAMAKU_COMMAND_SESSION?.resume();close();
     });
    };confirm();
@@ -435,6 +432,7 @@ function openEntryDialog(mode){
  };
  if(creating&&options.bots){
    backdrop.classList.add('solo-starting');
+   // Create one private seat. Only the lobby's Play with 3 bots button starts the match.
    nick.value='You';
    form.querySelector('#roomEntryTitle').textContent=t('playBots')+'…';
    form.querySelector('[data-entry-action="create"]').textContent=t('playBots');
@@ -552,7 +550,7 @@ function render(){
   const indicator=state.status==='lobby'&&p.id===state.hostId?'<span class="turn-badge owner-badge">OWNER</span>':'';
   const kick=!kickPendingId&&kickEligible(p)?`<button class="lobby-kick small" type="button" data-kick-id="${esc(p.id)}" data-kick-name="${esc(p.name)}">${esc(t('kick'))}</button>`:'';
   const offline=p.connected===false?`<span class="player-offline">${esc(t('offline'))}</span>`:'';
-  return `<div class="player ${state.status==='playing'&&p.id===current?'active-player':''}" data-player-id="${esc(p.id)}"><div class="player-meta"><div class="player-name-row"><div class="name">${esc(p.name)} ${isMe?t('you'):''}</div>${indicator}${state.status==='lobby'?`<span class="lobby-ready ${p.ready?'is-ready':'is-not-ready'}">${p.ready?'Ready':'Not ready'}</span>`:''}</div><div class="player-coin-row"><div class="player-coins">Coins: ${p.coins}</div>${offline||kick?`<div class="player-presence">${offline}${kick}</div>`:''}</div></div><div class="player-roles">${roleSlots}</div></div>`;
+  return `<div class="player ${state.status==='playing'&&p.id===current?'active-player':''}" data-player-id="${esc(p.id)}"><div class="player-meta"><div class="player-name-row"><div class="name">${esc(p.name)} ${isMe&&p.name!=='You'?t('you'):''}</div>${indicator}${state.status==='lobby'?`<span class="lobby-ready ${p.ready?'is-ready':'is-not-ready'}">${p.ready?'Ready':'Not ready'}</span>`:''}</div><div class="player-coin-row"><div class="player-coins">Coins: ${p.coins}</div>${offline||kick?`<div class="player-presence">${offline}${kick}</div>`:''}</div></div><div class="player-roles">${roleSlots}</div></div>`;
  }).join('');
  if(state.status==='lobby'){
   const owner=state.hostId===meId;
@@ -565,7 +563,7 @@ function render(){
   const saved=roomNameDraft?.code===state.code&&roomNameDraft?.submitted===state.name;
   if(!owner||roomNameDraft?.code!==state.code||saved)roomNameDraft=null;
 
-  const lobbyRoster=state.players.map(p=>`<div class="lobby-seat ${p.ready?'is-ready':'is-waiting'}"><div class="lobby-seat-monogram">${esc(p.name.slice(0,1).toUpperCase())}</div><div class="lobby-seat-detail"><strong>${esc(p.name)}${p.id===meId?' <span class="lobby-you">(you)</span>':''}</strong><small>${p.id===state.hostId?'Host · ':''}${p.connected?'Connected':'Offline'}</small></div><span class="lobby-seat-status">${p.ready?'Ready':'Not ready'}</span>${!kickPendingId&&kickEligible(p)?`<button class="lobby-kick" type="button" data-kick-id="${esc(p.id)}" data-kick-name="${esc(p.name)}" aria-label="Kick ${esc(p.name)}">Kick</button>`:''}</div>`).join('');
+  const lobbyRoster=state.players.map(p=>`<div class="lobby-seat ${p.ready?'is-ready':'is-waiting'}"><div class="lobby-seat-monogram">${esc(p.name.slice(0,1).toUpperCase())}</div><div class="lobby-seat-detail"><strong>${esc(p.name)}${p.id===meId&&p.name!=='You'?` <span class="lobby-you">${esc(t('you'))}</span>`:''}</strong><small>${p.id===state.hostId?'Host · ':''}${p.connected?'Connected':'Offline'}</small></div><span class="lobby-seat-status">${p.ready?'Ready':'Not ready'}</span>${!kickPendingId&&kickEligible(p)?`<button class="lobby-kick" type="button" data-kick-id="${esc(p.id)}" data-kick-name="${esc(p.name)}" aria-label="Kick ${esc(p.name)}">Kick</button>`:''}</div>`).join('');
   const keepOpen=id=>{
     const node=app.querySelector('#'+id);
     return node?.open&&node.dataset.room===state.code?'open':'';

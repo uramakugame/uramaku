@@ -24,19 +24,8 @@
 #liveTools #matchExit {order:1;min-height:36px;border-color:#d48d725e;color:#ffcbb3;background:#482d27;white-space:nowrap}
 #liveTools #matchExit:enabled:hover {background:#62352c;border-color:#ebad91}
 @media(max-width:860px) {
-  .live-match {--live-tools:96px}
-  #matchBar {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:8px 14px}
-  #liveTools button {padding:5px 8px}
-  #liveTools #matchExit {grid-row:1;grid-column:2;justify-self:end}
-  #liveTools .live-tools-end {grid-row:2;grid-column:1;margin:0;gap:2px}
-  #matchBar .sound-controls {grid-row:2;grid-column:2;justify-self:end}
-  #liveTools .solo-label {font-size:11px}
-}
-@media(max-width:410px) {
-  #matchBar {padding-inline:8px;gap:6px}
-  #liveTools .solo-label {font-size:10px}
-  #liveTools #matchCode {padding:4px;letter-spacing:.05em}
-  #matchBar .sound-controls button {padding-inline:6px}
+  .live-match {--live-tools:0px}
+  #matchBar {display:none}
 }
 
 /* The same dialog frame handles a result and an active player's exit. */

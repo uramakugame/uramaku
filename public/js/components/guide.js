@@ -125,6 +125,9 @@
      if(!dialog)return;
      const room=getRoom(),lang=getLanguage();
      if(!room||keyFor(room)!==scope||room.status==='finished'&&dialog.dataset.status==='playing'){close(false);return;}
+     // A round can change the palette even when the current tab's text stays the same.
+     if(room.status==='playing'&&room.seasons&&room.season)dialog.setAttribute('data-season',room.season);
+     else dialog.removeAttribute('data-season');
      const list=tabs(room);
      if(!list.includes(selected)){selected='howto';remember();}
      const markup=content(room,lang,selected);

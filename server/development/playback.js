@@ -5,9 +5,9 @@
   const node=typeof module==='object'&&module.exports;
   const game=node?require('../../shared/game'):root.URAMAKU_GAME;
   const bots=node?require('../../shared/bots'):root.URAMAKU_BOTS;
-  const live=node?require('./live'):root.URAMAKU_LIVE;
-  const feedback=node?require('../js/components/game-feedback'):root.URAMAKU_FEEDBACK;
-  const panels=node?require('../js/components/game-panels'):root.URAMAKU_PANELS;
+  const live=node?require('../../public/layouts/live'):root.URAMAKU_LIVE;
+  const feedback=node?require('../../public/js/components/game-feedback'):root.URAMAKU_FEEDBACK;
+  const panels=node?require('../../public/js/components/game-panels'):root.URAMAKU_PANELS;
 
   // Start from a reproducible position, then let the engine handle the
   // challenge, replacement, losses and all subsequent turns as usual.

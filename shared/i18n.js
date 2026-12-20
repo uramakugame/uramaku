@@ -497,6 +497,7 @@
    roomBrowserHelp:{en:'Choose a waiting lobby to join. Private rooms still use invitation codes.',jp:'参加するロビーを選んでください。プライベートルームには招待コードで参加できます。'},
    roomBrowserDisconnected:{en:'Disconnected. The list will refresh when you reconnect.',jp:'接続が切れました。再接続すると一覧を更新します。'},
    roomNameLabel:{en:'Room name',jp:'ルーム名'},
+   yourRoom:{en:'Your room',jp:'あなたのルーム'},
    roomVisibilityLabel:{en:'Visibility',jp:'公開設定'},
    roomPrivate:{en:'Private',jp:'プライベート'},roomPublic:{en:'Public',jp:'公開'},
    roomDetailsSave:{en:'Save name',jp:'名前を保存'},

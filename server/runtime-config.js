@@ -17,7 +17,10 @@ function runtimeConfig(env={}){
  }):null;
  // Expansion access is opt-in. An absent or unrecognized value keeps it off.
  const shikiEnabled=/^(true|1)$/i.test(String(env.SHIKI_ENABLED??'').trim());
- return {production,filename,port,host:env.HOST||'0.0.0.0',allowedOrigins,shikiEnabled};
+ // Railway runs both branches in production mode. Prefer the source branch when known.
+ const deployment=env.RAILWAY_GIT_BRANCH||env.RAILWAY_ENVIRONMENT_NAME||env.RAILWAY_ENVIRONMENT;
+ const previews=deployment?deployment==='development':!production&&!env.RAILWAY_PROJECT_ID&&!env.RAILWAY_ENVIRONMENT_ID;
+ return {production,filename,port,host:env.HOST||'0.0.0.0',allowedOrigins,shikiEnabled,previews};
 }
 function allowOrigin(request,config){
  const origin=request.headers?.origin;if(!origin)return true; // CLI/native clients still pass seat/rate validation.

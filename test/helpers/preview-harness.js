@@ -49,7 +49,9 @@ module.exports=function preview(search,enabled=true,animate=false,page=html){
     timers.set(++serial,{fn,delay});return serial;
   },clearTimeout(id){timers.delete(id);}});
   for(const script of scripts){
-    const file=path.join(root,script.startsWith('/shared/')?'':'public',script);
+    const review=path.join(root,'server/development',path.basename(script));
+    const file=script.startsWith('/layouts/')&&fs.existsSync(review)?review:
+      path.join(root,script.startsWith('/shared/')?'':'public',script);
     vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file});
   }
   window.UramakuAudio.play=kind=>sounds.push(kind);
