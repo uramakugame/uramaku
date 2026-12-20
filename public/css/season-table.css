@@ -61,6 +61,21 @@ body[data-season] .game-shell .table-match-info .table-season{background:var(--d
   border-color:var(--rule);
 }
 .table.seasonal .ring:before,.table.seasonal .ring:after {background:var(--dusk);border-color:var(--sun)}
+.table.seasonal .own-hand [data-reaction-toggle] {
+  color:var(--accent);background:var(--deep);
+  border-color:color-mix(in srgb,var(--accent) 70%,transparent);
+  box-shadow:0 3px 10px #0003,0 0 0 3px color-mix(in srgb,var(--sky) 42%,var(--deep));
+}
+.table.seasonal .reaction-menu:not([hidden]) {
+  color:var(--ink);border-color:color-mix(in srgb,var(--accent) 50%,transparent);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--sky) 65%,var(--deep)),var(--deep));
+  box-shadow:0 16px 38px #0006;
+}
+.table.seasonal .reaction-menu button {background:var(--wash);border-color:var(--rule)}
+.table.seasonal .reaction-tools button:is(:hover,:focus-visible,[aria-expanded=true]) {
+  color:var(--deep);background:var(--accent);
+}
+.table.seasonal .reaction-tools button:focus-visible {outline-color:var(--petal)}
 .hand.seasonal .foreground:before {
   background:linear-gradient(155deg,color-mix(in srgb,var(--sun) 39%,transparent),transparent 76%);
   box-shadow:0 0 0 1px var(--rule),0 0 0 11px #ffedd010,0 0 0 12px var(--rule),0 0 0 21px #ffedd004,0 0 0 22px var(--rule);

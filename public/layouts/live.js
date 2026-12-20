@@ -80,12 +80,12 @@
 
   function create({app,send,toolbar,bindToolbar,syncReactions,clock}){
     const motion=root.URAMAKU_STUDY_MOTION;
-    let preview,bar,view,request,timer,warned,choice={},readOnly=false;
+    let preview,stylesReady,bar,view,request,timer,warned,choice={},readOnly=false;
     function clear(){
       if(!preview)return;
       clearTimeout(timer);
       motion.clear(preview);
-      preview=bar=view=request=warned=null;choice={};
+      preview=stylesReady=bar=view=request=warned=null;choice={};
       const sound=app.querySelector('#uramakuSoundControls');
       if(sound)app.ownerDocument.body.appendChild(sound);
       app.classList.remove('live-match');
@@ -103,6 +103,13 @@
       scope.innerHTML='<link rel="stylesheet" href="/css/source/10-turn-feedback.css">'+
         '<link rel="stylesheet" href="/layouts/layouts.css"><link rel="stylesheet" href="/css/season-table.css"><div id="preview"></div>';
       preview=scope.querySelector('#preview');
+      // Shadow stylesheets don't block paint. Keep the board empty until the
+      // deck and every card slot can be measured at their actual sizes.
+      const pending=[...scope.querySelectorAll('link[rel="stylesheet"]')].filter(link=>link.sheet===null);
+      if(pending.length)stylesReady=Promise.all(pending.map(link=>new Promise(resolve=>{
+        // A failed stylesheet must not hold the match's presentation queue.
+        link.onload=link.onerror=resolve;
+      })));
       preview.addEventListener('keydown',event=>{
         if(!event.defaultPrevented&&event.key==='Escape'&&(view?.drawer||view?.action)){event.preventDefault();run('back');}
       });
@@ -157,8 +164,17 @@
       preview.inert=true;
       if(!send(...packet)){request=null;preview.inert=false;}
     }
-    function present({room,you,previous,previousYou,current,complete,review}){
+    function present(frame){
       mount();
+      if(!stylesReady)return showFrame(frame);
+      const target=preview;
+      stylesReady.then(()=>{
+        if(preview!==target)return;
+        stylesReady=null;
+        if(frame.current())showFrame(frame);
+      });
+    }
+    function showFrame({room,you,previous,previousYou,current,complete,review}){
       readOnly=!!review?.readOnly;
       if(review?.rewind){choice={};request=null;}
       const opening=previous?.status==='lobby';

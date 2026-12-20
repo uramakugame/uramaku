@@ -37,7 +37,7 @@
     const {room}=v;
     const modes=[room.shiki?'Shiki':'',room.seasons?'Seasons':'',room.revealFactions?'Factions':'',room.treasuryMode?'Riot':''].filter(Boolean);
     const pile=(id,label,count)=>`<span class="pile" data-pile="${id}" aria-label="${label}, ${count} influence${count===1?'':'s'} remaining">
-      <img src="/assets/card-backs/${id}.png" alt=""><span>${label}</span> <b>${count}</b></span>`;
+      <img src="/assets/card-backs/${id}.png" width="21" height="28" alt=""><span>${label}</span> <b>${count}</b></span>`;
     const stacks=room.factionPiles?['order','underworld'].map(f=>pile(f,i18n.get(f,'en'),room.factionPiles.draw[f])).join(''):
       pile('standard','Deck',room.drawPile.count);
     const coins=room.treasuryMode?`<div class="bank ${room.riot?'chaos':''}"><span>${i18n.get(room.riot?'riot':'treasury','en')}</span>
@@ -224,6 +224,8 @@
   function render(view,layout){
     const v={...view,layout};
     const players=v.room.players;
+    // Hand size controls the cards. The roles still in play determine the action layout.
+    const expanded=game.rolesInPlay(v.room).length>game.BASE_ROLES.length;
     const offset=Math.max(0,players.findIndex(p=>p.id===v.you.id));
     const [me,...others]=[...players.slice(offset),...players.slice(0,offset)].map((p,i)=>seat(v,p,i));
     const redundant=layout==='table'&&v.kind==='inspect'&&!v.room.revealFactions;
@@ -245,7 +247,7 @@
       body=`<div class="opponents">${others.join('')}</div><div class="foreground">${me}${prompt}</div>`;
     }
     const weather=v.room.season?'<div class="weather" aria-hidden="true">'+'<i></i>'.repeat(12)+'</div>':'';
-    return `<div class="canvas"><section class="stage ${layout} n${v.count} ${v.room.handSize===3?'fit':''} ${v.room.shiki?'expanded':''} ${v.room.seasons?'seasonal':''} ${v.chooseCard?'choose':''}"
+    return `<div class="canvas"><section class="stage ${layout} n${v.count} ${v.room.handSize===3?'fit':''} ${expanded?'expanded':''} ${v.room.seasons?'seasonal':''} ${v.chooseCard?'choose':''}"
       aria-label="${designs[layout].name}" data-season="${v.room.season||''}">${weather}${masthead(v)}${body}</section></div>`;
   }
   function compare(view){
