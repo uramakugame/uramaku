@@ -4,12 +4,12 @@ const seat=id=>({id,name:id,coins:0,influences:[],alive:true,connected:true,read
 function fixture(n=2){const room=g.createGame('COIN',seat('a'));room.players=Array.from({length:n},(_,i)=>seat(String.fromCharCode(97+i)));return room;}
 const base=fixture();assert.equal(base.treasuryCoinsPerPlayer,5);assert.equal(g.publicState(base).treasuryCoinsPerPlayer,5);
 for(const shiki of [false,true]){
- const choices=shiki?[7,8,9]:[5,6,7],initial=shiki?2:1;
+ const choices=shiki?[5,6,7,8,9]:[5,6,7],initial=shiki?2:1;
  assert.deepEqual(g.treasurySupplies(shiki),choices);
  for(const n of [2,3,4,5,6])for(const supply of choices)for(const faction of [false,true]){
   const room=fixture(n);
   assert(g.configureShiki(room,'a',{enabled:shiki}).ok);
-  assert.equal(room.treasuryCoinsPerPlayer,choices[0]);
+  assert.equal(room.treasuryCoinsPerPlayer,shiki?7:5);
   assert(g.configureTreasuryMode(room,'a',{enabled:true,coinsPerPlayer:supply}).ok);
   room.revealFactions=faction;
   g.startGame(room);
@@ -25,12 +25,21 @@ for(const shiki of [false,true]){
   assert.equal(g.configureTreasuryMode(room,'a',{coinsPerPlayer:choices[0]}).ok,false);
   assert.equal(JSON.stringify(room),saved,'No mid-match supply changes');
  }
- for(const coinsPerPlayer of shiki?[5,6]:[8,9]){
+ for(const coinsPerPlayer of shiki?[4,10,6.5]:[8,9]){
   const room=fixture();assert(g.configureShiki(room,'a',{enabled:shiki}).ok);
   const saved=JSON.stringify(room);
   assert.equal(g.configureTreasuryMode(room,'a',{enabled:true,coinsPerPlayer}).ok,false);
   assert.equal(JSON.stringify(room),saved,'Invalid deck supply is rejected atomically');
  }
+}
+{
+ const room=fixture();
+ assert(g.configureShiki(room,'a',{enabled:true}).ok);
+ delete room.treasuryCoinsPerPlayer;
+ assert.equal(g.publicState(room).treasuryCoinsPerPlayer,7);
+ assert(g.configureTreasuryMode(room,'a',{enabled:true}).ok);
+ g.startGame(room);
+ assert.equal(room.totalCoins,14);
 }
 {
  const room=fixture();

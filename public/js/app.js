@@ -127,8 +127,9 @@ function presentRoomSnapshot(d,complete,current){
    }});
    return;
  }
- if(previous&&previous.code===next.code)for(const entry of window.URAMAKU_FEEDBACK.newLogEntries(previous,next)){
-  const announcement=announcementForLog(entry);if(announcement)showActionAnnouncement(announcement);
+ for(const event of window.URAMAKU_FEEDBACK.newEvents(previous,next)){
+  const message=window.URAMAKU_PANELS.announcement(next,event,referenceLanguage);
+  if(message)showActionAnnouncement(message);
  }
  function paint(room,you){
   state=room;me=you;roomCode=room.code;
@@ -276,8 +277,9 @@ function renderActionFlow(){
 function treasurySettingsMarkup(owner){
  if(!state.treasuryMode)return '';
  const choices=window.URAMAKU_GAME.treasurySupplies(state.shiki);
- const supply=state.treasuryCoinsPerPlayer??choices[0];
- return `<label class="lobby-setting-value" for="treasuryCoinsPerPlayer"><span>${esc(t('treasurySupplyLabel'))}</span><select id="treasuryCoinsPerPlayer" ${owner?'':'disabled'}>${choices.map(count=>`<option value="${count}" ${supply===count?'selected':''}>${count}</option>`).join('')}</select><small>${esc(t(state.shiki?'shikiSupply':'treasurySupplyHelp'))}</small></label>`;
+ const supply=state.treasuryCoinsPerPlayer??window.URAMAKU_GAME.defaultTreasurySupply(state.shiki);
+ const shortfall=window.URAMAKU_GAME.wealthShortfall(state);
+ return `<label class="lobby-setting-value" for="treasuryCoinsPerPlayer"><span>${esc(t('treasurySupplyLabel'))}</span><select id="treasuryCoinsPerPlayer" ${owner?'':'disabled'}>${choices.map(count=>`<option value="${count}" ${supply===count?'selected':''}>${count}</option>`).join('')}</select><small>${esc(t(state.shiki?'shikiSupply':'treasurySupplyHelp'))}${shortfall?' '+esc(t('wealthShortfall',shortfall)):''}</small></label>`;
 }
 function setupOptions(owner){
  const hasExpansion=!!(state.shikiAvailable||state.shiki);
@@ -784,36 +786,7 @@ function chooseAction(action){
  }
  targetSelectionAction=null;send('action',{action});
 }
-// Translate public game-log sentences, never private influence data, into
-// short notifications. Keep the existing log as the canonical match history.
-// Action announcements and game-log presentation
-function announcementForLog(entry){
- const coins=window.URAMAKU_PANELS.coinLogOutcome(entry,referenceLanguage);
- if(coins)return coins.title;
- let m;
- // Order/Chaos changes use the small shared state cue, not a board overlay.
- if((m=entry.match(/^(.+?) wins by accumulating (\d+) coins!$/)))return `${m[1]} wins by wealth with ${m[2]} coins!`;
- if((m=entry.match(/^(.+?) uses (Purge|Overthrow) against (.+?)(?: during Chaos \([45] coins\))?\.$/)))return `${m[1]} uses ${m[2]} against ${m[3]}`;
- if((m=entry.match(new RegExp('^(.+?) claims (.+?) and declares ('+['tax','intrigue','extort','assassinate','hireBlade','summon','divinate','curse'].map(id=>i18n.action(id,'en').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?: against (.+?))?\\.$'))))
-   return m[4]?`${m[1]} claims ${m[2]} (${m[3]}) and targets ${m[4]}.`:`${m[1]} uses ${m[3]}`;
- if((m=entry.match(/^(.+?) claims (.+?) \((Authority|Gossip|Retaliate|False Trail|Intimidate|Enforce|Purify|Renounce)\)\.$/)))return `${m[1]} claims ${m[2]} (${m[3]})`;
- if((m=entry.match(/^(.+?) successfully challenges (.+?)\./)))return `${m[1]}'s challenge succeeds! ${m[2]} must lose an Influence`;
- if((m=entry.match(/^(.+?)'s challenge fails\./)))return `${m[1]}'s challenge fails`;
- if((m=entry.match(/^(.+?) uses Gossip with (.+?)\. Both players privately show/)))return `${m[1]} and ${m[2]} privately show their chosen influences`;
- if((m=entry.match(/^(.+?) uses Intimidate to block (.+?)’s Extort\./)))return `${m[1]}'s Intimidate succeeds.`;
- if((m=entry.match(/^(.+?) uses (Authority|False Trail|Retaliate|Intimidate|Enforce|Purify|Renounce) (?:to block|against) (.+?)’s (Intrigue|Assassinate|Extort|Curse)\./)))
-   return `${m[1]} resolves ${m[2]} against ${m[3]}`;
- if((m=entry.match(/^(.+?) investigates (.+?)\./)))return `${m[1]} investigates ${m[2]}`;
- if((m=entry.match(/^(.+?) declines to pay\./)))return `${m[1]} shows the remaining influences privately`;
- if((m=entry.match(/^(.+?) has no coins; Intrigue reveals/)))return `${m[1]} cannot conceal their influences`;
- if((m=entry.match(/^(.+?) shares Intrigue information about (.+?):/)))return `${m[1]} reveals Intrigue results about ${m[2]}`;
- if((m=entry.match(/^(.+?) keeps Intrigue information about (.+?) private\./)))return `${m[1]} keeps Intrigue results private`;
- if((m=entry.match(/^(.+?) loses (?:an influence|both influences) \(([^)]+)\)/)))return `${m[1]} loses ${m[2]}`;
- if((m=entry.match(/^(.+?) loses (an influence|both influences)/)))return `${m[1]} loses ${m[2]}`;
- if((m=entry.match(/^(.+?) has been eliminated\./)))return `${m[1]} is eliminated`;
- if((m=entry.match(/^(.+?) wins the game\./)))return `${m[1]} wins the game!`;
- return null;
-}
+// Show text formatted from public events by the shared panels.
 function showActionAnnouncement(message,{state=null}={}){
  // New messages appear immediately. Ordinary notices last at least 2.5 seconds;
  // their fade-outs are spaced one second apart. State notices use a fixed lifetime.

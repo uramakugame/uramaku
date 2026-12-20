@@ -101,22 +101,15 @@
  }
  function closeSettings(){settingsOpen=false;renderToggle();document.getElementById('uramakuSoundSettings')?.focus();}
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&settingsOpen){e.preventDefault();closeSettings();}});
- function gameEvent(message){
-  const msg=String(message||'').toLowerCase();
-  if(/uses purge against/.test(msg))return 'attackPurge';
-  if(/uses overthrow against/.test(msg))return 'attackOverthrow';
-  if(/declares hire blade against/.test(msg))return 'attackHireBlade';
-  if(/declares assassinate against/.test(msg))return 'attackAssassinate';
-  if(/passes on challenging/.test(msg))return null;
-  if(/loses? (an? |both )?influence|has been eliminated/.test(msg))return 'eliminate';
-  if(/challeng/.test(msg)&&!/passes on challenging/.test(msg))return 'challenge';
-  if(/claims .+? \((authority|gossip|hire guard|false trail|intimidate|enforce)\)|uses? (authority|gossip|hire guard|false trail|intimidate|enforce)|counter/.test(msg))return 'counter';
-  if(/draws (?:an influence|a card) with summon/.test(msg))return 'draw';
-  if(/replaces an influence with summon/.test(msg))return 'replace';
-  if(/discards the (?:influence|card) drawn with summon/.test(msg))return 'discard';
-  if(/intrigue|investigat|conceal/.test(msg))return 'intrigue';
-  if(/coin|tax|earn|income|extort|loot/.test(msg))return 'coin';
-  return 'confirm';
+ function gameEvent(event){
+  if(!event)return null;
+  if(event.type==='attack'||event.type==='claim'){
+   return {purge:'attackPurge',overthrow:'attackOverthrow',hireBlade:'attackHireBlade',
+    assassinate:'attackAssassinate',intrigue:'intrigue',tax:'coin',extort:'coin'}[event.action]||'confirm';
+  }
+  return {loss:'eliminate',elimination:'eliminate',challenge:'challenge',counter:'counter',counterEffect:'counter',
+   block:'counter',gossip:'intrigue',investigate:'intrigue',disclose:'intrigue',income:'coin',coins:'coin',
+   summonReplace:'replace',summonDiscard:'discard',summonWinter:'discard'}[event.type]||'confirm';
  }
  window.UramakuAudio={play,unlock,renderToggle,gameEvent};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',renderToggle);else renderToggle();

@@ -2,7 +2,6 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const vm=require('node:vm');
 const root=path.join(__dirname,'../..');
 const app=fs.readFileSync(path.join(root,'public/js/app.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'public/css/game.css'),'utf8');
@@ -46,8 +45,10 @@ for(const lang of ['en','jp']){
 }
 
 // Correct names appear in announcements; regular Purge remains normal mode.
-const source=app.slice(app.indexOf('function announcementForLog('),app.indexOf('function showActionAnnouncement('));
-const sandbox={window:{URAMAKU_PANELS:require('../../public/js/components/game-panels')},referenceLanguage:'en'};vm.runInNewContext(source,sandbox);
-assert.equal(sandbox.announcementForLog('Sora uses Overthrow against Akira during Chaos (5 coins).'),'Sora uses Overthrow against Akira');
-assert.equal(sandbox.announcementForLog('Sora uses Purge against Akira.'),'Sora uses Purge against Akira');
+const {announcement}=require('../../public/js/components/game-panels');
+const seats={players:[{id:'a',name:'Sora'},{id:'b',name:'Akira'}]};
+for(const action of ['purge','overthrow'])for(const lang of ['en','jp']){
+ const title=announcement(seats,{type:'attack',playerId:'a',targetId:'b',action},lang);
+ assert(title.includes(dictionary.action(action,lang))&&title.includes('Sora')&&title.includes('Akira'));
+}
 console.log('Center announcements, private Intel control, action badges, and distinct Riot Overthrow regression checks passed.');

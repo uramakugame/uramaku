@@ -78,6 +78,9 @@
       moving.push(el);
       flip.animate(el,{faction:f,delay,duration:385});
     };
+    if(v.proofRole){
+      reveal(preview.querySelector('[data-proof] .room-role-card'),room.revealFactions?room.roles[v.proofRole]?.factionId:null);
+    }
     if(old&&old.room.season!==room.season&&room.season){
       animate(stage,[{filter:'brightness(.82)'},{filter:'brightness(1.12)',offset:.58},{filter:'brightness(1)'}],780);
       sound('turn');

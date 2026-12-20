@@ -17,7 +17,7 @@
     const decision=loss||(q?.kind==='lose'?q:null);
     if(decision){
       const lang=i18n.getLanguage();
-      const {cause,action}=views.lossCause(decision.reason,decision.lossCount,lang);
+      const {cause,action}=views.lossCause(decision,decision.lossCount,lang);
       return {headline:!cause&&action||i18n.get('takeLoss',lang),
         message:i18n.get(cause?'challengeChooseLoss':'lossChoosing',lang,{player:name(decision.loserId),cause})};
     }
@@ -187,7 +187,7 @@
         view=next;complete();return;
       }
       const panels=root.URAMAKU_PANELS;
-      const outcome=previous&&!opening?panels.newCoinOutcome(previous,room)||panels.latestOutcome({log:feedback.newLogEntries(previous,room)}):null;
+      const outcome=previous&&!opening?panels.newOutcome(previous,room):null;
       if(opening){
         // The lobby's deck is empty and its seats may still be in join order.
         const before={...room,players:room.players.map(p=>({...p,influenceCount:0})),
@@ -202,9 +202,10 @@
       if(cmd==='sync'&&old&&!old.room.pending&&old.room.turnPlayerId!==you?.id){
         // General actions have no claim window, so an observer sees the cost
         // and the result in a single snapshot.
-        const action=({Purge:'purge',Overthrow:'overthrow'})[q?.reason]||outcome?.action;
+        const attack=feedback.newEvents(previous,room).find(e=>e.type==='attack');
+        const action=attack?.action||outcome?.action;
         if(['earn','loot','purge','overthrow'].includes(action)){
-          const target=q?.loserId||room.revealedCards[old.room.revealedCards.length]?.playerId;
+          const target=attack?.targetId||room.lastCoinAction?.fromId;
           old={...old,action,target,actorId:old.room.turnPlayerId};cmd='play';
         }
       }

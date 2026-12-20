@@ -40,7 +40,7 @@ const spring='&modes=seasons&season=spring';
 for(const scene of ['divine','divinate']){
   const h=table(scene,summer);
   assert(h.window.location.search.includes('scene=divine'));
-  assert.equal(h.find('.prompt h2').textContent,'Divine');
+  assert.equal(h.find('.prompt h2').textContent,'You gain 1 coin from Divine.');
   assert.doesNotMatch(h.find('#preview').textContent,/Divinate|within one deck|single deck/);
   assert.match(h.find('.prompt').textContent,/which influence goes back on top/);
 }

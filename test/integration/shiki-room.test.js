@@ -18,7 +18,13 @@ try{
   send(host,'setShiki',{enabled:true,seasons:true});
   send(host,'setRevealFactions',{enabled:true});
   send(host,'setTreasuryMode',{enabled:true});
-  assert(host.send('setTreasuryMode',{coinsPerPlayer:5}).error);
+  assert.equal(last(host).room.treasuryCoinsPerPlayer,7);
+  for(const coinsPerPlayer of [5,6,8,9,7]){
+    send(host,'setTreasuryMode',{coinsPerPlayer});
+    assert.equal(last(guest).room.treasuryCoinsPerPlayer,coinsPerPlayer);
+    assert.equal(h.store.loadAll()[0].treasuryCoinsPerPlayer,coinsPerPlayer);
+  }
+  assert(host.send('setTreasuryMode',{coinsPerPlayer:10}).error);
   send(host,'setChallengeTimer',{enabled:false});
   send(guest,'ready',{ready:true});
   send(host,'startGame');
@@ -46,6 +52,8 @@ try{
   assert.equal(room.turnNumber,1);
   assert.equal(room.treasuryCoins,8);
   assert.equal(room.players[0].coins,4);
+  assert.deepEqual(last(watch).room.events,h.store.loadAll()[0].events);
+  assert.equal(last(watch).room.events.at(-1).amount,2);
   assert.deepEqual(last(watch).room.players[0].influenceFactions,Array(3).fill('order'));
   assert.equal(last(watch).you,null);
   assert.equal(last(watch).room.players[1].influences,undefined);

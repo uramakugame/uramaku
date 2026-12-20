@@ -56,9 +56,10 @@ function effects(before,after,choice=null){return feedback.changes(before?.[0],a
 }
 {
  const before={code:'T',status:'playing',players:[{id:'a',name:'A',coins:2},{id:'b',name:'B',coins:5}],log:['old']};
- const after={...before,players:[{id:'a',name:'A',coins:4},{id:'b',name:'B',coins:3}],log:['old','A takes 2 coins from B through Extort.']};
+ const after={...before,players:[{id:'a',name:'A',coins:4},{id:'b',name:'B',coins:3}],events:[{id:1,type:'coins',action:'extort',fromId:'b',toId:'a',amount:2}],log:['old','別の文章']};
  assert.deepEqual(feedback.changes(before,after,null,null).transfers,[{from:'b',to:'a',amount:2}]);
- const ambiguous={...after,players:[...after.players,{id:'c',name:'B',coins:1}]};assert.deepEqual(feedback.changes(before,ambiguous,null,null).transfers,[],'Duplicate nicknames must not animate the wrong source');
+ const ambiguous={...after,players:[...after.players,{id:'c',name:'B',coins:1}]};assert.deepEqual(feedback.changes(before,ambiguous,null,null).transfers,[{from:'b',to:'a',amount:2}],'Duplicate nicknames must not animate the wrong source');
+ assert.deepEqual(feedback.changes(after,{...after,log:['A takes 2 coins from B through Extort.']},null,null).transfers,[],'Copy changes cannot replay a transfer');
  assert.deepEqual(feedback.newLogEntries({log:['a','b','c']},{log:['b','c','d']}),['d']);
  const won={...after,status:'finished',winner:'A',players:[{id:'a',name:'A',alive:true,coins:4},{id:'b',name:'B',alive:false,coins:0}]};
  assert.deepEqual(feedback.changes(after,won,null,{id:'a'}).sounds,['victory']);

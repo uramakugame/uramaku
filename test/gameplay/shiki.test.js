@@ -127,6 +127,9 @@ for(const role of ['shrineMaiden','abbot',null])for(const round of [1,2]){
     assert.equal(r.discard.at(-1),old);
     const publicMove=g.publicState(r).cardMoves.at(-1);
     assert.equal(publicMove.shownRole,round===2?undefined:old);
+    const event=g.publicState(r).events.find(e=>e.type==='renounce');
+    assert.equal(event.role,round===2?undefined:old);
+    assert.deepEqual(Object.keys(event).sort(),round===2?['id','playerId','type']:['id','playerId','role','type']);
     assert.equal(r.log.some(line=>line.includes('publicly discards')),round!==2);
   }else if(!role){
     ok(g.declineCounter(r,b.id));ok(g.choosePayment(r,b.id,false));

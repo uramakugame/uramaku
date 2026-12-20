@@ -10,7 +10,9 @@ The host can combine Riot with Factions, Shiki and Seasons. The server tracks th
 | 5 | 25 | 14 | 35 | 16 |
 | 6 | 30 | 14 | 42 | 16 |
 
-Classic allows 5, 6 or 7 coins per player (default 5). Shiki allows 7, 8 or 9 (default 7). The table shows both defaults. Changing the supply changes only the total. Starting coins and wealth goals stay the same. Switching decks resets the supply to that deck’s default.
+Classic allows 5, 6 or 7 coins per player (default 5). Shiki allows 5–9 (default 7). The table shows both defaults. Changing the supply changes only the total. Starting coins and wealth goals stay the same. Switching decks resets the supply to that deck’s default.
+
+With 2 players and 5 coins each in Shiki, all 10 coins together fall short of the wealth goal of 12. The only way to win is by elimination. With 6 each, a player needs all 12 coins to win by wealth.
 
 Classic starts with 1 coin per player and Shiki with 2. With four players and Spring active, Shiki starts with 28 coins at the default supply, 20 in the treasury after setup and 18 after first Income. At 9 per player the same game has 36 coins total, 28 after setup and 26 after first Income.
 

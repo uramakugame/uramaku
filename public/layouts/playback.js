@@ -27,7 +27,7 @@
       }
     });
     Object.assign(room,{turn:1,lastTurnSeat:last?3:1,turnNumber:last?16:2,roundNumber:last?4:1,
-      revealFactions:true,deck,log:[]});
+      revealFactions:true,deck,log:[],events:[]});
   }
 
   function create({example,shiki=false,seasons=false,factions=false,riot=false}={}){
@@ -52,14 +52,15 @@
         if(frames[1]?.turn){
           const interim=frames[0];
           const log=feedback.newLogEntries(before.room,interim.room);
-          const outcome=panels.newCoinOutcome(before.room,interim.room)||panels.latestOutcome({log});
+          const outcome=panels.newOutcome(before.room,interim.room);
           history.push({...interim,outcome:outcome?.title,label:outcome?.detail||log.at(-1)||'Turn complete'});
           label=feedback.newLogEntries(interim.room,next.room)[0]||'Next turn';
         }
       }
-      const entries=feedback.newLogEntries(history.at(-1)?.room,next.room);
-      history.push({...next,label:label||entries.find(line=>line.includes(' proves '))||
-        entries.find(line=>line.includes('draws a replacement'))||entries.at(-1)||'Decision confirmed'});
+      const prior=history.at(-1)?.room;
+      const challenge=feedback.newEvents(prior,next.room).find(e=>e.type==='challenge');
+      if(!label&&challenge)label=panels.announcement(next.room,challenge);
+      history.push({...next,label:label||feedback.newLogEntries(prior,next.room).at(-1)||'Decision confirmed'});
     }
     game.startGame(room,{shuffleSeats:false});
     if(preset){

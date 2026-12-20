@@ -47,6 +47,7 @@ const read=(r,id)=>snapshot(game.publicState(r),game.privateState(r,id));
   assert(render(frames[0],'table').includes('<h2>Challenge</h2>'));
   assert(render(frames[1],'table').includes('<h2>Claim proved</h2>'));
   assert.equal(frames[1].room.cardMoves.length,1);
+  assert(!render(frames[1],'table').includes('data-proof'));
   assert.equal(frames[1].room.players[1].influenceCount,2);
   assert.equal(frames[2].headline,'Mei is eliminated');
   assert.match(frames[2].message,/1 influence for a failed challenge and 1 to Assassinate/);
@@ -67,6 +68,83 @@ const read=(r,id)=>snapshot(game.publicState(r),game.privateState(r,id));
   assert.match(waiting.message,/Akira is choosing/);
   assert(game.loseInfluence(r,'c',0).ok);
   assert.deepEqual(announcementFrames(waiting,read(r,'a')).map(f=>f.announcement),['loss']);
+}
+// A terminal proof has no exchange. Everyone sees the same card before the
+// lost influence and victory, even with Factions and multiple winning cards.
+for(const factions of [false,true]){
+  const r=match();
+  r.players.pop();
+  r.revealFactions=factions;
+  r.players[0].influences=['assassin','lord'];
+  r.players[1].influences=['kingpin'];
+  assert(game.performAction(r,'a','tax').ok);
+  const old=['a','b','watcher'].map(id=>read(r,id));
+  const deck=r.deck.slice();
+  assert(game.challenge(r,'b').ok);
+  assert.equal(r.status,'finished');
+  assert.equal(r.winner,'Sora');
+  assert.deepEqual(r.deck,deck);
+  assert.equal(r.cardMoves.length,0);
+  for(const before of old){
+    const next=read(r,before.you.id);
+    const frames=announcementFrames(before,next);
+    assert.deepEqual(frames.map(f=>f.announcement),['challenge','proof','loss']);
+    const [challenge,proof,loss]=frames.map(f=>render(f,'table'));
+    assert(!challenge.includes('data-proof'));
+    assert.match(proof,/data-proof><div class="room-role-card portrait-lord"/);
+    assert(!proof.split('data-proof>')[1].split('</section>')[0].includes('data-influence-slot'));
+    assert(!proof.includes('class="lost"'));
+    assert.match(loss,/class="lost"><div class="room-role-card portrait-kingpin"/);
+    assert(!loss.includes('Match complete'));
+    assert(render(next,'table').includes('Match complete'));
+    if(before.you.id!=='a')assert(!proof.includes('portrait-assassin'));
+    assert.deepEqual(announcementFrames(next,next),[]);
+  }
+}
+{
+  const r=match();
+  r.players.pop();
+  r.players[0].influences=['kingpin','lord'];
+  r.players[1].influences=['assassin'];
+  r.players[1].coins=2;
+  assert(game.performAction(r,'a','extort','b').ok);
+  const before=read(r,'b');
+  assert(game.challenge(r,'b').ok);
+  const frames=announcementFrames(before,read(r,'b'));
+  assert.deepEqual(frames.map(f=>f.announcement),['challenge','proof','loss']);
+  assert.equal(frames[1].proofRole,'kingpin');
+  assert.match(frames[2].message,/failed challenge.*Sora extorted 2 coins from Mei/);
+  assert.equal(r.winner,'Sora');
+}
+// The challenger's actual live controller receives the entire ending in one
+// packet, then a duplicate. The dialog must wait even under reduced motion.
+{
+  const h=require('../helpers/browser-room-harness')('en',false,true);
+  const r=match(),timers=new Map();
+  r.players.pop();
+  r.players[0].influences=['assassin','lord'];
+  r.players[1].influences=['kingpin'];
+  r.challengeTimerEnabled=false;
+  h.context.setTimeout=(fn,delay)=>{timers.set(delay,fn);return delay;};
+  h.context.clearTimeout=id=>timers.delete(id);
+  h.value("roomCode='demo'");
+  const send=()=>h.handlers.state({room:{...game.publicState(r),log:[]},you:game.privateState(r,'b')});
+  assert(game.performAction(r,'a','tax').ok);
+  send();
+  assert(game.challenge(r,'b').ok);
+  send();send();
+  assert.match(h.app.querySelector('.prompt').textContent,/You challenge Sora/);
+  timers.get(1200)();
+  assert(h.app.querySelector('[data-proof] .portrait-lord'));
+  assert(!h.app.querySelector('.lost'));
+  assert(!h.document.getElementById('victoryDialog'));
+  timers.get(1500)();
+  assert(h.app.querySelector('.lost .portrait-kingpin'));
+  assert.match(h.app.querySelector('.prompt').textContent,/You are eliminated/);
+  assert(!h.document.getElementById('victoryDialog'));
+  timers.get(1500)();
+  assert(h.document.getElementById('victoryDialog'));
+  assert.match(h.app.querySelector('.prompt').textContent,/Sora wins/);
 }
 // Exercise the multiplayer queue with an extra packet arriving mid-challenge.
 {

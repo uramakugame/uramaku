@@ -46,7 +46,7 @@
  function decisionKey(room,you){
   if(room?.status!=='playing'||!you?.alive)return null;
   const debt=(room.challengeLosses||[]).find(q=>q.loserId===you.id);
-  if(debt)return [room.code,room.turnNumber,'penalty',debt.decisionId||debt.reason].join(':');
+  if(debt)return [room.code,room.turnNumber,'penalty',debt.decisionId||debt.lossCause||debt.lossAction].join(':');
   const q=room.pending;
   if(!q)return null;
   let required=false;
@@ -65,6 +65,13 @@
    if(a.slice(-size).every((line,i)=>line===b[i]))return b.slice(size);
   }
   return []; // A disconnected client must not replay an unrelated history.
+ }
+ // Public sequence numbers survive copy changes, repeated snapshots and a
+ // rolling history. Joining a room must never replay another match's events.
+ function newEvents(before,after){
+  if(!before||before.code!==after?.code||before.matchNumber!==after.matchNumber)return [];
+  const last=before.events?.at(-1)?.id||0;
+  return (after.events||[]).filter(event=>event.id>last);
  }
  function openingDeal(room){
   return (room?.players||[]).flatMap((p,seat)=>Array.from({length:p.influenceCount},(_,slot)=>({id:p.id,kind:'deal',slot,faction:room.revealFactions?p.influenceFactions?.[slot]:null,delay:seat*75+slot*120})));
@@ -88,28 +95,18 @@
   }
   for(const p of after.players||[]){const old=(before.players||[]).find(x=>x.id===p.id);if(old&&p.coins!==old.coins)result.coins.push({id:p.id,delta:p.coins-old.coins});if(old&&p.id!==you?.id&&p.influenceCount<old.influenceCount)result.cards.push({id:p.id,type:'loss'});}
   if(after.pending?.kind==='summon'&&after.pending.stage==='preview'&&after.pending.claimantId===you?.id&&(before.pending?.kind!=='summon'||before.pending.stage!=='preview'))result.cards.push({id:you.id,type:'draw'});
-  const entries=newLogEntries(before,after);
-  const unique=name=>{const players=(after.players||[]).filter(p=>p.name===name);return players.length===1?players[0].id:null;};
+  const events=newEvents(before,after);
   const attackSounds={purge:'attackPurge',overthrow:'attackOverthrow',hireBlade:'attackHireBlade',assassinate:'attackAssassinate',hireGuard:'attackHireBlade',falseTrail:'counter'};
   const attack=({from,to,action})=>{
    if(!attackSounds[action]||from===to||!after.players?.some(p=>p.id===from)||!after.players?.some(p=>p.id===to))return;
    if(result.attacks.some(a=>a.from===from&&a.to===to&&a.action===action))return;
    result.attacks.push({from,to,action});result.sounds.push(attackSounds[action]);
   };
-  for(const entry of entries){
-   let m,from,to,amount;
-   if((m=entry.match(/^(.+?) takes (\d+) coins? from (.+?) through Extort\.$/))){from=unique(m[3]);to=unique(m[1]);amount=Number(m[2]);}
-   else if((m=entry.match(/^(.+?) loots (\d+) coins? from (.+?) during Chaos\.$/))){from=unique(m[3]);to=unique(m[1]);amount=Number(m[2]);}
-   else if((m=entry.match(/^(.+?) pays (\d+) coins? to (.+?) (?:to keep|to conceal|and chooses)/))){from=unique(m[1]);to=unique(m[3]);amount=Number(m[2]);}
-   else if((m=entry.match(/^(.+?) uses Enforce against (.+?)’s Extort\. \2 pays (\d+) coins to \1\.$/))){from=unique(m[2]);to=unique(m[1]);amount=Number(m[3]);}
-   if(from&&to&&amount>0)result.transfers.push({from,to,amount});
-   // A lesson (or a combined state update) can declare and finish an attack
-   // before the viewer sees a pending claim. Use the new public declaration;
-   // attack() also deduplicates the normal pending-claim path below.
-   if((m=entry.match(/^(.+?) claims (Assassin|Swordsman) and declares (Assassinate|Contract) against (.+?)\.$/))){
-    attack({from:unique(m[1]),to:unique(m[4]),action:m[3]==='Assassinate'?'assassinate':'hireBlade'});
-   }
-   if((m=entry.match(/^(.+?) uses (Purge|Overthrow) against (.+?)(?: during Chaos \([45] coins\))?\.$/))){const target=unique(m[3]);if(target){result.targets.push(target);attack({from:unique(m[1]),to:target,action:m[2]==='Purge'?'purge':'overthrow'});}}
+  for(const event of events){
+   const {type,fromId,toId,amount,playerId,targetId,action}=event;
+   if(type==='coins'&&fromId&&toId&&amount>0)result.transfers.push({from:fromId,to:toId,amount});
+   if(type==='attack')result.targets.push(targetId);
+   if(type==='attack'||type==='claim'||type==='counter')attack({from:playerId,to:targetId,action});
   }
   const q=after.pending,old=before.pending;
   const newClaim=q?.targetId&&['claim','counterClaim'].includes(q.kind)&&(!old||old.kind!==q.kind||old.challengeDeadline!==q.challengeDeadline||old.claimantId!==q.claimantId||old.targetId!==q.targetId||old.action!==q.action||before.turnNumber!==after.turnNumber);
@@ -130,8 +127,8 @@
    }
   }
   if(old?.kind==='summon'&&old.claimantId===you?.id&&q?.kind!=='summon'){
-   const kept=entries.some(line=>line===`${uniqueName(after,you.id)} replaces an influence with Summon.`);
-   const discarded=['influence','card'].some(noun=>entries.includes(`${uniqueName(after,you.id)} discards the ${noun} drawn with Summon.`));
+   const kept=events.some(e=>e.type==='summonReplace'&&e.playerId===you.id);
+   const discarded=events.some(e=>e.type==='summonDiscard'&&e.playerId===you.id);
    if(kept||discarded){
     result.sounds.push(kept?'replace':'discard');
     if(discarded)result.cards.push({id:you.id,type:'discard'});
@@ -150,9 +147,10 @@
    const oldLost=(before.revealedCards||[]).filter(card=>card.playerId===p.id).length;
    const lost=(after.revealedCards||[]).filter(card=>card.playerId===p.id);
    for(let index=oldLost;index<lost.length;index++){
-    const role=lost[index].role;
-    result.motions.push({id:p.id,kind:'loss',revealIndex:index,fromRole:role,revealDiscard:!Object.values(previous).includes(role),oldFaction:before.revealFactions?(after.roles?.[role]?.faction?.includes('Order')?'order':'underworld'):null});
-    if(!Object.values(previous).includes(role))result.flips.push({id:p.id,kind:'loss',revealIndex:index,faction:before.revealFactions?(after.roles?.[role]?.faction?.includes('Order')?'order':'underworld'):null});
+    const role=lost[index].role,revealDiscard=!Object.values(previous).includes(role);
+    const faction=before.revealFactions?after.roles?.[role]?.factionId:null;
+    result.motions.push({id:p.id,kind:'loss',revealIndex:index,fromRole:role,revealDiscard,oldFaction:faction});
+    if(revealDiscard)result.flips.push({id:p.id,kind:'loss',revealIndex:index,faction});
    }
   }
   for(const card of result.cards){
@@ -174,12 +172,12 @@
     const oldPlayer=before.players?.find(p=>p.id===card.id),nextPlayer=after.players?.find(p=>p.id===card.id);
     result.motions.push({id:card.id,kind:'replace',slot:card.slot,fromRole:oldYou?.influences?.[index]||null,oldFaction:before.revealFactions?oldPlayer?.influenceFactions?.[index]:null,faction:after.revealFactions?nextPlayer?.influenceFactions?.[index]:null});
    }
-   if(card.type==='draw'){const faction=after.roles?.[you?.summonDrawnRole]?.faction;result.motions.push({id:card.id,kind:'draw',faction:after.revealFactions&&faction?(faction.includes('Order')?'order':'underworld'):null});}
+   if(card.type==='draw')result.motions.push({id:card.id,kind:'draw',faction:after.revealFactions?after.roles?.[you?.summonDrawnRole]?.factionId:null});
    if(card.type==='discard'&&oldYou?.summonDrawnRole)result.motions.push({id:card.id,kind:'discard',fromRole:oldYou.summonDrawnRole,faction:after.revealFactions?after.discardPile?.topFaction:null});
   }
-  if(entries.some(line=>/discards the (?:influence|card) drawn with Summon\.$/.test(line))&&!result.motions.some(m=>m.kind==='discard')){result.pileDiscard=true;result.pileDiscardFaction=after.revealFactions?after.discardPile?.topFaction:null;}
+  if(events.some(e=>e.type==='summonDiscard')&&!result.motions.some(m=>m.kind==='discard')){result.pileDiscard=true;result.pileDiscardFaction=after.revealFactions?after.discardPile?.topFaction:null;}
   if(after.pending?.kind==='summon'&&before.pending?.kind!=='summon'&&after.pending.claimantId!==you?.id)result.pileDraw=true;
-  if(entries.includes('The discard pile was shuffled to form a new deck.'))result.reshuffle=true;
+  if(events.some(e=>e.type==='shuffle'))result.reshuffle=true;
   return result;
  }
  function visibleRoles(room,you,id){
@@ -188,7 +186,6 @@
   for(const observation of room.sharedInvestigations||[])if(observation.playerId===id)(observation.roles||[]).forEach((role,index)=>{known[observation.indices?.[index]??index]=role;});
   return Object.assign(known,you?.privateInvestigations?.[id]||{});
  }
- function uniqueName(room,id){return room.players.find(p=>p.id===id)?.name;}
  // A completed turn has two public coin events: its action, then the next
  // player's Income. Render the action balance before presenting that Income.
  function timeline(before,after,oldYou,you){
@@ -196,19 +193,15 @@
   const firstIncome=before.status==='lobby'&&after.status==='playing'&&before.players?.some(p=>p.influenceCount>0);
   if(before.status!=='playing'&&!firstIncome)return [{room:after,you}];
   const incoming=after.players?.find(p=>p.id===after.turnPlayerId);if(!incoming)return [{room:after,you}];
-  const entries=newLogEntries(before,after);let income=null;
-  for(let index=entries.length-1;index>=0;index--){
-   const match=entries[index].match(/^(.+?) receives (\d+) Income \(now (\d+)\)\.$/);
-   if(match&&match[1]===incoming.name&&Number(match[3])===incoming.coins){income={amount:Number(match[2]),entry:entries[index]};break;}
-   if(entries[index]===`${incoming.name} receives no Income in Winter.`||entries[index]===`${incoming.name} receives no Income because the treasury is empty.`){income={amount:0,entry:entries[index]};break;}
-  }
+  const income=newEvents(before,after).find(e=>e.type==='income'&&e.turnNumber===after.turnNumber&&e.playerId===incoming.id);
   if(!income)return [{room:after,you}];
   if(firstIncome)return [{room:{...after,presentationPhase:'income',presentationIncome:income.amount},you}];
   const copy=value=>value?JSON.parse(JSON.stringify(value)):value;
   const actionRoom=copy(after),actionYou=copy(you),incomingPlayer=actionRoom.players.find(p=>p.id===incoming.id);
   incomingPlayer.coins-=income.amount;if(actionYou?.id===incoming.id)actionYou.coins-=income.amount;
   if(actionRoom.treasuryMode){actionRoom.treasuryCoins+=income.amount;actionRoom.riot=actionRoom.treasuryCoins===0;actionRoom.purgeCost=(before.rules?.costs||costs)[actionRoom.riot?'overthrow':'purge'];}
-  const index=actionRoom.log.lastIndexOf(income.entry);if(index>=0)actionRoom.log=actionRoom.log.slice(0,index);
+  actionRoom.events=actionRoom.events.filter(e=>e.id<income.id);
+  if(actionRoom.log)actionRoom.log=actionRoom.log.slice(0,-income.lines);
   Object.assign(actionRoom,{turnPlayerId:before.turnPlayerId,nextTurnPlayerId:incoming.id,turnNumber:before.turnNumber,roundNumber:before.roundNumber,season:before.season,rules:before.rules,status:'playing',winner:null,winType:null,pending:null,mandatoryPurge:false,presentationPhase:'action'});
   const turnRoom={...actionRoom,season:after.season,rules:after.rules,turnPlayerId:incoming.id,turnNumber:after.turnNumber,roundNumber:after.roundNumber,presentationPhase:'turn'};
   return [{room:actionRoom,you:actionYou},{room:turnRoom,you:actionYou,turn:{from:before.turnPlayerId,to:incoming.id}}, {room:{...after,presentationPhase:'income',presentationIncome:income.amount},you}];
@@ -220,11 +213,11 @@
   function advance(){
    if(!current())return;
    const frame=frames[index++];if(!frame){root.URAMAKU_RIOT_STATE?.announce(container,{before,after,lang});complete();return;}
-   const effects=changes(previous,frame.room,previousYou,frame.you,replacementChoice),entries=previous?.code===frame.room.code?newLogEntries(previous,frame.room):[];
+   const effects=changes(previous,frame.room,previousYou,frame.you,replacementChoice),events=newEvents(previous,frame.room);
    const previewRect=effects.motions?.some(m=>m.kind==='discard')?root.URAMAKU_CARD_MOTION?.previewRect(container):null;
    render(frame.room,frame.you);
    if(frame.turn)animateTurn(frame.turn,{container});
-   animate(effects,{container,lang,previewRect,nonBlockingCoins:frame.room.presentationPhase==='income'});playSounds(effects,entries,{container});
+   animate(effects,{container,lang,previewRect,nonBlockingCoins:frame.room.presentationPhase==='income'});playSounds(effects,events,{container});
    previous=frame.room;previousYou=frame.you;
    if(reduced)advance();else flow.settled(container,advance);
   }
@@ -369,16 +362,16 @@
   }
   if(effects.intel?.length&&root?.URAMAKU_INTEL){const reveal=()=>root.URAMAKU_INTEL.animate(effects.intel,{container,lang});if(flow)flow.whenIdle(container,reveal);else reveal();}
  }
- function playSounds(effects,entries=[],{container}={}){
+ function playSounds(effects,events=[],{container}={}){
   const reduced=root?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if(reduced&&(effects.motions||[]).some(m=>m.kind==='deal'))root?.UramakuAudio?.play('draw');
   const cardMotion=!reduced&&(effects.motions||[]).some(m=>['draw','replace','discard','deal','loss'].includes(m.kind));
   const sounds=(effects.sounds||[]).filter(cue=>!cardMotion||!['draw','replace','discard'].includes(cue));
   const cues=[...sounds.filter(cue=>cue.startsWith('attack')),...sounds.filter(cue=>!cue.startsWith('attack'))];
-  if(entries.length&&!cardMotion&&!cues.some(cue=>cue.startsWith('attack')||['victory','defeat','draw','replace','discard'].includes(cue)))cues.push(root?.UramakuAudio?.gameEvent(entries.at(-1)));
+  if(events.length&&!cardMotion&&!cues.some(cue=>cue.startsWith('attack')||['victory','defeat','draw','replace','discard'].includes(cue)))cues.push(root?.UramakuAudio?.gameEvent(events.at(-1)));
   [...new Set(cues)].filter(Boolean).filter(cue=>cue!=='turn'||!container||!root?.URAMAKU_PRESENTATION?.deferTurn(container)).slice(0,3).forEach((cue,index)=>{const play=()=>root?.UramakuAudio?.play(cue,{delay:index*.22});if(container&&['victory','defeat'].includes(cue)&&root?.URAMAKU_PRESENTATION)root.URAMAKU_PRESENTATION.whenIdle(container,play);else play();});
  }
- const api={costs,requirementReason,unavailableReason,challengeCopy,decisionKey,newLogEntries,openingDeal,changes,timeline,present,visibleRoles,decorateActions,animate,playSounds};
+ const api={costs,requirementReason,unavailableReason,challengeCopy,decisionKey,newEvents,newLogEntries,openingDeal,changes,timeline,present,visibleRoles,decorateActions,animate,playSounds};
  if(root)root.URAMAKU_FEEDBACK=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:null);

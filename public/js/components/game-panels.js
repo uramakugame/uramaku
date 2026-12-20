@@ -72,7 +72,7 @@
  }
  function roleHint(room,id,lang='en'){
   const role=room.roles?.[id]||{},title=i18n.role(id,lang);
-  const lines=[room.revealFactions?title+' · '+word(role.faction?.includes('Order')?'order':'underworld',lang):title];
+  const lines=[room.revealFactions?title+' · '+word(role.factionId,lang):title];
   if(role.action&&role.action!=='—')lines.push(`${word('action',lang)} — ${lang==='jp'?role.actionJp:role.action}: ${annotated(room,roles[id]?.actionId,ability(room,id,'action',lang),lang)}`);
   if(role.counter&&role.counter!=='—')lines.push(`${word('counter',lang)} — ${lang==='jp'?role.counterJp:role.counter}: ${annotated(room,roles[id]?.counterId,ability(room,id,'counter',lang),lang)}`);
   return lines.join('\n');
@@ -84,7 +84,7 @@
  }
  function matchInfo({room,lang='en'}){
   const mode=room.treasuryMode?(room.revealFactions?'modeTreasuryFaction':'modeTreasury'):(room.revealFactions?'modeFaction':'modeClassic');
-  return `<section class="table-match-info" aria-label="${esc(word('matchInformation',lang))}"><div class="section-title">${esc(word('matchInformation',lang))}</div><strong class="table-mode">${[room.shiki?word('shiki',lang):'',room.seasons?word('seasons',lang):'',room.shiki&&mode==='modeClassic'?'':word(mode,lang)].filter(Boolean).map(esc).join(' + ')}</strong>${room.season?`<strong class="table-season">${esc(word(room.season,lang))}</strong>`:''}<span class="table-round">${esc(word('currentRound',lang,{round:room.roundNumber||1}))}</span><span class="table-remaining">${esc(word('playersRemaining',lang,{count:room.players?.filter(p=>p.alive).length||0}))}</span>${room.treasuryMode?`<div class="game-board-treasury ${room.riot?'is-riot':'is-order'}" role="status"><strong class="mode-state" data-mode-state>${esc(word(room.riot?'modeStateChaos':'modeStateOrder',lang))}</strong><span class="board-treasury-balance">${esc(word('treasuryBalance',lang,{count:room.treasuryCoins,total:room.totalCoins}))}</span><span class="board-wealth-goal">${esc(word('wealthGoal',lang,{count:room.economyWinThreshold}))}</span><small class="mode-state-notice" data-mode-state-notice aria-live="polite"></small></div>`:''}</section>`;
+  return `<section class="table-match-info" aria-label="${esc(word('matchInformation',lang))}"><div class="section-title">${esc(word('matchInformation',lang))}</div><strong class="table-mode">${[room.shiki?word('shiki',lang):'',room.seasons?word('seasons',lang):'',room.shiki&&mode==='modeClassic'?'':word(mode,lang)].filter(Boolean).map(esc).join(' + ')}</strong>${room.season?`<strong class="table-season">${esc(word(room.season,lang))}</strong>`:''}<span class="table-round">${esc(word('currentRound',lang,{round:room.roundNumber||1}))}</span><span class="table-remaining">${esc(word('playersRemaining',lang,{count:room.players?.filter(p=>p.alive).length||0}))}</span>${room.treasuryMode?`<div class="game-board-treasury ${room.riot?'is-riot':'is-order'}" role="status"><strong class="mode-state" data-mode-state>${esc(word(room.riot?'modeStateChaos':'modeStateOrder',lang))}</strong><span class="board-treasury-balance">${esc(word('treasuryBalance',lang,{count:room.treasuryCoins,total:room.totalCoins}))}</span><span class="board-wealth-goal">${esc(word(engine().wealthShortfall(room)?'eliminationOnly':'wealthGoal',lang,{count:room.economyWinThreshold}))}</span><small class="mode-state-notice" data-mode-state-notice aria-live="polite"></small></div>`:''}</section>`;
  }
  function board({room,you,lang='en',players=''}){
   return `<div class="players table-board${room.handSize===3?' three-influences':''}"><div class="table-seats">${players}</div>${matchInfo({room,lang})}${deck({room,you,lang})}</div>`;
@@ -119,8 +119,7 @@
   const detail=from&&to?word('outcomeTransfer',lang,values):'';
   return {action,title:word(key,lang,values),detail,payment};
  }
- function lastCoinOutcome(room,lang='en'){
-  const event=room.lastCoinAction;
+ function lastCoinOutcome(room,lang='en',event=room.lastCoinAction){
   if(!event)return null;
   const name=id=>room.players.find(p=>p.id===id)?.name;
   const from=name(event.fromId),to=name(event.toId);
@@ -132,41 +131,52 @@
      !(room.lastCoinAction?.number>(before.lastCoinAction?.number||0)))return null;
   return lastCoinOutcome(room,lang);
  }
- function coinLogOutcome(entry,lang='en'){
-  let m;
-  if((m=entry.match(/^(.+?) takes Earn .* gains (\d+) coins?\.$/)))return coinOutcome('earn',null,m[1],+m[2],lang);
-  if((m=entry.match(/^(.+?) collects (\d+) coins? through (Tax|Divine|Divinate)\.$/)))return coinOutcome(m[3]==='Tax'?'tax':'divinate',null,m[1],+m[2],lang);
-  if((m=entry.match(/^(.+?) takes (\d+) coins? from (.+?) through Extort\.$/)))return coinOutcome('extort',m[3],m[1],+m[2],lang);
-  if((m=entry.match(/^(.+?) loots (\d+) coins? from (.+?) during Chaos\.$/)))return coinOutcome('loot',m[3],m[1],+m[2],lang);
-  if((m=entry.match(/^(.+?) uses Enforce against (.+?)’s Extort\. \2 pays (\d+) coins to \1\.$/)))return coinOutcome('enforce',m[2],m[1],+m[3],lang);
-  if((m=entry.match(/^(.+?) pays (\d+) coins? to the treasury for Curse\.$/)))return coinOutcome('curse',m[1],null,+m[2],lang);
-  if((m=entry.match(/^(.+?) pays (\d+) coins? to (.+?) to conceal information\.$/)))return coinOutcome('intrigue',m[1],m[3],+m[2],lang);
+ // Event IDs and public fields determine the result. Text is formatted only
+ // after the choice of effect, so translations cannot change game playback.
+ const resultKeys={
+  block:'eventBlock',gossip:'eventGossip',investigate:'eventInvestigate',returnInspection:'eventReturnInspection',
+  summonWinter:'eventSummonWinter',summonDiscard:'eventSummonDiscard',summonReplace:'eventSummonReplace',
+  elimination:'playerEliminated'
+ };
+ function eventOutcome(room,event,lang){
+  if(event.type==='coins')return lastCoinOutcome(room,lang,event);
+  const name=id=>room.players.find(p=>p.id===id)?.name;
+  const {type,playerId,targetId,action,role,count}=event;
+  const player=name(playerId),target=name(targetId);
+  let key=resultKeys[type];
+  if(type==='renounce')key=role?'eventRenounce':'eventRenouncePrivate';
+  if(type==='loss')key=count>1?'outcomeLoss':action?'lossToAction':'outcomeLossOne';
+  if(!key)return null;
+  const title=word(key,lang,{player,target,count,role:i18n.role(role,lang),
+   counter:i18n.action(roles[role]?.counterId,lang),action:i18n.action(action,lang)});
+  return {action,title,detail:''};
+ }
+ function latestOutcome(room,lang='en',events=room.events||[]){
+  for(let i=events.length-1;i>=0;i--){
+   const result=eventOutcome(room,events[i],lang);
+   if(result)return result;
+  }
   return null;
  }
- // Read only public resolved outcomes. Income and pending declarations do not
- // replace the previous result; no hidden role or investigation payload is read.
- function latestOutcome(room,lang='en'){
-  const entries=room.log||[];let result=null,attack=null;
-  const actionNames={Purge:'purge',Overthrow:'overthrow',Assassinate:'assassinate','Contract':'hireBlade','Retaliate':'hireGuard'};
-  const actionWord=id=>id==='hireGuard'?i18n.translate('Retaliate',lang):i18n.action(id,lang);
-  for(const entry of entries){
-   let m;
-   if(/claims .+? and declares|takes Earn |collects \d+ coins? through Tax|through Extort|loots \d+ coins?/.test(entry))attack=null;
-   if((m=entry.match(/^(.+?) (?:claims (?:Assassin|Swordsman) and declares|uses) (Assassinate|Contract|Purge|Overthrow) (?:against )(.+?)(?: during Chaos \([45] coins\))?\.$/)))attack={from:m[1],to:m[3],action:actionNames[m[2]]};
-   if((m=entry.match(/^(.+?) uses Retaliate against (.+?)’s Assassinate\./)))attack={from:m[1],to:m[2],action:'hireGuard'};
-   const coins=coinLogOutcome(entry,lang);
-   if(coins)result=coins;
-   else if((m=entry.match(/^(.+?) has been eliminated\.$/)))result={action:attack?.to===m[1]?attack.action:null,title:word('playerEliminated',lang,{player:m[1]}),detail:''};
-   else if((m=entry.match(/^(.+?) loses (an influence|both influences)(?: \((.+?)\))?\.$/))){
-    const action=attack?.to===m[1]?attack.action:null;
-    const count=m[2]==='both influences'?2:1;
-    const title=action&&count===1?word('lossToAction',lang,{player:m[1],action:actionWord(action)}):
-     word(count===2?'outcomeLoss':'outcomeLossOne',lang,{player:m[1],count});
-    result={action,title,detail:''};
-   }
-   else if(/uses (?:Authority|False Trail|Intimidate|Purify) to block|uses Renounce|returns the inspected|to the treasury for Curse|discards two (?:influences|cards) with Summon|uses Gossip with|investigates .+?\.|replaces an influence with Summon|discards the (?:influence|card) drawn with Summon|shares Intrigue information|successfully challenges|wins (?:the game|by accumulating)/.test(entry))result={title:i18n.translate(entry,lang),detail:''};
+ function newOutcome(before,room,lang='en'){
+  return newCoinOutcome(before,room,lang)||latestOutcome(room,lang,feedback.newEvents(before,room));
+ }
+ function announcement(room,event,lang='en'){
+  const name=id=>room.players.find(p=>p.id===id)?.name;
+  const {type,role,action,playerId,targetId}=event;
+  const values={player:name(playerId),target:name(targetId),role:i18n.role(role,lang),action:i18n.action(action,lang)};
+  if(type==='challenge'){
+   const player=name(event.claimantId);
+   return word('challengeBy',lang,{player:name(event.challengerId),target:player})+' '+
+    word(event.proved?'challengeReveal':'challengeBluff',lang,{player,role:values.role});
   }
-  return result;
+  if(type==='loss'){
+   const lost=room.revealedCards.slice(event.first,event.first+event.count);
+   if(lost.length)return word('eventLoss',lang,{player:values.player,roles:lost.map(c=>i18n.role(c.role,lang)).join(lang==='jp'?'、':', ')});
+  }
+  const key={claim:targetId?'eventClaim':'eventUse',attack:'eventAttack',counter:'eventCounter',
+   counterEffect:'eventCounterEffect',disclose:'eventDisclose'}[type];
+  return key?word(key,lang,values):eventOutcome(room,event,lang)?.title||null;
  }
  function outcome({room,lang='en'}){
   const item=latestOutcome(room,lang);
@@ -278,6 +288,6 @@
   const own=debts.some(q=>q.loserId===you?.id);
   return `<p class="challenge-penalty-note" role="status">${esc(word(own?'challengeLossChoose':'challengeLossWaiting',lang,{players:debts.map(q=>room.players.find(p=>p.id===q.loserId)?.name||'').join(', ')}))}</p>`;
  }
- const api={actions,seasonNote,change,ability,generalHint,decision,roleHint,challenge,counter,information,influenceChoice,summon,deck,board,boardTreasury,matchInfo,outcome,latestOutcome,lastCoinOutcome,newCoinOutcome,coinLogOutcome,challengeLoss};
+ const api={actions,seasonNote,change,ability,generalHint,decision,roleHint,challenge,counter,information,influenceChoice,summon,deck,board,boardTreasury,matchInfo,outcome,latestOutcome,newOutcome,lastCoinOutcome,newCoinOutcome,announcement,challengeLoss};
  if(node)module.exports=api;if(root)root.URAMAKU_PANELS=api;
 })(typeof window!=='undefined'?window:null);

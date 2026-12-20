@@ -124,7 +124,9 @@ console.log('Live room, quick solo entry, private decisions, Table selection, di
   assert(g.performAction(r,actor.id,'assassinate',target.id).ok);
   const paint=p=>h.handlers.state({room:g.publicState(r),you:g.privateState(r,p.id)});
   paint(other);assert.equal(h.app.querySelector('[data-pass]').textContent,'Pass');
-  paint(target);assert.equal(h.app.querySelector('[data-pass]').textContent,'Pass / Counter');
+  assert(!h.app.querySelector('[data-open-counter]'));
+  paint(target);assert.equal(h.app.querySelector('[data-pass]').textContent,'Pass');
+  assert.equal(h.app.querySelector('[data-open-counter]').textContent,'Counter');
   h.click('[data-pass]');assert.equal(h.sent.pop()[0],'passChallenge');
   for(const p of r.players.slice(1))assert(g.passChallenge(r,p.id).ok);
   assert.equal(r.pending.kind,'counterOffer');

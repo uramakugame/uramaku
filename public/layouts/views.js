@@ -41,7 +41,7 @@
     const stacks=room.factionPiles?['order','underworld'].map(f=>pile(f,i18n.get(f,'en'),room.factionPiles.draw[f])).join(''):
       pile('standard','Deck',room.drawPile.count);
     const coins=room.treasuryMode?`<div class="bank ${room.riot?'chaos':''}"><span>${room.riot?'Chaos':'Treasury'}</span>
-        ${coin(room.treasuryCoins)}<small>Win at ${room.economyWinThreshold??'—'}</small></div>`:'';
+        ${coin(room.treasuryCoins)}<small>${game.wealthShortfall(room)?i18n.get('eliminationOnly','en'):'Win at '+(room.economyWinThreshold??'—')}</small></div>`:'';
     return `<header class="mast">
       <h1>Uramaku</h1>
       <div class="mode">${modes.join(' + ')||'Classic'} <span>·</span> ${v.count} players</div>
@@ -133,7 +133,12 @@
     const title=(label,description='')=>`<h2>${label}</h2>${v.hint?`<p class="step-hint">${escape(v.hint)}</p>`:description?`<p>${description}</p>`:''}`;
     const timer=v.live&&v.room.pending?.stage==='challenge'&&Number.isFinite(v.room.pending.challengeDeadline)?' <span class="time-left" aria-live="off" data-time-left></span>':'';
     const top=`<div class="kicker">${turn}${timer}</div>`;
-    if(v.announcement)return '<div role="status"><h2>'+escape(v.headline)+'</h2>'+(v.message?'<p>'+escape(v.message)+'</p>':'')+'</div>';
+    if(v.announcement){
+      const text='<div role="status"><h2>'+escape(v.headline)+'</h2>'+(v.message?'<p>'+escape(v.message)+'</p>':'')+'</div>';
+      if(!v.proofRole)return text;
+      const card=cards.revealed({role:v.proofRole,name:i18n.role(v.proofRole,v.proofLanguage)});
+      return `<div class="drawn" data-proof>${card}${text}</div>`;
+    }
     if(kind==='finished')return '<div class="kicker">Match complete</div>'+title(escape(v.headline),escape(v.message||''));
     // When the same action still needs a private choice, show the payout
     // alongside it. Keep the controls usable without another timed pause.
@@ -178,7 +183,7 @@
       '<div class="buttons">'+cmd('continue','Continue','','primary')+'</div>';
     if(kind==='lose'){
       const loss=v.live&&game.lossDecision(room,you.id);
-      const reason=loss?.lossCount===1?lossCause(loss.reason,loss.lossCount).action||loss.reason:loss?.reason;
+      const reason=loss?.lossCount===1?lossCause(loss,loss.lossCount).action||loss.reason:loss?.reason;
       return top+title('Lose an influence',(reason?escape(reason)+' · ':'')+'Select one of your influences to turn face up permanently.');
     }
     if(kind==='summon')return top+`<div class="drawn">${roleCard(you.summonDrawnRole,2)}
@@ -265,22 +270,17 @@
     return groups;
   }
 
-  // Use the reason on the decision or revealed card, never a previous
-  // turn's challenge. Combined penalties can require two separate choices.
-  function lossCause(reason='',remaining,lang=i18n.getLanguage()){
-    if(!reason||reason==='Influence lost'||reason==='Forfeit')return {};
-    if(!reason.startsWith('Failed '))return {action:i18n.translate(reason,lang)};
-    const [failure,effect]=reason.split(' and ');
-    const action=effect&&i18n.translate(effect.replace(/^Magistrate /,''),lang);
-    if(action&&remaining===1)return {action};
-    const cause=i18n.get(failure==='Failed challenge'?'challengeFailedCause':'challengeBluffCause',lang);
+  // For a combined penalty, the second choice belongs to the action.
+  function lossCause(loss,remaining,lang=i18n.getLanguage()){
+    const action=loss?.lossAction&&i18n.action(loss.lossAction,lang);
+    if(!loss?.lossCause||action&&remaining===1)return {action};
+    const cause=i18n.get(loss.lossCause==='challenge'?'challengeFailedCause':'challengeBluffCause',lang);
     return {cause,action};
   }
   function lossMessage(cards,player,own,out,decision,lang){
-    const reason=cards[0]?.reason;
     const t=(key,params={})=>i18n.get(key,lang,{player,...params});
-    if(reason==='Forfeit')return t('lossForfeit');
-    const {cause,action}=lossCause(reason,decision?.lossCount,lang);
+    if(cards[0]?.lossCause==='forfeit')return t('lossForfeit');
+    const {cause,action}=lossCause(cards[0],decision?.lossCount,lang);
     if(cause)return t(cards.length>1&&action?'challengeDouble':'challengeSingle',{cause,action});
     if(action)return t('lossToAction',{action});
     return t(out?(own?'lossLastYou':'lossLast'):'lossUnknown');
@@ -299,6 +299,9 @@
     const coins=panels.newCoinOutcome(before,room,lang);
     const result=coins&&!room.pending&&(coins.payment||room.status==='finished'||losses.size||room.challengeLosses?.length);
     if(!fresh&&!losses.size&&!result)return [];
+    const finalProof=fresh&&event.proved&&room.status==='finished'&&room.winType==='elimination'&&losses.has(event.challengerId);
+    // A final transfer (e.g. Extort) settles with the loss, before victory.
+    const showWithLoss=finalProof&&result;
     const t=(key,params)=>i18n.get(key,lang,params);
     const name=id=>id===you.id?(lang==='jp'?'あなた':'You'):room.players.find(p=>p.id===id)?.name;
     const frames=[];
@@ -324,6 +327,11 @@
             you:own?{...old.you,influences:you.influences}:old.you};
         }
       }
+      // The final opponent owes their last influence. There is no exchange
+      // animation, so show the public role without exposing a hand position.
+      if(finalProof&&proof===old){
+        proof={...old,proofRole:event.role,proofLanguage:lang};
+      }
       add(proof,event.proved?'proof':'bluff',t(event.proved?'challengeTrue':'challengeFalse'),
         t(event.proved?(own?'challengeRevealYou':'challengeReveal'):'challengeBluff',
           {player:name(event.claimantId),role:i18n.role(event.role,lang)}),1500);
@@ -346,9 +354,10 @@
       const headline=t(out?(own?'youEliminated':'playerEliminated'):'influenceLost',{player});
       const message=!cards.length&&before.pending?.purpose==='draft'?t('lossForfeit',{player}):
         lossMessage(cards,player,own,out,game.lossDecision(before,id),lang);
-      add(base,'loss',headline,message,cards.length>1?2000:1500);
+      if(showWithLoss&&id===event.challengerId)add(base,'loss',headline,message+' '+coins.title,2500);
+      else add(base,'loss',headline,message,cards.length>1?2000:1500);
     }
-    if(result)add(next,coins.payment?'payment':'coins',coins.title,coins.detail,1500);
+    if(result&&!showWithLoss)add(next,coins.payment?'payment':'coins',coins.title,coins.detail,1500);
     return frames;
   }
 

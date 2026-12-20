@@ -136,7 +136,7 @@
         if(!options.coins&&scene!=='chaos'&&balance()<1)spare.coins+=balance()-1;
         room.treasuryCoins=balance();
       }
-      Object.assign(room,{deck,turn,pending:null,log:[],roundNumber,lastTurnSeat:turn,
+      Object.assign(room,{deck,turn,pending:null,log:[],events:[],roundNumber,lastTurnSeat:turn,
         turnNumber:(roundNumber-1)*count+1+turn,mandatoryPurge:false});
       if(scene==='summon'||scene==='divinate')check(game.performAction(room,'you',scene));
       if(scene==='renounce'){
