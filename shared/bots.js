@@ -3,6 +3,8 @@
 'use strict';
 const node=typeof module==='object'&&module.exports;
 const game=node?require('./game'):root.URAMAKU_GAME;
+const knowledge=node?require('./bot-knowledge'):root.URAMAKU_BOT_KNOWLEDGE;
+const strategy=node?require('./bot-strategy'):root.URAMAKU_BOT_STRATEGY;
 const botId=node?()=>require('node:crypto').randomUUID():name=>'bot-'+name.toLowerCase();
 
 function add(room,id){
@@ -34,8 +36,13 @@ function actor(room){
     return eligible(room.players.filter(p=>p.alive)[room.turn]?.id);
   }
   switch(q.kind){
-    case 'claim':case 'counterClaim':
-      return bots.find(p=>q.claimantId!==p.id&&!q.passedBy?.includes(p.id))?.id;
+    case 'claim':case 'counterClaim':{
+      const responders=bots.filter(p=>q.claimantId!==p.id&&!q.passedBy?.includes(p.id));
+      // Let a threatened last card respond before another bot can close the
+      // window. Humans still have the same simultaneous response window.
+      const threatened=responders.find(p=>p.id===q.targetId&&p.influences.length===1);
+      return (threatened||responders[0])?.id;
+    }
     case 'payment':case 'information':case 'counterOffer':return eligible(q.targetId);
     case 'look':return bots.find(p=>q.viewers.includes(p.id))?.id;
     case 'gossip':return bots.find(p=>q.choosers.includes(p.id))?.id;
@@ -44,56 +51,30 @@ function actor(room){
   }
 }
 
-// Decisions only use the public table and this seat's own private information.
-function decide(room,you,random=Math.random){
-  const pick=list=>list[Math.floor(random()*list.length)];
-  const q=room.pending, held=you.influences;
-  const slot=(n=held.length)=>pick(Array.from({length:n},(_,i)=>i).filter(i=>!you.selectedSlots.includes(i)));
-  if(game.lossDecision(room,you.id))return ['loseInfluence',slot()];
-  switch(q?.kind){
-    case 'claim':case 'counterClaim':return [random()<.13?'challenge':'passChallenge'];
-    case 'counterOffer':{
-      const real=q.options.filter(id=>held.includes(id));
-      if(real.length&&random()<.93)return ['chooseCounter',pick(real)];
-      return random()<.1?['chooseCounter',pick(q.options)]:['declineCounter'];
-    }
-    case 'look':return ['closeLook',you.lookId];
-    case 'deckChoice':return ['chooseDeck',pick(q.options)];
-    case 'inspect':return ['returnInspection',q.canReorder===true&&random()<.5];
-    case 'winterSummon':return ['chooseCard',slot(held.length+you.privateDraw.length)];
-    case 'summon':return ['chooseSummon',random()<.7?'replace':'discard',slot()];
-    case 'payment':return ['choosePayment',you.coins>=q.amount];
-    case 'renounce':case 'gossip':return ['chooseCard',slot()];
-    case 'information':{
-      const {stage,unknownIndices,maxHide}=you.informationChoice;
-      if(stage==='selectHidden')return ['revealIntrigue',pick(unknownIndices.filter(i=>!you.selectedSlots.includes(i)))];
-      return ['chooseCounter',pick(['revealAll','keepOne','keepTwo','concealAll'].slice(0,maxHide+1))];
-    }
+// Observations live only for the lifetime of a table. Each seat sees its
+// own snapshots, even when a decision runs against a transactional clone.
+function createTable(){
+  const seats=new Map();
+  function memory(id){
+    if(!seats.has(id))seats.set(id,{});
+    return seats.get(id);
   }
-  const others=room.players.filter(p=>p.alive&&p.id!==you.id);
-  const purge=room.riot?'overthrow':'purge',costs=room.rules.costs;
-  if(room.mandatoryPurge||you.coins>=costs[purge]&&random()<.8)
-    return ['performAction',purge,pick(others).id];
-  const actions=[];
-  function addAction(action,weight){
-    if((costs[action]||0)>you.coins||action==='tax'&&room.riot)return;
-    const candidates=others.filter(p=>action==='curse'?p.coins>=5:
-      ['loot','extort'].includes(action)?p.coins>0:action!=='intrigue'||you.intrigueEligibleTargets.includes(p.id));
-    if(game.requiresTarget(action)&&!candidates.length)return;
-    const target=game.requiresTarget(action)?pick(candidates).id:undefined;
-    for(let i=0;i<weight;i++)actions.push(['performAction',action,target]);
-  }
-  addAction(room.riot?'loot':'earn',6);
-  for(const role of room.cast)addAction(game.ROLES[role].actionId,held.includes(role)?10:1);
-  return pick(actions);
+  return {
+    observe(room,you){knowledge.observe(memory(you.id),room,you);},
+    decide(room,you,random){return strategy.decide(room,you,random,memory(you.id));}
+  };
 }
-
-function step(room,id){
+const tables=new WeakMap();
+function tableFor(room){
+  if(!tables.has(room))tables.set(room,createTable());
+  return tables.get(room);
+}
+function step(room,id,table=tableFor(room)){
   if(!id||actor(room)!==id)return {ok:false,error:'That bot decision has expired.'};
-  const [method,...args]=decide(game.publicState(room),game.privateState(room,id));
+  const [method,...args]=table.decide(game.publicState(room),game.privateState(room,id));
   return game[method](room,id,...args);
 }
-const api={add,actor,decide,step};
+const api={add,actor,decide:strategy.decide,step,createTable,tableFor};
 if(node)module.exports=api;
 else root.URAMAKU_BOTS=api;
 })(typeof window!=='undefined'?window:null);

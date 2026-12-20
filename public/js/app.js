@@ -850,6 +850,7 @@ function showVictory(winner,byWealth=false,goal=null){
  document.getElementById('leaveDialog')?.remove();
  document.getElementById('victoryDialog')?.remove();
  const backdrop=document.createElement('dialog');backdrop.id='victoryDialog';backdrop.className='victory-backdrop';
+ if(state.seasons&&state.season)backdrop.setAttribute('data-season',state.season);
  backdrop.setAttribute('aria-labelledby','victoryHeading');
  const victor=state.players.find(p=>p.name===winner);
  const title=victor&&victor.id===me?.id?t('wonMatch'):t('namedWinner',{name:winner});

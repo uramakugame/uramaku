@@ -824,6 +824,7 @@ body:has(.game-shell)::before{content:"";position:fixed;inset:0;pointer-events:n
 .game-shell .game-layout .game-actions-panel .action .action-role-label{font-size:clamp(13px,5.6cqw,19px)!important}
 .game-shell .game-layout .game-actions-panel .action b{font-size:clamp(12px,5cqw,17px)!important}
 .game-shell .game-layout .game-actions-panel .action.neutral b{grid-row:2!important;align-self:start!important}
+.game-shell .decision-buttons [data-payment].primary,
 .game-shell .game-layout .game-actions-panel .action.held,
 .game-shell .decision-buttons .counter-choice.held{
   border:2px solid #d8a354!important;
@@ -1965,15 +1966,12 @@ body:has(.rules-reference-modal[open]) {overflow:hidden}
 .rules-reference-modal[data-season] {
   --guide-gold:var(--sun);--guide-ink:var(--dusk);--guide-selected:var(--sun);
   --guide-hover:color-mix(in srgb,var(--sun) 75%,white);
-  --guide-paper:color-mix(in srgb,var(--petal) 20%,white);
-  --guide-muted:color-mix(in srgb,var(--guide-paper) 82%,var(--sky));
+  --guide-paper:var(--season-paper);--guide-muted:var(--season-muted);
   --guide-edge:color-mix(in srgb,var(--petal) 24%,transparent);
-  --guide-rim:color-mix(in srgb,var(--sun) 48%,transparent);
+  --guide-rim:var(--season-rim);
   --guide-tint:color-mix(in srgb,var(--sun) 12%,transparent);
   --guide-scroll:color-mix(in srgb,var(--petal) 45%,var(--dusk));
-  background:radial-gradient(ellipse at right top,transparent,var(--dusk) 80%),
-    repeating-linear-gradient(15deg,#ffffff07 0 1px,transparent 1px 4px),
-    color-mix(in srgb,var(--sky) 65%,var(--dusk))
+  background:var(--season-panel)
 }
 .rules-reference-modal :is(p,h2,h3,h4,ol,ul) {margin:0;color:inherit;letter-spacing:normal;line-height:inherit}
 .rules-reference-modal p {text-wrap:pretty}

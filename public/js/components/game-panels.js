@@ -109,15 +109,15 @@
  function coinOutcome(action,from,to,count,lang){
   const coins=word(count===1?'oneCoin':'actionCoinCost',lang,{count});
   const object=name=>name==='You'?(lang==='jp'?'あなた':'you'):name;
-  const values={from,to:object(to)||word('treasuryRecipient',lang),count,coins,player:to,target:object(from),action:i18n.action(action,lang)};
+  const values={from,to:object(to)||word('treasuryRecipient',lang),count,coins,player:lang==='jp'?object(to):to,target:object(from),action:i18n.action(action,lang)};
   const payment=['enforce','curse','intrigue'].includes(action);
   let key;
   if(payment)key=from==='You'?'payOwnResult':'payCoinsResult';
   else if(action==='extort')key=count===1?'outcomeExtortOne':'outcomeExtort';
   else if(action==='loot')key=to==='You'?'lootOwnCoins':'lootCoins';
   else key=to==='You'?'gainOwnCoins':'gainCoins';
-  const detail=from&&to?word('outcomeTransfer',lang,values):'';
-  return {action,title:word(key,lang,values),detail,payment};
+  // The sentence already names both seats and the exact settled amount.
+  return {action,title:word(key,lang,values),detail:'',payment};
  }
  function lastCoinOutcome(room,lang='en',event=room.lastCoinAction){
   if(!event)return null;
@@ -251,14 +251,16 @@
    if(!mine)return {title,message:t('waitingForChoice',{player:actors.map(name).join(', ')}),mine,controls:''};
    const selected=you.selectedSlots?.length||0;
    let message='',controls='';
-   const button=(key,value,label)=>`<button class="small" type="button" data-${key}="${value}">${esc(label)}</button>`;
+   const button=(key,value,label,{primary=false,disabled=false}={})=>
+     `<button class="small${primary&&!disabled?' primary':''}" type="button" data-${key}="${value}"${disabled?' disabled':''}>${esc(label)}</button>`;
    if(q.kind==='deckChoice'){
      message=t('chooseDeck')+(q.count>1?` · ${q.pick}/${q.count}`:'');
      controls=q.options.map(f=>button('deck',f,t(f)+' · '+room.factionPiles.draw[f])).join('');
    }
    if(q.kind==='payment'){
      message=t('payment',{count:q.amount});
-     controls=button('payment','yes',q.action==='curse'?t('payBank'):t('payOpponent',{player:name(q.claimantId)}))+button('payment','no',t('takeLoss'));
+     const pay=q.action==='curse'?t('payBank'):t('payOpponent',{player:name(q.claimantId)});
+     controls=button('payment','yes',pay,{primary:true,disabled:!(you.coins>=q.amount)})+button('payment','no',t('takeLoss'));
    }
    if(q.kind==='gossip')message=influenceChoice('gossip',q.count,selected,lang);
    if(q.kind==='renounce')message=t(room.rules.privateRenounce?'summerRenounce':'renounceChoice');

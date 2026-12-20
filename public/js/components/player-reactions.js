@@ -25,6 +25,37 @@
    const target=find(entry.id);if(!target)return remove(entry);
    const box=target.getBoundingClientRect(),vw=window.innerWidth||1024,vh=window.innerHeight||768;
    entry.element.hidden=box.bottom<0||box.top>vh;if(entry.element.hidden)return;
+   const bubble=entry.element,room=getRoom();
+   if(room?.seasons&&room.season)bubble.setAttribute('data-season',room.season);
+   else bubble.removeAttribute('data-season');
+   // The seat can span the full mobile board. Anchor to the physical hand,
+   // including lost cards, rather than the seat or the number of live cards.
+   const cards=entry.id===getYou()?.id&&target.querySelector('.own-hand .cards');
+   if(cards){
+    const hand=cards.getBoundingClientRect();
+    const edge=Math.min(hand.left,cards.children[0]?.getBoundingClientRect().left??hand.left);
+    const beside=edge>=94,compact=edge<130;
+    bubble.classList.toggle('bubble-left',beside);
+    bubble.classList.toggle('bubble-compact',compact);
+    bubble.classList.remove('bubble-below');
+    const width=beside?Math.min(142,edge-(compact?20:28)):Math.min(108,vw-24);
+    bubble.style.width=width+'px';
+    const height=bubble.offsetHeight||36;
+    let left=beside?edge-width-(compact?10:16):Math.max(12,edge);
+    let top=beside?hand.top+(hand.height-height)/2:hand.top-height-14;
+    if(!beside){
+     // On narrow screens use the free space beside the name if the prompt
+     // extends all the way down to the hand.
+     const prompt=target.closest('.stage')?.querySelector('.prompt')?.getBoundingClientRect();
+     const name=target.querySelector('.identity')?.getBoundingClientRect();
+     if(prompt&&name&&top<prompt.bottom+4&&name.left>=70){
+      bubble.style.width=Math.min(width,name.left-16)+'px';
+      left=8;top=Math.max(hand.bottom+4,name.top+(name.height-(bubble.offsetHeight||height))/2);
+     }
+    }
+    Object.assign(bubble.style,{left:left+'px',top:top+'px'});
+    return;
+   }
    const width=Math.min(210,Math.max(100,box.width),vw-24),height=entry.element.offsetHeight||44;
    const below=box.top<height+20;
    entry.element.classList.toggle('bubble-below',below);

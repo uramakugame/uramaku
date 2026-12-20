@@ -361,7 +361,7 @@
    treasuryRecipient:{en:'the treasury',jp:'宝庫'},
    outcomeExtortOne:{en:'{player} extorted 1 coin from {target}.',jp:'{player}が恐喝で{target}から1コインを奪いました。'},
    outcomeExtort:{en:'{player} extorted {count} coins from {target}.',jp:'{player}が恐喝で{target}から{count}コインを奪いました。'},
-   outcomeTransfer:{en:'{from} −{count} · {to} +{count}',jp:'{from} −{count} · {to} +{count}'},outcomeGain:{en:'{player} +{count} coins',jp:'{player} +{count}コイン'},outcomeLoss:{en:'{player} loses {count} influences',jp:'{player}は影響力を{count}枚失う'},outcomeLossOne:{en:'{player} loses 1 influence',jp:'{player}は影響力を1枚失う'},
+   outcomeGain:{en:'{player} +{count} coins',jp:'{player} +{count}コイン'},outcomeLoss:{en:'{player} loses {count} influences',jp:'{player}は影響力を{count}枚失う'},outcomeLossOne:{en:'{player} loses 1 influence',jp:'{player}は影響力を1枚失う'},
    maxPlayersLabel:{en:'Maximum players',jp:'最大参加人数'},maxPlayersHelp:{en:'Choose 2–6 players (default 6). Cannot be lower than the joined player count.',jp:'2〜6人から選択（初期値6）。参加済みの人数より少なく設定できません。'},
    maxPlayersInvalid:{en:'Room capacity must be a whole number from 2 to 6.',jp:'最大参加人数は2〜6の整数で設定してください。'},maxPlayersOccupied:{en:'Room capacity cannot be lower than the number of joined players.',jp:'参加済みの人数より少なく設定できません。'},
    capacityExceeded:{en:'Room capacity exceeded.',jp:'ルームの最大参加人数を超えています。'},

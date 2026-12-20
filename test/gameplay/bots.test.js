@@ -43,14 +43,25 @@ const original=Math.random;
 let seed=42,completed=0;
 try{
   Math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/2**32);
-  for(const setup of [{enabled:false},{enabled:true,seasons:false},{enabled:true}])
-  for(const treasuryMode of [false,true])for(const revealFactions of [false,true])for(let i=0;i<10;i++){
-    const r=game.createGame('SOLO',owner());
+  const setups=[{enabled:false}];
+  for(const seasons of [false,true]){
+    setups.push({enabled:true,seasons});
+    for(const pair of [[],...game.SHIKI_PAIRS]){
+      const cast=game.SHIKI_PAIRS.flat().filter(id=>!pair.includes(id));
+      setups.push({enabled:true,seasons,handSize:2,cast});
+    }
+  }
+  for(const setup of setups)
+  for(const treasuryMode of [false,true])for(const revealFactions of [false,true])for(let i=0;i<4;i++){
+    const r=game.createGame('SOLO',{...owner(),name:i===0?'Mei':'You'});
+    const table=bots.tableFor(r);
     assert(game.configureShiki(r,'host',setup).ok);
     Object.assign(r,{challengeTimerEnabled:false,treasuryMode,revealFactions});
     assert(bots.add(r,'host').ok);
-    game.startGame(r,{shuffleSeats:false});
+    game.startGame(r,{shuffleSeats:i%2===0});
     for(let n=0;n<750&&r.status==='playing';n++){
+      const view=game.publicState(r);
+      for(const p of r.players)table.observe(view,game.privateState(r,p.id));
       const id=bots.actor(r);
       let result;
       if(id)result=bots.step(r,id);
@@ -58,11 +69,12 @@ try{
         const own=game.privateState(r,'host');
         if(own.investigated)result=game.closeLook(r,'host',own.lookId);
         else{
-          const [method,...args]=bots.decide(game.publicState(r),own);
+          const [method,...args]=table.decide(view,own);
           result=game[method](r,'host',...args);
         }
       }
       assert(result.ok,JSON.stringify([result.error,r.pending?.kind,r.turnNumber,id]));
+      assert(game.treasuryInvariant(r));
     }
     assert.equal(r.status,'finished');
     completed++;

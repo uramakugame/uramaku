@@ -4,6 +4,7 @@
 // Gameplay and tutorial use a single authoritative role reference.
 const ROLES = typeof module==='object'&&module.exports?require('./roles'):root.URAMAKU_ROLES;
 // Stable wire IDs preserve reconnects and the existing animation and asset mappings.
+const ROLE_COPIES=3, CURSE_MIN_COINS=5;
 const BASE_ROLES = ['lord','courtesan','swordsman','assassin','magistrate','kingpin'];
 // Use the same Spring, Summer, Fall, Winter order in every role picker.
 const SHIKI_PAIRS = Object.freeze([
@@ -117,7 +118,7 @@ function configureMaxPlayers(room,id,maxPlayers){
   if(room.hostId!==id)return{ok:false,error:'Only the room owner can change game settings.'};
   if(!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>MAX_PLAYERS)return{ok:false,error:'Room capacity must be a whole number from 2 to 6.'};
   if(maxPlayers<room.players.length)return{ok:false,error:'Room capacity cannot be lower than the number of joined players.'};
-  if(cast(room).length*3<handSize(room)*maxPlayers+2)return{ok:false,error:'Invalid Shiki setup.'};
+  if(cast(room).length*ROLE_COPIES<handSize(room)*maxPlayers+2)return{ok:false,error:'Invalid Shiki setup.'};
   room.maxPlayers=maxPlayers;return{ok:true};
 }
 const clone = x => JSON.parse(JSON.stringify(x));
@@ -145,10 +146,10 @@ function draw(room,from){
 function startGame(room,{shuffleSeats=true}={}) {
   const n=room.players.length, size=handSize(room);
   if(n<2||n>Math.min(MAX_PLAYERS,room.maxPlayers??MAX_PLAYERS))throw new Error('Room capacity exceeded.');
-  if(cast(room).length*3<n*size+2)throw new Error('Invalid Shiki setup.');
+  if(cast(room).length*ROLE_COPIES<n*size+2)throw new Error('Invalid Shiki setup.');
   // Local layout studies hold the seat order fixed while using the actual shuffled deal.
   if(shuffleSeats)room.players=shuffle(room.players.slice());
-  const all=cast(room).flatMap(k=>[k,k,k]);
+  const all=cast(room).flatMap(k=>Array(ROLE_COPIES).fill(k));
   room.deck=room.revealFactions?FACTIONS.flatMap(f=>shuffle(all.filter(r=>faction(r)===f))):shuffle(all);
   room.discard=[];room.revealedCards=[];room.sharedInvestigations=[];
   const {coins,goals}=startingEconomy(room);
@@ -404,7 +405,7 @@ function performAction(room,id,action,targetId) {
   if(room.mandatoryPurge&&action!=='purge')return{ok:false,error:'You have 10 or more coins and must use Purge this turn.'};
   if(action==='tax'&&isRiot(room))return{ok:false,error:'Tax is unavailable while the treasury is empty.'};
   if(action==='extort' && target.coins<1)return{ok:false,error:'Extort requires a target with at least 1 coin.'};
-  if(action==='curse'&&target.coins<5)return{ok:false,error:'Curse requires a target with at least 5 coins.'};
+  if(action==='curse'&&target.coins<CURSE_MIN_COINS)return{ok:false,error:'Curse requires a target with at least 5 coins.'};
   if (action==='earn') {
     if(isRiot(room))return{ok:false,error:'Earn becomes Loot during Riot.'};
     const amount=settleCoins(room,'earn',null,p,rules(room).earn);
@@ -1174,7 +1175,7 @@ const commands={
     intrigueReveal:(r,id,d)=>revealIntrigue(r,id,d.cardIndex),intrigueSharing:(r,id,d)=>chooseIntrigueSharing(r,id,d.share,d.indices),
     sharePrivateIntel:(r,id,d)=>sharePrivateIntel(r,id,d.targetId,d.slot),endTurn:(r,id)=>requestEndTurn(r,id)
   };
-const api={commands,MAX_PLAYERS,BASE_ROLES,defaultRoomName,startingEconomy,lobbySupply,wealthShortfall,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,earlyCounterOptions,openCounter,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
+const api={commands,MAX_PLAYERS,BASE_ROLES,ROLE_COPIES,CURSE_MIN_COINS,defaultRoomName,startingEconomy,lobbySupply,wealthShortfall,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,earlyCounterOptions,openCounter,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
 
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.URAMAKU_GAME=api;

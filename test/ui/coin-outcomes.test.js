@@ -39,10 +39,41 @@ function check(before,after,sentence){
   assert.equal(panels.newCoinOutcome(before.room,after.room).title,sentence);
   assert.equal(panels.newCoinOutcome(before.room,{...after.room,log:[]}).title,sentence);
   assert.equal(panels.latestOutcome(after.room).title,sentence);
+  for(const lang of ['en','jp']){
+    const result=panels.newCoinOutcome(before.room,after.room,lang);
+    assert.equal(result.detail,'');
+    assert.doesNotMatch(panels.outcome({room:after.room,lang}),/[−+]\d/);
+  }
   assert.match(panels.newCoinOutcome(before.room,after.room,'jp').title,/コイン/);
   assert.equal(panels.newCoinOutcome(after.room,after.room),null);
   assert.equal(panels.newCoinOutcome(null,after.room),null);
   assert.equal(panels.newCoinOutcome(before.room,{...after.room,matchNumber:2}),null);
+}
+for(const lang of ['en','jp'])for(const round of [1,4]){
+  const r=table(round);enforce(r);
+  const {room,you}=read(r,'a');
+  const pay=coins=>panels.decision({room,you:{...you,coins},lang}).controls;
+  assert.match(pay(room.pending.amount),/class="small primary"[^>]*data-payment="yes">/);
+  assert.match(pay(20),/class="small"[^>]*data-payment="no">/);
+  assert.match(pay(room.pending.amount-1),/class="small"[^>]*data-payment="yes" disabled>/);
+  assert.equal(panels.decision({room,you:read(r,'b').you,lang}).controls,'');
+  assert.equal(r.pending.kind,'payment');
+}
+// A successful challenge against an Extort counter settles the actual transfer once.
+for(const [round,balance,paid] of [[0,1,1],[0,4,2],[4,4,3]]){
+  const r=table(round);
+  r.players[1].coins=balance;r.players[1].influences=['lord'];
+  ok(game.performAction(r,'a','extort','b'));ok(game.openCounter(r,'b'));
+  ok(game.chooseCounter(r,'b','kingpin'));
+  const before=read(r);
+  ok(game.challenge(r,'a'));
+  for(const lang of ['en','jp']){
+    const next=read(r),frames=announcementFrames(before,next,lang);
+    const coin=frames.find(f=>f.announcement==='coins');
+    assert(coin);assert.equal(coin.message,'');
+    assert(coin.headline.includes('Mei')&&coin.headline.includes('Ren')&&coin.headline.includes(String(paid)));
+    assert.doesNotMatch(render(coin,'table'),/[−+]\d/);
+  }
 }
 // Ren pays Mei. The incoming seat receives Income separately, even if a
 // redundant snapshot arrives while the public result is being displayed.

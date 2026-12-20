@@ -207,7 +207,7 @@
       if(opening){
         // The lobby's deck is empty and its seats may still be in join order.
         const before={...room,players:room.players.map(p=>({...p,influenceCount:0})),
-          drawPile:{count:room.cast.length*3},revealedCards:[],cardMoves:[],cardMoveNumber:0,pending:null};
+          drawPile:{count:room.cast.length*game.ROLE_COPIES},revealedCards:[],cardMoves:[],cardMoveNumber:0,pending:null};
         old={room:before,you:previousYou||next.you,kind:'ready'};
         cmd='deal';
       }else if(!old)cmd='reset';
