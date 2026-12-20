@@ -15,16 +15,19 @@ try{
   const joined=send(guest,'joinRoom',{code,nickname:'B'});
   send(watch,'joinSpectator',{code,nickname:'Observer'});
   assert(guest.send('setShiki',{enabled:true}).error);
-  send(host,'setShiki',{enabled:true,seasons:true});
+  send(host,'setShiki',{enabled:true});
+  assert.equal(last(guest).room.seasons,true);
+  assert.equal(last(watch).room.startingCoins,2);
   send(host,'setRevealFactions',{enabled:true});
   send(host,'setTreasuryMode',{enabled:true});
   assert.equal(last(host).room.treasuryCoinsPerPlayer,7);
-  for(const coinsPerPlayer of [5,6,8,9,7]){
+  for(const coinsPerPlayer of [8,9,7]){
     send(host,'setTreasuryMode',{coinsPerPlayer});
     assert.equal(last(guest).room.treasuryCoinsPerPlayer,coinsPerPlayer);
     assert.equal(h.store.loadAll()[0].treasuryCoinsPerPlayer,coinsPerPlayer);
   }
-  assert(host.send('setTreasuryMode',{coinsPerPlayer:10}).error);
+  for(const coinsPerPlayer of [5,6,10])assert(host.send('setTreasuryMode',{coinsPerPlayer}).error);
+  assert.equal(h.store.loadAll()[0].treasuryCoinsPerPlayer,7);
   send(host,'setChallengeTimer',{enabled:false});
   send(guest,'ready',{ready:true});
   send(host,'startGame');

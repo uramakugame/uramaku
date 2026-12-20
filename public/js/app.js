@@ -274,12 +274,17 @@ function renderActionFlow(){
  return flow('CURRENT TURN',actionSentence,'Resolving the action.',ownDecision);
 }
 // Lobby settings remain separate from the shared in-board match information.
+function lobbyStartingCoins(){
+ const count=state.startingCoins;
+ return t(count===1?'oneCoin':'actionCoinCost',{count});
+}
 function treasurySettingsMarkup(owner){
  if(!state.treasuryMode)return '';
- const choices=window.URAMAKU_GAME.treasurySupplies(state.shiki);
- const supply=state.treasuryCoinsPerPlayer??window.URAMAKU_GAME.defaultTreasurySupply(state.shiki);
- const shortfall=window.URAMAKU_GAME.wealthShortfall(state);
- return `<label class="lobby-setting-value" for="treasuryCoinsPerPlayer"><span>${esc(t('treasurySupplyLabel'))}</span><select id="treasuryCoinsPerPlayer" ${owner?'':'disabled'}>${choices.map(count=>`<option value="${count}" ${supply===count?'selected':''}>${count}</option>`).join('')}</select><small>${esc(t(state.shiki?'shikiSupply':'treasurySupplyHelp'))}${shortfall?' '+esc(t('wealthShortfall',shortfall)):''}</small></label>`;
+ const {supplies:choices}=window.URAMAKU_GAME.startingEconomy(state);
+ const supply=window.URAMAKU_GAME.lobbySupply(state);
+ const [low,middle,high]=choices;
+ const help=t('treasurySupplyHelp',{low,middle,high,coins:lobbyStartingCoins()});
+ return `<label class="lobby-setting-value" for="treasuryCoinsPerPlayer"><span>${esc(t('treasurySupplyLabel'))}</span><select id="treasuryCoinsPerPlayer" ${owner?'':'disabled'}>${choices.map(count=>`<option value="${count}" ${supply===count?'selected':''}>${count}</option>`).join('')}</select><small>${esc(help)}</small></label>`;
 }
 function setupOptions(owner){
  const hasExpansion=!!(state.shikiAvailable||state.shiki);
@@ -300,8 +305,8 @@ function setupOptions(owner){
  return `<section class="edition-picker">
    <h2>${esc(t(owner?'deckSetup':'deckView'))}</h2>
    <div class="deck-tiles">
-     ${edition('baseDeck','modeClassic',t('baseDeal'),['lord','courtesan'],!state.shiki)}
-     ${hasExpansion?edition('shiki','shiki',t('expandedDeal',{count:3}),['shrineMaiden','abbot'],state.shiki):''}
+     ${edition('baseDeck','modeClassic',t('handOption',{count:2}),['lord','courtesan'],!state.shiki)}
+     ${hasExpansion?edition('shiki','shiki',t('handOption',{count:3}),['shrineMaiden','abbot'],state.shiki):''}
    </div>
  </section>
  <section class="mode-picker">
@@ -567,8 +572,8 @@ function render(){
   const activeModes=[state.seasons&&t('seasons'),state.revealFactions&&t('modeFaction'),state.treasuryMode&&t('treasuryMode')].filter(Boolean);
   const excluded=state.shiki&&state.handSize===2&&window.URAMAKU_GAME.SHIKI_PAIRS.find(pair=>pair.every(id=>!state.cast.includes(id)));
   const deal=excluded?t('excludedHand',{count:state.handSize,pair:excluded.map(roleName).join(' + ')}):
-    state.shiki?t('expandedDeal',{count:state.handSize}):t('baseDeal');
-  const summary=[t(state.shiki?'shiki':'modeClassic'),activeModes.join(' + '),deal].filter(Boolean);
+    t('handOption',{count:state.handSize});
+  const summary=[t(state.shiki?'shiki':'modeClassic'),activeModes.join(' + '),deal,lobbyStartingCoins()].filter(Boolean);
   app.innerHTML=shell(`<div class="lobby-dashboard">
     <div class="lobby-intro">
       <div class="room-title"><span class="lobby-eyebrow">${esc(t(exampleLobby?'sampleLobby':state.visibility==='public'?'publicMatch':'privateMatch'))}</span>
@@ -607,15 +612,15 @@ function render(){
   };
   document.getElementById('copy')?.addEventListener('click',e=>copyRoomCode(e.currentTarget));
   document.getElementById('revealFactions')?.addEventListener('change',e=>send('setRevealFactions',{enabled:e.target.checked}));
-  document.getElementById('shiki')?.addEventListener('change',()=>send('setShiki',{enabled:true,seasons:false}));
+  document.getElementById('shiki')?.addEventListener('change',()=>send('setShiki',{enabled:true}));
   document.getElementById('baseDeck')?.addEventListener('change',()=>send('setShiki',{enabled:false}));
-  const updateSetup=fields=>send('setShiki',{enabled:true,seasons:state.seasons,cast:state.cast,handSize:state.handSize,...fields});
+  const updateSetup=fields=>send('setShiki',{enabled:true,...fields});
   document.getElementById('seasons')?.addEventListener('change',e=>updateSetup({seasons:e.target.checked}));
   for(const button of app.querySelectorAll('[data-hand-size]'))button.onclick=()=>{
     const handSize=Number(button.dataset.handSize);
     if(!owner||handSize===state.handSize)return;
     // Switching to three influences restores all eight Shiki roles.
-    send('setShiki',{enabled:true,seasons:state.seasons,handSize});
+    updateSetup({handSize});
   };
   for(const button of app.querySelectorAll('[data-cast]'))button.onclick=()=>{
     if(!owner||state.handSize!==2)return;

@@ -89,7 +89,11 @@ function step(r){
 }
 
 console.log('Seed',seed);
-const setups=[{enabled:false},{enabled:true},{enabled:true,seasons:true},{enabled:true,seasons:true,handSize:2,cast:['lord','courtesan','assassin','swordsman','abbot','shrineMaiden']}];
+const setups=[
+  {enabled:false},{enabled:true,seasons:false},{enabled:true},
+  {enabled:true,handSize:2,cast:['lord','courtesan','assassin','swordsman','abbot','shrineMaiden']},
+  {enabled:true,handSize:2,cast:g.BASE_ROLES},{enabled:true,handSize:2,seasons:false}
+];
 for(const setup of setups)for(const factions of [false,true])for(const riot of [false,true])
 for(let seats=2;seats<=6;seats++)for(let game=0;game<12;game++){
   const participants=Array.from({length:seats},(_,i)=>({id:'p'+i,name:'Player '+i,ready:true}));
@@ -97,7 +101,7 @@ for(let seats=2;seats<=6;seats++)for(let game=0;game<12;game++){
   r.players=participants;r.revealFactions=factions;r.treasuryMode=riot;r.challengeTimerEnabled=false;
   assert(g.configureShiki(r,'p0',setup).ok);
   if(riot){
-    const supplies=g.treasurySupplies(r.shiki);
+    const supplies=g.startingEconomy(r).supplies;
     assert(g.configureTreasuryMode(r,'p0',{coinsPerPlayer:supplies[game%supplies.length]}).ok);
   }
   g.startGame(r);

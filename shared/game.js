@@ -21,24 +21,26 @@ function validShikiCast(roles,size){
   if(roles.length===ROLE_KEYS.length)return size===2||size===3;
   return size===2&&roles.length===ROLE_KEYS.length-2&&SHIKI_PAIRS.some(pair=>pair.every(id=>!roles.includes(id)));
 }
-// Supply ranges overlap, but changing decks resets to the deck’s own default.
-const CLASSIC_SUPPLIES=Object.freeze([5,6,7]);
-const SHIKI_SUPPLIES=Object.freeze([5,6,7,8,9]);
-const treasurySupplies=shiki=>shiki?SHIKI_SUPPLIES:CLASSIC_SUPPLIES;
-const defaultTreasurySupply=shiki=>shiki?7:5;
-const wealthGoal=(shiki,players)=>(players===2?10:players===3?12:14)+(shiki?2:0);
-// For display only. The fixed supply can be smaller than the wealth goal.
+// A match keeps its opening economy through losses and season changes.
+// The first supply is the default. Wealth goals use 2, 3 and 4+ starting seats.
+const handSize = room => room.handSize ?? (room.shiki ? 3 : 2);
+const ECONOMIES=Object.freeze({
+  2:Object.freeze({coins:1,supplies:Object.freeze([5,6,7]),goals:Object.freeze([10,12,14])}),
+  3:Object.freeze({coins:2,supplies:Object.freeze([7,8,9]),goals:Object.freeze([12,14,16])})
+});
+const startingEconomy=room=>ECONOMIES[handSize(room)];
+function lobbySupply(room){
+  const {supplies}=startingEconomy(room);
+  return supplies.includes(room.treasuryCoinsPerPlayer)?room.treasuryCoinsPerPlayer:supplies[0];
+}
+// Only matches dealt under earlier rules can fall short of the wealth goal.
 function wealthShortfall(room){
-  const count=room.players?.length;
-  if(!room.treasuryMode||!count||count<2)return null;
-  const total=room.totalCoins??count*(room.treasuryCoinsPerPlayer??defaultTreasurySupply(room.shiki));
-  const goal=room.economyWinThreshold??wealthGoal(room.shiki,count);
-  return total<goal?{total,goal}:null;
+  const {totalCoins:total,economyWinThreshold:goal}=room;
+  return room.treasuryMode&&total!=null&&total<goal?{total,goal}:null;
 }
 const FACTIONS = ['order','underworld'];
 const SEASONS = ['spring','summer','fall','winter'];
 const cast = room => room.cast || (room.shiki ? ROLE_KEYS : BASE_ROLES);
-const handSize = room => room.handSize ?? (room.shiki ? 3 : 2);
 const season = room => room.seasons ? SEASONS[(Math.max(1,room.roundNumber||1)-1)%4] : null;
 function rules(room) {
   const current=season(room), spring=current==='spring', summer=current==='summer', winter=current==='winter';
@@ -56,16 +58,19 @@ function configureShiki(room,id,settings={}) {
   const {enabled,seasons,handSize:size,cast:selection}=settings;
   const invalid={ok:false,error:'Invalid Shiki setup.'};
   if(typeof enabled!=='boolean'||(seasons!==undefined&&typeof seasons!=='boolean'))return invalid;
-  const roles=selection??(enabled?ROLE_KEYS:BASE_ROLES);
-  const cards=size??(enabled?3:2);
+  const previousSize=handSize(room);
+  const stayingInShiki=enabled&&room.shiki;
+  const cards=size??(stayingInShiki?previousSize:enabled?3:2);
+  const keepCast=stayingInShiki&&cards===previousSize&&validShikiCast(room.cast,cards);
+  const roles=selection??(keepCast?room.cast:enabled?ROLE_KEYS:BASE_ROLES);
   if(enabled){
     if(!validShikiCast(roles,cards))return invalid;
   }else if(cards!==2||seasons||!Array.isArray(roles)||roles.length!==BASE_ROLES.length||!BASE_ROLES.every(k=>roles.includes(k)))return invalid;
-  if(enabled!==room.shiki)room.treasuryCoinsPerPlayer=defaultTreasurySupply(enabled);
+  // Entering Shiki opts into Seasons. Later edits respect the host's choice.
+  room.seasons=enabled&&(seasons??(stayingInShiki?!!room.seasons:true));
   room.shiki=enabled;
-  // Including the expansion does not opt a room into the seasonal cycle.
-  room.seasons=enabled&&(seasons??false);
   room.handSize=cards;
+  room.treasuryCoinsPerPlayer=cards===previousSize?lobbySupply(room):startingEconomy(room).supplies[0];
   room.cast=ROLE_KEYS.filter(k=>roles.includes(k));
   return {ok:true};
 }
@@ -99,8 +104,8 @@ function configureTreasuryMode(room,id,settings={}){
   if(!settings||typeof settings!=='object'||Array.isArray(settings))return{ok:false,error:'Invalid Riot Mode settings.'};
   const {enabled,coinsPerPlayer}=settings;
   if((enabled===undefined&&coinsPerPlayer===undefined)||(enabled!==undefined&&typeof enabled!=='boolean'))return{ok:false,error:'Invalid Riot Mode settings.'};
-  if(coinsPerPlayer!==undefined&&!treasurySupplies(room.shiki).includes(coinsPerPlayer)){
-    return {ok:false,error:room.shiki?'Shiki coin supply must be 5–9 coins per player.':'Treasury coin supply must be 5, 6 or 7 coins per player.'};
+  if(coinsPerPlayer!==undefined&&!startingEconomy(room).supplies.includes(coinsPerPlayer)){
+    return {ok:false,error:handSize(room)===3?'Treasury coin supply must be 7, 8 or 9 coins per player.':'Treasury coin supply must be 5, 6 or 7 coins per player.'};
   }
   if(enabled!==undefined)room.treasuryMode=enabled;
   if(coinsPerPlayer!==undefined)room.treasuryCoinsPerPlayer=coinsPerPlayer;
@@ -118,7 +123,7 @@ function configureMaxPlayers(room,id,maxPlayers){
 const clone = x => JSON.parse(JSON.stringify(x));
 function shuffle(a) { for (let i=a.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 // Room setup and the reusable card deck
-function createGame(code, host) { return { code, name:`${host.name}'s room`,visibility:'private',matchNumber:1,maxPlayers:MAX_PLAYERS,hostId: host.id, status:'lobby', challengeTimerEnabled:true,challengeDurationSeconds:15,revealFactions:false,shiki:false,seasons:false, treasuryMode:false, treasuryCoinsPerPlayer:defaultTreasurySupply(false),treasuryCoins:null, totalCoins:null, economyWinThreshold:null, mandatoryPurge:false, turnNumber:0, roundNumber:0, lastTurnSeat:null, events:[],stateTransitionNumber:0,stateTransitions:[], cardMoveNumber:0, cardMoves:[], players:[host], spectators:[], deck:[], discard:[], revealedCards:[], sharedInvestigations:[], turn:0, pending:null, challengeLosses:[], log:[`${host.name} created the room.`], winner:null }; }
+function createGame(code, host) { return { code, name:`${host.name}'s room`,visibility:'private',matchNumber:1,maxPlayers:MAX_PLAYERS,hostId: host.id, status:'lobby', challengeTimerEnabled:true,challengeDurationSeconds:15,revealFactions:false,shiki:false,seasons:false, treasuryMode:false, treasuryCoinsPerPlayer:ECONOMIES[2].supplies[0],treasuryCoins:null, totalCoins:null, economyWinThreshold:null, mandatoryPurge:false, turnNumber:0, roundNumber:0, lastTurnSeat:null, events:[],stateTransitionNumber:0,stateTransitions:[], cardMoveNumber:0, cardMoves:[], players:[host], spectators:[], deck:[], discard:[], revealedCards:[], sharedInvestigations:[], turn:0, pending:null, challengeLosses:[], log:[`${host.name} created the room.`], winner:null }; }
 // Each faction has its own LIFO order in the persisted arrays. No draw or
 // inspection can cross factions. Both must run out before either is recycled.
 function faction(role){return ROLES[role].factionId;}
@@ -145,11 +150,12 @@ function startGame(room,{shuffleSeats=true}={}) {
   const all=cast(room).flatMap(k=>[k,k,k]);
   room.deck=room.revealFactions?FACTIONS.flatMap(f=>shuffle(all.filter(r=>faction(r)===f))):shuffle(all);
   room.discard=[];room.revealedCards=[];room.sharedInvestigations=[];
-  const coins=room.shiki?2:1;
-  room.treasuryCoinsPerPlayer??=defaultTreasurySupply(room.shiki);
+  const {coins,goals}=startingEconomy(room);
+  room.startingCoins=coins;
+  room.treasuryCoinsPerPlayer=lobbySupply(room);
   room.totalCoins=room.treasuryMode?room.treasuryCoinsPerPlayer*n:null;
   room.treasuryCoins=room.treasuryMode?room.totalCoins-coins*n:null;
-  room.economyWinThreshold=room.treasuryMode?wealthGoal(room.shiki,n):null;
+  room.economyWinThreshold=room.treasuryMode?goals[Math.min(n,4)-2]:null;
   Object.assign(room,{lastChallenge:null,lastCoinAction:null,mandatoryPurge:false,turnNumber:0,roundNumber:0,lastTurnSeat:null,events:[],stateTransitionNumber:0,stateTransitions:[],cardMoveNumber:0,cardMoves:[],status:'playing',turn:0,pending:null,challengeLosses:[],finishAfterChallengesId:null,pendingWealthWinnerId:null});
   for(const p of room.players)Object.assign(p,{influences:[],coins,alive:true,ready:true,connected:true,intrigueVisibility:[],lastInvestigation:null,privateInvestigations:{}});
   room.log.push(`The game has begun. Everyone starts with ${coins} coin${coins===1?'':'s'}.`);
@@ -285,7 +291,10 @@ function publicState(room) {
   }
   return { code:room.code,shiki:!!room.shiki,seasons:!!room.seasons,season:season(room),rules:rules(room),cast:cast(room).slice(),handSize:handSize(room),
     ...(room.revealFactions?{factionPiles:{draw:counts(room.deck),discard:counts(room.discard)}}:{}),name:room.name||`${player(room,room.hostId)?.name||room.code}'s room`,visibility:room.visibility==='public'?'public':'private',revision:room.revision||0,matchNumber:room.matchNumber||1,status:room.status,maxPlayers:room.maxPlayers??MAX_PLAYERS,revealFactions:room.revealFactions===true,treasuryMode:isTreasury(room),treasuryCoins:room.treasuryCoins,totalCoins:room.totalCoins,economyWinThreshold:room.economyWinThreshold,riot:isRiot(room),purgeCost:purgeCost(room),mandatoryPurge:room.mandatoryPurge===true,turnNumber:room.turnNumber||0,roundNumber:room.roundNumber||1,winType:room.winType||null,hostId:room.hostId,turnPlayerId:current(room)?.id||null,nextTurnPlayerId:nextTurn(room)?.id||null,
-    challengeTimerEnabled:room.challengeTimerEnabled!==false,challengeDurationSeconds:room.challengeDurationSeconds??15,treasuryCoinsPerPlayer:room.treasuryCoinsPerPlayer??defaultTreasurySupply(room.shiki),
+    challengeTimerEnabled:room.challengeTimerEnabled!==false,challengeDurationSeconds:room.challengeDurationSeconds??15,
+    // Older Shiki matches were dealt 2 coins even with a custom two-influence hand.
+    startingCoins:room.startingCoins??(room.status!=='lobby'&&room.shiki?2:startingEconomy(room).coins),
+    treasuryCoinsPerPlayer:room.treasuryCoinsPerPlayer??startingEconomy(room).supplies[0],
     players:room.players.map(p=>({id:p.id,name:p.name,...(p.bot?{bot:true}:{}),coins:p.coins,alive:p.alive,ready:p.ready,connected:p.connected!==false,influenceCount:p.influences.length,...(room.status!=='lobby'&&room.revealFactions===true?{influenceFactions:p.influences.map(r=>faction(r))}: {})})),
     spectators:(room.spectators||[]).map(p=>({id:p.id,name:p.name,connected:p.connected!==false})),
     events:clone(room.events||[]),
@@ -1164,7 +1173,7 @@ const commands={
     intrigueReveal:(r,id,d)=>revealIntrigue(r,id,d.cardIndex),intrigueSharing:(r,id,d)=>chooseIntrigueSharing(r,id,d.share,d.indices),
     sharePrivateIntel:(r,id,d)=>sharePrivateIntel(r,id,d.targetId,d.slot),endTurn:(r,id)=>requestEndTurn(r,id)
   };
-const api={commands,MAX_PLAYERS,BASE_ROLES,treasurySupplies,defaultTreasurySupply,wealthGoal,wealthShortfall,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,earlyCounterOptions,openCounter,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
+const api={commands,MAX_PLAYERS,BASE_ROLES,startingEconomy,lobbySupply,wealthShortfall,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,earlyCounterOptions,openCounter,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
 
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.URAMAKU_GAME=api;

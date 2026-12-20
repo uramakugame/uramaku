@@ -1,8 +1,8 @@
 # Riot and the treasury
 
-The host can combine Riot with Factions, Shiki and Seasons. The server tracks the current treasury, fixed total and wealth goal. The total includes starting coins. The goal depends on the starting player count and stays fixed after eliminations.
+The host can combine Riot with Factions, Shiki and Seasons. The server tracks the current treasury, fixed total and wealth goal. The total includes starting coins. The goal depends on the starting hand size and player count. It stays fixed after influence losses and eliminations.
 
-| Players | Classic supply at 5 each | Classic goal | Shiki supply at 7 each | Shiki goal |
+| Players | 2 influences, 5 each | Wealth goal | 3 influences, 7 each | Wealth goal |
 | --- | ---: | ---: | ---: | ---: |
 | 2 | 10 | 10 | 14 | 12 |
 | 3 | 15 | 12 | 21 | 14 |
@@ -10,11 +10,11 @@ The host can combine Riot with Factions, Shiki and Seasons. The server tracks th
 | 5 | 25 | 14 | 35 | 16 |
 | 6 | 30 | 14 | 42 | 16 |
 
-Classic allows 5, 6 or 7 coins per player (default 5). Shiki allows 5–9 (default 7). The table shows both defaults. Changing the supply changes only the total. Starting coins and wealth goals stay the same. Switching decks resets the supply to that deck’s default.
+With two starting influences, each player starts with 1 coin. The host can select a supply of 5, 6 or 7 per player (default 5). With three starting influences, each player starts with 2 coins and the choices are 7, 8 or 9 (default 7). The table shows both defaults. Switching hand size resets the supply. Changing Seasons, the character selection or the supply leaves starting coins and wealth goals unchanged.
 
-With 2 players and 5 coins each in Shiki, all 10 coins together fall short of the wealth goal of 12. The only way to win is by elimination. With 6 each, a player needs all 12 coins to win by wealth.
+Two players with two influences and the default supply have 10 coins in play. Holding all 10 wins by wealth in Classic or Shiki. With Seasons on, Spring Income gives the first player 2 coins after the deal, bringing that player to 3.
 
-Classic starts with 1 coin per player and Shiki with 2. With four players and Spring active, Shiki starts with 28 coins at the default supply, 20 in the treasury after setup and 18 after first Income. At 9 per player the same game has 36 coins total, 28 after setup and 26 after first Income.
+With four players, three influences and Spring active, Shiki starts with 28 coins at the default supply, 20 in the treasury after setup and 18 after first Income. At 9 per player the same game has 36 coins total, 28 after setup and 26 after first Income.
 
 ## Moving coins
 
@@ -28,5 +28,7 @@ Classic starts with 1 coin per player and Shiki with 2. With four players and Sp
 At zero treasury coins, skip Income, disable Tax (selecting a held Lord explains why it would yield zero) and retain Divine's inspection. Loot replaces Earn and takes 1 coin from a player who has coins, up to 2 in Winter. Overthrow replaces Purge and costs 5, or 4 in Fall. Neither can interrupt a pending decision, be challenged or be countered.
 
 A single coin entering the treasury restores Order. If Fall Overthrow pays 4 into an empty treasury, Order returns before the target chooses the lost card. Finish the declared Overthrow at its paid price. The next player takes normal seasonal Income up to the available balance.
+
+A match already underway keeps its original supply, starting coins and wealth goal when the server restarts. When an older lobby or rematch has a supply outside the allowed range for its hand size, the server restores the default for that size.
 
 The saved fields `treasuryMode` and `riot` mean Riot enabled and Chaos active respectively. The [rules](game-rules.md) describe all other interactions.

@@ -132,7 +132,7 @@
     const {action,counter,challenged,inspect}=record;
     if(item.action&&item.action!==action)return [false,'You used '+i18n.action(action,'en')+'. Replay and try '+i18n.action(item.action,'en')+' to finish this tutorial.'];
     if(item.scene==='deal'){
-      const coins=v.room.shiki?2:1;
+      const coins=v.room.startingCoins;
       return [true,`Everyone started with ${v.room.handSize} influences and ${coins} coin${coins===1?'':'s'}. You received 1 more coin for taking the first turn.`];
     }
     if(item.id==='bluff')return challenged?[true,'Mei couldn’t prove Lord. Tax failed and she lost an influence.']:[false,'Mei collected 2 coins. Replay and try challenging her claim.'];

@@ -46,8 +46,11 @@ async function main(){
     assert.match(el(p,'.mode-choices').textContent,/The treasury supply is fixed\. An empty treasury unlocks Loot and Overthrow\./);
     const description=()=>p.app.querySelectorAll('.deck-tile')[1].textContent;
     const original=description();
-    assert.match(original,/3 influences · 2 coins/);assert.match(original,/Adds Shrine Maiden and Abbot/);
-    change(p,'#shiki');change(p,'#seasons');change(p,'#treasuryMode');change(p,'#revealFactions');
+    assert.doesNotMatch(el(p,'.deck-tiles').textContent,/coin/);
+    assert.match(original,/3 influences/);assert.match(original,/Adds Shrine Maiden and Abbot/);
+    change(p,'#shiki');
+    assert.equal(el(p,'.setup-summary').textContent,'Shiki · Seasons · 3 influences · 2 coins');
+    change(p,'#treasuryMode');change(p,'#revealFactions');
     change(p,'#treasuryCoinsPerPlayer','8');
     p.click('[data-hand-size="2"]');
     assert.equal(description(),original);
@@ -55,12 +58,12 @@ async function main(){
     assert(!el(p,'#visibilityHelp'));
     p.click('[data-cast="lord"]');
     assert.equal(description(),original);
-    assert.match(el(p,'.setup-summary').textContent,/2 influences \(Lord \+ Courtesan excluded\) · 2 coins/);
+    assert.match(el(p,'.setup-summary').textContent,/2 influences \(Lord \+ Courtesan excluded\) · 1 coin/);
     p.click('[data-cast="swordsman"]');
     assert.match(el(p,'.setup-summary').textContent,/2 influences \(Swordsman \+ Assassin excluded\)/);
     assert.equal(description(),original);
     assert.equal(p.value('state.cast.length'),6);assert(p.value('state.seasons&&state.revealFactions&&state.treasuryMode'));
-    assert.equal(p.value('state.treasuryCoinsPerPlayer'),8);
+    assert.equal(p.value('state.treasuryCoinsPerPlayer'),5);
     p.click('[data-cast="swordsman"]');assert.doesNotMatch(el(p,'.setup-summary').textContent,/excluded/);
     p.click('[data-cast="lord"]');p.click('[data-hand-size="3"]');
     assert.equal(p.value('state.cast.length'),8);assert.doesNotMatch(el(p,'.setup-summary').textContent,/excluded/);
@@ -98,16 +101,28 @@ async function main(){
     assert.equal(el(h,'.room-name-line h1').textContent,'Jade Garden');
     assert.equal(s.rooms.get(code).visibility,'public');
     h.click('[data-visibility="private"]');send();
-    assert(host.send('setShiki',{enabled:true,handSize:2,seasons:true}).ok);paint();
+    change(h,'#shiki');send();
+    assert(latest().room.seasons);
+    change(h,'#seasons',false);send();
     change(h,'#treasuryMode');send();
     change(h,'#treasuryCoinsPerPlayer','9');send();
+    h.click('[data-hand-size="2"]');send();
+    assert(!latest().room.seasons);
+    assert.equal(latest().room.treasuryCoinsPerPlayer,5);
+    assert(host.send('setTreasuryMode',{coinsPerPlayer:9}).error);
+    change(h,'#treasuryCoinsPerPlayer','6');send();
     for(const pair of game.SHIKI_PAIRS){
       h.click('[data-cast="'+pair[0]+'"]');send();
       const r=s.rooms.get(code);
-      assert(r.seasons);
+      assert(!r.seasons);
       assert.equal(r.cast.length,6);assert(pair.every(id=>!r.cast.includes(id)));
-      assert.equal(s.store.loadAll()[0].treasuryCoinsPerPlayer,9);
+      assert.equal(s.store.loadAll()[0].treasuryCoinsPerPlayer,6);
     }
+    h.click('[data-cast="shrineMaiden"]');send();
+    change(h,'#seasons',true);send();
+    assert.deepEqual(latest().room.cast,game.BASE_ROLES);
+    assert.equal(latest().room.startingCoins,1);
+    assert.equal(latest().room.treasuryCoinsPerPlayer,6);
     const guest=harness('en',false,true);
     guest.paint(latest().room,null);
     assert(!el(guest,'#editRoomName'));assert(!el(guest,'#roomName'));
@@ -120,8 +135,11 @@ async function main(){
       ['lord','courtesan','kingpin','assassin','abbot','shrineMaiden','swordsman']
     ])assert(host.send('setShiki',{enabled:true,handSize:2,cast}).error);
     h.click('#botStart');send();
-    assert.equal(s.rooms.get(code).totalCoins,36);
-    assert.equal(s.store.loadAll()[0].totalCoins,36);
+    assert.equal(s.rooms.get(code).totalCoins,24);
+    assert.equal(s.store.loadAll()[0].totalCoins,24);
+    assert.equal(latest().room.economyWinThreshold,14);
+    assert.equal(latest().room.season,'spring');
+    assert.deepEqual(latest().room.players.map(p=>p.coins),[3,1,1,1]);
     assert(el(h,'.stage.table'));assert(!el(h,'.jade'));
     assert.equal(h.app.querySelectorAll('[data-reaction-toggle]').length,1);
   }finally{s.close();}

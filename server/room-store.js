@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {Database}=require('node:sqlite');
-const {ROLES,treasurySupplies}=require('./game');
+const {ROLES,startingEconomy,lobbySupply}=require('./game');
 const VERSION=1,SCHEMA_VERSION=2;
 const engagement=require('./engagement');
 
@@ -10,6 +10,20 @@ const engagement=require('./engagement');
 // never part of the snapshot. Credentials are already one-way hashes.
 function encode(room){const {seatTokens,...state}=room;return JSON.stringify(state);}
 function cloneRoom(room){return {...JSON.parse(encode(room)),seatTokens:new Map(room.seatTokens||[])};}
+// Earlier Shiki rooms allowed 5–9 for either hand. Only repair a waiting
+// lobby. A dealt game keeps its actual balances, supply and victory goal.
+function previousShikiSupply(room){
+  const n=room.treasuryCoinsPerPlayer;
+  return room.shiki===true&&Number.isInteger(n)&&n>=5&&n<=9;
+}
+function readSnapshot(json){
+  const room=JSON.parse(json);
+  if(room?.status==='lobby'&&previousShikiSupply(room)&&startingEconomy(room)){
+    room.treasuryCoinsPerPlayer=lobbySupply(room);
+  }
+  validate(room);
+  return room;
+}
 function validate(room){
   if(!room||!['lobby','playing','finished'].includes(room.status)||typeof room.code!=='string'||!Array.isArray(room.players)||!Array.isArray(room.deck)||!Array.isArray(room.discard))throw Error('Invalid room snapshot');
   if(room.matchNumber!==undefined&&(!Number.isSafeInteger(room.matchNumber)||room.matchNumber<1))throw Error('Invalid saved match number');
@@ -21,7 +35,10 @@ function validate(room){
   if(room.handSize!==undefined&&![2,3].includes(room.handSize))throw Error('Invalid saved hand size');
   for(const role of [...(room.pending?.drawnRoles||[]),...room.deck,...room.discard,...room.players.flatMap(p=>p.influences)])if(!Object.hasOwn(ROLES,role))throw Error('Unknown saved role');
   if(!Number.isInteger(room.turn)||!Number.isInteger(room.turnNumber)||!room.log.every(line=>typeof line==='string'))throw Error('Invalid saved turn');
-  if(room.treasuryCoinsPerPlayer!==undefined&&!treasurySupplies(room.shiki).includes(room.treasuryCoinsPerPlayer))throw Error('Invalid saved Treasury coin supply');
+  const economy=startingEconomy(room);
+  const legacyMatch=room.status!=='lobby'&&room.startingCoins===undefined&&previousShikiSupply(room);
+  if(room.treasuryCoinsPerPlayer!==undefined&&!economy.supplies.includes(room.treasuryCoinsPerPlayer)&&!legacyMatch)throw Error('Invalid saved Treasury coin supply');
+  if(room.startingCoins!==undefined&&room.startingCoins!==economy.coins)throw Error('Invalid saved starting coins');
   if(room.challengeLosses!==undefined&&(!Array.isArray(room.challengeLosses)||room.challengeLosses.some(q=>q.kind!=='lose'||q.parallel!==true||!room.players.some(p=>p.id===q.loserId&&p.alive)||!Number.isInteger(q.lossCount)||q.lossCount<1)))throw Error('Invalid saved challenge penalties');
   if(room.pending?.responseDecisionId!==undefined&&(typeof room.pending.responseDecisionId!=='string'||!room.pending.responseDecisionId.length||room.pending.responseDecisionId.length>128))throw Error('Invalid saved target response ID');
   if(room.pending?.targetResponse!==undefined&&!['undecided','allow'].includes(room.pending.targetResponse))throw Error('Invalid saved target response');
@@ -70,7 +87,7 @@ class RoomStore{
   loadAll(){
     return this.db.prepare('SELECT * FROM rooms ORDER BY code').all().map(row=>{
       if(row.snapshot_version!==VERSION)throw Error('Unsupported snapshot version');
-      const room=JSON.parse(row.state_json);validate(room);
+      const room=readSnapshot(row.state_json);
       if(room.code!==row.code||room.revision!==row.revision)throw Error('Snapshot metadata mismatch');
       room.seatTokens=new Map(this.db.prepare('SELECT seat_id,token_hash FROM seat_credentials WHERE room_code=?').all(row.code).map(r=>[r.seat_id,r.token_hash]));
       return room;
@@ -115,4 +132,4 @@ class RoomStore{
   healthy(){return !this.closed&&!this.writeError&&this.db.prepare('SELECT 1 AS ok').get().ok===1;}
   close(){if(this.closed)return;this.db.exec('PRAGMA wal_checkpoint(TRUNCATE)');this.db.close();this.closed=true;}
 }
-module.exports={RoomStore,cloneRoom,encode,validateSnapshot:validate,SNAPSHOT_VERSION:VERSION,SCHEMA_VERSION};
+module.exports={RoomStore,cloneRoom,encode,readSnapshot,validateSnapshot:validate,SNAPSHOT_VERSION:VERSION,SCHEMA_VERSION};

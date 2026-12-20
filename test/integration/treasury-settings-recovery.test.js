@@ -25,7 +25,7 @@ async function main(){
   await server.stop('SIGKILL');server=await launch(filename);host=await server.connect();assert((await request(host,'resumeSession',{code:created.code,token:created.resumeToken})).ok);
   await until(()=>host.state?.room.status==='playing','active game resumed');for(const field of ['maxPlayers','treasuryCoinsPerPlayer','treasuryCoins','totalCoins','economyWinThreshold','turnPlayerId','challengeDurationSeconds'])assert.equal(host.state.room[field],before.room[field],field);assert.deepEqual(host.state.you.influences,before.you.influences);assert.equal(host.state.you.coins,before.you.coins);
   const db=new RoomStore(filename);try{const room=db.loadAll()[0];room.treasuryCoinsPerPlayer=8;assert.throws(()=>db.save(room,room.revision),/Invalid saved Treasury coin supply/);}finally{db.close();}
-  console.log('Real Socket.IO/SQLite Treasury settings: default 6, shared owner-only 5/7 selection, invalid atomic requests, 10s minimum, lobby/active crash recovery, exact finite supply, 10-coin wealth goal and mid-match locks passed.');
+  console.log('Real Socket.IO/SQLite Treasury settings: default 5, shared owner-only 5/7 selection, invalid atomic requests, 10s minimum, lobby/active crash recovery, exact finite supply, 10-coin wealth goal and mid-match locks passed.');
  }finally{if(server)await server.stop();fs.rmSync(directory,{recursive:true,force:true});}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

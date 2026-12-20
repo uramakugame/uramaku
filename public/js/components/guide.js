@@ -26,7 +26,7 @@
    const seasonTag=move=>panels.change(room,move,lang)?` <em>${t(room.season)}</em>`:'';
    const tile=(move,copy,tag='')=>`<div><h3>${move==='income'?t('incomeBase'):action(move)}${seasonTag(move)}</h3>${tag?`<small>${tag}</small>`:''}<p>${copy}</p></div>`;
    const rule=room.rules;
-   const startingCoins=coins(room.shiki?2:1);
+   const startingCoins=coins(room.startingCoins??game.startingEconomy(room).coins);
    const goal=room.economyWinThreshold,shortfall=game.wealthShortfall(room);
    if(!tabs(room).includes(tab))tab='howto';
 
@@ -87,9 +87,8 @@
          ${current?`<em>${t('guideCurrent')}</em>`:''}</h3><ul>${notes.join('')}</ul></section>`;
      }).join('')+'</div>';
    }
-   const target=shortfall?t('wealthShortfall',shortfall):goal?t('guideWealth',{goal}):t('guideWealthTable',{
-     two:game.wealthGoal(room.shiki,2),three:game.wealthGoal(room.shiki,3),more:game.wealthGoal(room.shiki,4)
-   });
+   const [two,three,more]=game.startingEconomy(room).goals;
+   const target=shortfall?t('wealthShortfall',shortfall):goal?t('guideWealth',{goal}):t('guideWealthTable',{two,three,more});
    const replaces=id=>t('guideReplaces',{action:i18n.action(id,lang)});
    return lead(target)+`<p>${t('guideRiotSupply',{count:room.treasuryCoinsPerPlayer,coins:startingCoins})}</p>
      <h3 class="guide-subhead">${t('riot')}</h3><p>${t('guideChaos')}${keys.includes('lord')?' '+t('guideTax'):''}</p>

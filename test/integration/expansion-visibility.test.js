@@ -25,14 +25,14 @@ try{
     ok(a.send('setRoomDetails',{visibility:'public'}));
     assert.equal(latest(a).shikiAvailable,true);
     ok(a.send('setShiki',{enabled:true}));ok(a.send('setTreasuryMode',{enabled:true}));
-    assert.equal(latest(a).seasons,false);
+    assert.equal(latest(a).seasons,true);
     assert.equal(latest(b).handSize,3);
     if(play){
       ok(b.send('ready',{ready:true}));ok(a.send('startGame'));
       const room=latest(a);
-      assert.equal(room.season,null);
+      assert.equal(room.season,'spring');
       assert.deepEqual(room.players.map(p=>p.influenceCount),[3,3]);
-      for(const p of room.players)assert.equal(p.coins,p.id===room.turnPlayerId?3:2);
+      for(const p of room.players)assert.equal(p.coins,p.id===room.turnPlayerId?4:2);
     }
     return {code,hostToken:resumeToken,guestToken:guest.resumeToken,hand:h.rooms.get(code).players[0].influences.slice()};
   }

@@ -43,7 +43,7 @@ const original=Math.random;
 let seed=42,completed=0;
 try{
   Math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/2**32);
-  for(const setup of [{enabled:false},{enabled:true},{enabled:true,seasons:true}])
+  for(const setup of [{enabled:false},{enabled:true,seasons:false},{enabled:true}])
   for(const treasuryMode of [false,true])for(const revealFactions of [false,true])for(let i=0;i<10;i++){
     const r=game.createGame('SOLO',owner());
     assert(game.configureShiki(r,'host',setup).ok);

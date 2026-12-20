@@ -46,7 +46,7 @@ for(const shiki of [false,true])for(const seats of [2,3,4,5,6]){
   g.startGame(r);
   const a=r.players[0];
   assert.equal(g.publicState(r).season,null);
-  assert.equal(a.coins,3);
+  assert.equal(a.coins,2);
   assert.equal(a.influences.length,2);
   assert(!g.performAction(r,a.id,'summon').ok);
   assert.equal(g.publicState(r).roles.kingpin,undefined);

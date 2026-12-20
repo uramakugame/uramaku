@@ -25,15 +25,15 @@ Classic already supported 2–6 players, six characters with three copies each, 
 | Swordsman | Hire Blade and Hire Guard. | Contract and Retaliate, both 5 coins. Retaliate is paid on declaration even when challenged. |
 | Enforce | The engine collected automatically when affordable. | The Extort player can pay the Magistrate or lose an influence. If unable to pay in full they lose an influence. |
 | Faction | One shuffled deck with visible backs. | Order and Veil have separate draw and discard piles. Draft one card per seat clockwise each pass. Choose a deck on later draws. Recycle only once both draw piles are empty. |
-| Riot | Default supply of 6 per player. | Default 5 including the starting coin. Keep the existing agreed 6 and 7 alternatives for base play. Shiki uses 7 including both starting coins and raises the goals. |
-| Shiki | No expansion setup, seasonal cycle or three-card decisions. | Add six cards, optional Seasons, two or three cards per player, and a selectable cast. All combine with Faction and Riot. |
+| Riot | Default supply of 6 per player. | With two influences, supply defaults to 5 including the starting coin. With three, it defaults to 7 including both starting coins and the wealth goals increase by 2. |
+| Shiki | No expansion setup, seasonal cycle or three-card decisions. | Add six cards, Seasons enabled by default, two or three cards per player, and a selectable cast. All combine with Faction and Riot. |
 | Guidance | Tutorial and help described the old timing and public reveals. | Updated English and Japanese controls, reference, action costs and 45-step Classic tutorial. |
 
 See the [rules and season table](game-rules.md) for each action, trigger and exception.
 
 ## Online decisions to review
 
-- **Room size.** A custom cast must leave at least two cards after the maximum table is dealt. For a six-character swap with six seats, choose two cards per seat. For three cards per seat with six characters, reduce capacity to five. This keeps a two-card draw possible without recycling a loss.
+- **Room size.** A custom cast must leave at least two cards after the maximum table is dealt. For a six-character swap with six seats, choose two cards per seat. Three cards per seat require all eight characters. This keeps a two-card draw possible without recycling a loss.
 - **Private looks.** The viewer turns cards down using the on-card control. A new look replaces the old one. Exchanging or losing a card clears the corresponding knowledge. No public reveal command can authorize proof of a private look.
 - **Timing.** Keep the existing optional online timer for challenges only. When a single deck is available the engine draws from it automatically. Two-card draws reserve the first pick without exposing its role until both picks are committed.
 - **Art.** The base portraits remain untouched. The approved Shrine Maiden and Abbot faces and all three 300 dpi backs are now in use. See [artwork](artwork.md). The two interactive designs remain separate from the live room.
@@ -41,6 +41,6 @@ See the [rules and season table](game-rules.md) for each action, trigger and exc
 
 ## Validation and release
 
-The automated checks cover the rule changes, both languages, the tutorial, hidden information, room admission, SQLite, reconnects and invalid or replayed commands. The seeded simulation checks card identity, supply and progress on every step of **960 matches per seed**. It exercises every player count, both Faction and Riot switches, base play, Shiki with and without Seasons and a six-role variant. It measures correctness, not balance.
+The automated checks cover the rule changes, both languages, the tutorial, hidden information, room admission, SQLite, reconnects and invalid or replayed commands. The seeded simulation checks card identity, supply and progress on every step of **1,440 matches per seed**. It exercises every player count, both Faction and Riot switches, base play, Shiki with and without Seasons and two six-role variants. These checks test game rules and progress. Balance still needs playtesting.
 
 Five seeds completed **4,800 simulated matches**. All 89 test files that could run without a listener passed, as did the generated stylesheet check. The same 15 integration files encountered a local port-binding denial on the original and updated builds. Six recovery scenarios also passed through an in-process transport with real SQLite. These checks do not verify live network behavior or rendered layout. The [playtest checklist](playtest.md) covers the remaining live-room and display checks before production. Run `npm test` with a working local listener and `npm run test:economy-stress` with Node 26. The engine and the browser use the same rules, prices and bilingual labels, so the upcoming redesign can retain the server protocol and replace the presentation independently.

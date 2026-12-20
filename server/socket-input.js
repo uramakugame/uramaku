@@ -9,9 +9,9 @@ const slot=value=>Number.isInteger(value)&&value>=0&&value<=2;
 const optional=check=>value=>value===undefined||check(value);
 const code=value=>typeof value==='string'&&/^[a-z0-9]{4}$/i.test(value.trim());
 const reactions=require('../shared/reactions');
-const {treasurySupplies}=require('./game');
-// Check the union at the transport boundary. The room enforces its own deck.
-const supplies=new Set([...treasurySupplies(false),...treasurySupplies(true)]);
+const {startingEconomy}=require('./game');
+// The engine checks the submitted supply against the current starting hand.
+const supplies=new Set([2,3].flatMap(handSize=>startingEconomy({handSize}).supplies));
 const shapes={
   createRoom:{nickname:name}, joinRoom:{code,nickname:name}, joinSpectator:{code,nickname:name},
   prepareEntry:{kind:value=>['create','join','spectator'].includes(value),code:optional(code),nickname:name},
