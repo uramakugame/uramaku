@@ -38,7 +38,7 @@ A browser sends a socket event. A shared input boundary checks packet shape, fie
 
 | Kind | Who responds | Result |
 | --- | --- | --- |
-| `claim` | Opponents still holding influences | Challenge or pass on the action |
+| `claim` | Opponents still holding influences | Challenge or pass. An eligible target may also close this window for everyone with **Counter**. |
 | `counterOffer` | Targeted player | Claim a counter role or allow the action |
 | `counterClaim` | Opponents of the counter claimant still holding influences | Challenge the counter or let it resolve |
 | `lose` | Player losing influence | Choose each loss unless every remaining card is owed |
@@ -51,6 +51,10 @@ A browser sends a socket event. A shared input boundary checks packet shape, fie
 | `renounce` | Abbot counter claimant | Choose one card to replace |
 | `inspect` | Shrine Maiden claimant | Return inspected cards, optionally reversing two from the same deck |
 | `winterSummon` | Magistrate claimant | Select any two discards across the held cards and two private draws |
+
+`openCounter` requires the decision ID of the original claim. Only its living target can use it before passing or challenging, with at least one legal counter. The first accepted challenge or shortcut replaces the decision for all seats. Both the shortcut and normal completion create the same untimed `counterOffer`. Choosing a role pays any cost and starts a fresh challenge. Allowing the action resolves it without reopening the original claim. Hand contents only affect local emphasis.
+
+`lastCoinAction` records the action, participant IDs, turn, sequence number and actual amount at settlement. The live board uses that public result before the next Income or victory. If a private choice remains, it shows the result alongside that choice. Declaration costs and Income do not overwrite this event.
 
 Action and counter claims use the host's lobby timer setting. Timers default to fifteen seconds and accept whole seconds from 10–60. Disabling the timer stores null deadlines and durations, schedules no server timeout, and leaves challenge/pass decisions open until resolved. Settings are validated atomically and locked once the match starts. Everyone passing resolves the window sooner. A timer is tied to its pending decision, so canceled or older timers cannot resolve a newer claim. Reconnecting preserves the current deadline and configured duration. Other selections await the relevant player. Loot is paused while a Summon card choice is pending.
 

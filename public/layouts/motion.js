@@ -24,7 +24,7 @@
   function handoff(outgoing,oldYou,after,outcome){
     if(!outgoing.turnNumber||outgoing.turnNumber+1!==after.room.turnNumber)return null;
     // Reduced motion skips decorative pauses, not public results or losses.
-    if(root.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&!outcome?.action&&
+    if(root.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&!outcome?.title&&
        after.room.revealedCards.length===outgoing.revealedCards.length&&
        after.room.lastChallenge?.number===outgoing.lastChallenge?.number)return null;
     const frames=root.URAMAKU_FEEDBACK.timeline(outgoing,after.room,oldYou,after.you);

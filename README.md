@@ -141,7 +141,7 @@ Room creation, match starts/completions, four mode combinations and player parti
 
 ## Challenges and counters
 
-Claims resolve before a target may counter. A player who challenges the original action gives up their counter. Each subsequent counter claim has a separate challenge window. Proof replacement, losses and private selections use separate steps. See [game decisions](docs/architecture.md#decisions-and-timers).
+During an action challenge, the target can press **Counter** to close challenges for everyone immediately. The normal picker then offers legal counter claims and **Allow action**. **Pass** preserves the other players’ chance to challenge and the target’s later counter option if the action stands. Challenging the action gives up that option. A counter claim opens its own challenge window. See [game decisions](docs/architecture.md#decisions-and-timers).
 
 ## Turn presentation and wealth targets
 

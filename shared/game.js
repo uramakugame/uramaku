@@ -140,7 +140,7 @@ function startGame(room,{shuffleSeats=true}={}) {
   room.totalCoins=room.treasuryMode?room.treasuryCoinsPerPlayer*n:null;
   room.treasuryCoins=room.treasuryMode?room.totalCoins-coins*n:null;
   room.economyWinThreshold=room.treasuryMode?wealthGoal(room.shiki,n):null;
-  Object.assign(room,{lastChallenge:null,mandatoryPurge:false,turnNumber:0,roundNumber:0,lastTurnSeat:null,stateTransitionNumber:0,stateTransitions:[],cardMoveNumber:0,cardMoves:[],status:'playing',turn:0,pending:null,challengeLosses:[],finishAfterChallengesId:null,pendingWealthWinnerId:null});
+  Object.assign(room,{lastChallenge:null,lastCoinAction:null,mandatoryPurge:false,turnNumber:0,roundNumber:0,lastTurnSeat:null,stateTransitionNumber:0,stateTransitions:[],cardMoveNumber:0,cardMoves:[],status:'playing',turn:0,pending:null,challengeLosses:[],finishAfterChallengesId:null,pendingWealthWinnerId:null});
   for(const p of room.players)Object.assign(p,{influences:[],coins,alive:true,ready:true,connected:true,intrigueVisibility:[],lastInvestigation:null,privateInvestigations:{}});
   room.log.push(`The game has begun. Everyone starts with ${coins} coin${coins===1?'':'s'}.`);
   if(room.revealFactions)return continueDraft(room);
@@ -206,6 +206,15 @@ function transferCoins(room,from,to,amount){
   from.coins-=amount;to.coins+=amount;
   wealthVictory(room,to);
 }
+// Record the public result once, before Income, refunds or a change of season
+// can obscure the exact amount. Declaration costs and Income stay separate.
+function settleCoins(room,action,from,to,amount){
+  if(!from)amount=treasuryWithdrawal(room,to,amount);
+  else if(to)transferCoins(room,from,to,amount);
+  else payToTreasury(room,from,amount);
+  room.lastCoinAction={number:(room.lastCoinAction?.number||0)+1,turnNumber:room.turnNumber,action,fromId:from?.id??null,toId:to?.id??null,amount};
+  return amount;
+}
 function beginTurn(room) {
   if(room.status!=='playing')return;
   const p=current(room);if(!p)return;
@@ -257,6 +266,7 @@ function publicState(room) {
     players:room.players.map(p=>({id:p.id,name:p.name,...(p.bot?{bot:true}:{}),coins:p.coins,alive:p.alive,ready:p.ready,connected:p.connected!==false,influenceCount:p.influences.length,...(room.status!=='lobby'&&room.revealFactions===true?{influenceFactions:p.influences.map(r=>faction(r))}: {})})),
     spectators:(room.spectators||[]).map(p=>({id:p.id,name:p.name,connected:p.connected!==false})),
     lastChallenge:room.lastChallenge?{...room.lastChallenge}:null,
+    lastCoinAction:room.lastCoinAction?{...room.lastCoinAction}:null,
     challengeLosses:(room.challengeLosses||[]).map(q=>({kind:'lose',loserId:q.loserId,reason:q.reason,lossCount:q.lossCount||1,decisionId:q.decisionId})),
     pending:room.pending?{...pending,...(pending.kind==='informationShare'?{roles:undefined,indices:undefined}:{}),...(pending.kind==='information'?{unknownIndices:undefined}:{}),claimantName:player(room,pending.claimantId)?.name,targetName:player(room,pending.targetId)?.name}:null,
     cardMoveNumber:room.cardMoveNumber||0,cardMoves:clone(room.cardMoves||[]),
@@ -343,7 +353,7 @@ function performLoot(room,p,target) {
   if(!isRiot(room))return{ok:false,error:'Loot is only available during Chaos.'};
   if(target.coins<1)return{ok:false,error:'Loot requires a target with at least 1 coin.'};
   const amount=Math.min(rules(room).loot,target.coins);
-  transferCoins(room,target,p,amount);
+  settleCoins(room,'loot',target,p,amount);
   room.log.push(`${p.name} loots ${amount} coin${amount===1?'':'s'} from ${target.name} during Chaos.`);
   if(room.status==='finished')finishWealthAnnouncement(room);
   else finishTurn(room,p.id);
@@ -363,7 +373,7 @@ function performAction(room,id,action,targetId) {
   if(action==='curse'&&target.coins<5)return{ok:false,error:'Curse requires a target with at least 5 coins.'};
   if (action==='earn') {
     if(isRiot(room))return{ok:false,error:'Earn becomes Loot during Chaos.'};
-    const amount=treasuryWithdrawal(room,p,rules(room).earn);
+    const amount=settleCoins(room,'earn',null,p,rules(room).earn);
     room.log.push(`${p.name} takes Earn (稼ぎ) and gains ${amount} coin${amount===1?'':'s'}.`);
     finishTurn(room,id);return{ok:true};
   }
@@ -488,10 +498,6 @@ function continueAlongsidePenalty(room,q){
   if(q.wasCounter)resolveCounter(room,q);else offerCounterOrResolve(room,q);
   return{ok:true};
 }
-function settleEnforcePayment(room,original,target){
-  transferCoins(room,original,target,rules(room).enforce);
-  room.log.push(`${target.name} uses Enforce against ${original.name}’s Extort. ${original.name} pays ${rules(room).enforce} coins to ${target.name}.`);
-}
 // The main action decision and each challenge debt have stable independent IDs.
 function lossDecision(room,id){
   if(room.pending?.kind==='lose'&&room.pending.loserId===id)return room.pending;
@@ -526,12 +532,29 @@ function counterOptions(room,action,target) {
   if(!target?.alive)return[];
   return (COUNTER_ROLES[action]||[]).filter(role=>cast(room).includes(role)&&(role!=='swordsman'||target.coins>=rules(room).costs.hireGuard));
 }
+// The target may close the original challenge for the whole table. Eligibility
+// depends only on public state. Even a target holding no counter can bluff.
+function earlyCounterOptions(room,target) {
+  const q=room.pending;
+  if(room.status!=='playing'||q?.kind!=='claim'||q.stage!=='challenge'||room.challengeLosses?.length||
+    !target?.alive||q.targetId!==target.id||q.claimantId===target.id||q.passedBy?.includes(target.id)||
+    q.targetChallenged||q.targetResponse==='allow')return [];
+  return counterOptions(room,q.action,target);
+}
+function openCounter(room,id,now=Date.now()) {
+  if(expireChallenge(room,now))return{ok:false,error:'The challenge window has expired.'};
+  const options=earlyCounterOptions(room,player(room,id));
+  if(!options.length)return{ok:false,error:'That counter is not available to you.'};
+  return offerCounter(room,room.pending,options);
+}
+function offerCounter(room,q,options) {
+  room.pending={kind:'counterOffer',claimantId:q.claimantId,targetId:q.targetId,action:q.action,options};
+  room.log.push(`${player(room,q.targetId).name} may claim a counter ability.`);
+  return {ok:true};
+}
 function offerCounterOrResolve(room,q) {
-  const target=player(room,q.targetId);
-  // Counter abilities are claims too: offer every legal counter, even when the
-  // target does not hold that role, so they may bluff and be challenged.
-  const options=(q.targetChallenged||q.targetResponse==='allow')?[]:counterOptions(room,q.action,target);
-  if(options.length) { room.pending={kind:'counterOffer',claimantId:q.claimantId,targetId:q.targetId,action:q.action,options,}; room.log.push(`${target.name} may claim a counter ability.`); return; }
+  const options=(q.targetChallenged||q.targetResponse==='allow')?[]:counterOptions(room,q.action,player(room,q.targetId));
+  if(options.length)return offerCounter(room,q,options);
   resolveAction(room,q);
 }
 function exchangeGossip(room,original,target){
@@ -575,11 +598,11 @@ function choosePayment(room,id,pay){
     return {ok:false,error:'No payment choice is available.'};
   if(!pay)return requestLoss(room,{kind:'lose',claimantId:q.claimantId,loserId:id,targetId:id,after:'finish',finishTurnId:q.finishTurnId,reason:q.action==='curse'?'Curse':'Enforce'});
   if(p.coins<q.amount)return {ok:false,error:'You cannot afford this payment.'};
-  if(q.action==='enforce')settleEnforcePayment(room,p,player(room,q.claimantId));
-  else{
-    payToTreasury(room,p,q.amount);
-    room.log.push(`${p.name} pays ${q.amount} coins to the treasury for Curse.`);
-  }
+  const recipient=q.action==='enforce'?player(room,q.claimantId):null;
+  if(q.action==='enforce'&&!recipient?.alive)return {ok:false,error:'No payment choice is available.'};
+  settleCoins(room,q.action,p,recipient,q.amount);
+  if(recipient)room.log.push(`${recipient.name} uses Enforce against ${p.name}’s Extort. ${p.name} pays ${q.amount} coins to ${recipient.name}.`);
+  else room.log.push(`${p.name} pays ${q.amount} coins to the treasury for Curse.`);
   return finishTurn(room,q.finishTurnId);
 }
 function resolveCounter(room,q) { const target=player(room,q.claimantId); const original=player(room,q.targetId);
@@ -747,7 +770,7 @@ function resolveAction(room,q) {
     room.log.push(`${p.name}'s ${ROLES[ROLE_ACTIONS[q.action]]?.action||q.action} has no remaining target.`);
     return finishTurn(room,p.id);
   }
-  if(q.action==='tax'){const collected=treasuryWithdrawal(room,p,rules(room).tax);room.log.push(`${p.name} collects ${collected} coin${collected===1?'':'s'} through Tax.`);finishTurn(room,p.id);}
+  if(q.action==='tax'){const collected=settleCoins(room,'tax',null,p,rules(room).tax);room.log.push(`${p.name} collects ${collected} coin${collected===1?'':'s'} through Tax.`);finishTurn(room,p.id);}
   if(q.action==='intrigue'){
     if(!t?.alive)return finishTurn(room,p.id);
     const unknown=t.influences.map((_,i)=>i);
@@ -761,7 +784,7 @@ function resolveAction(room,q) {
   }
   if(q.action==='curse')return offerPayment(room,'curse',p,t,p.id);
   if(q.action==='divinate'){
-    const amount=treasuryWithdrawal(room,p,1);
+    const amount=settleCoins(room,'divinate',null,p,1);
     room.log.push(`${p.name} collects ${amount} coin${amount===1?'':'s'} through ${ROLES.shrineMaiden.action}.`);
     if(room.status==='finished')return finishTurn(room,p.id);
     return startDraw(room,p,'divinate',rules(room).divinate);
@@ -772,7 +795,7 @@ function resolveAction(room,q) {
   if(q.action==='extort'){collectExtort(room,p,t);finishTurn(room,p.id);}
 }
 function collectExtort(room,claimant,target){
-  const amount=Math.min(rules(room).extort,target.coins);transferCoins(room,target,claimant,amount);
+  const amount=Math.min(rules(room).extort,target.coins);settleCoins(room,'extort',target,claimant,amount);
   room.log.push(`${claimant.name} takes ${amount} coin${amount===1?'':'s'} from ${target.name} through Extort.`);
 }
 // Multi-card draws reserve the first card until the second deck is chosen.
@@ -928,7 +951,7 @@ function chooseCounter(room,id,counter) {
   if(!Number.isInteger(amount)||amount>n-rules(room).minimumShown||amount>t.coins)
     return {ok:false,error:'Invalid Intrigue response.'};
   if(amount){
-    transferCoins(room,t,investigator,amount);
+    settleCoins(room,'intrigue',t,investigator,amount);
     room.log.push(`${t.name} pays ${amount} coin${amount===1?'':'s'} to ${investigator.name} to conceal information.`);
     if(room.status==='finished'||amount===n)return finishTurn(room,q.claimantId);
     q.stage='selectHidden';q.hideCount=amount;q.hidden=[];
@@ -1097,6 +1120,7 @@ const commands={
     choosePayment:(r,id,d)=>choosePayment(r,id,d.pay),
     returnInspection:(r,id,d)=>returnInspection(r,id,d.reverse),
     action:(r,id,d)=>performAction(r,id,d.action,d.targetId),
+    openCounter:(r,id,d,now)=>openCounter(r,id,now),
     passChallenge:(r,id,d,now)=>passChallenge(r,id,now),challenge:(r,id,d,now)=>challenge(r,id,now),
     loseInfluence:(r,id,d)=>loseInfluence(r,id,d.cardIndex),
     declineCounter:(r,id,d,now)=>declineCounter(r,id,now),
@@ -1104,7 +1128,7 @@ const commands={
     intrigueReveal:(r,id,d)=>revealIntrigue(r,id,d.cardIndex),intrigueSharing:(r,id,d)=>chooseIntrigueSharing(r,id,d.share,d.indices),
     sharePrivateIntel:(r,id,d)=>sharePrivateIntel(r,id,d.targetId,d.slot),endTurn:(r,id)=>requestEndTurn(r,id)
   };
-const api={commands,MAX_PLAYERS,BASE_ROLES,treasurySupplies,wealthGoal,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
+const api={commands,MAX_PLAYERS,BASE_ROLES,treasurySupplies,wealthGoal,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,earlyCounterOptions,openCounter,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
 
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.URAMAKU_GAME=api;

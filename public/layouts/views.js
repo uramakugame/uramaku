@@ -133,9 +133,14 @@
     const title=(label,description='')=>`<h2>${label}</h2>${v.hint?`<p class="step-hint">${escape(v.hint)}</p>`:description?`<p>${description}</p>`:''}`;
     const timer=v.live&&v.room.pending?.stage==='challenge'&&Number.isFinite(v.room.pending.challengeDeadline)?' <span class="time-left" aria-live="off" data-time-left></span>':'';
     const top=`<div class="kicker">${turn}${timer}</div>`;
-    if(v.announcement)return '<div role="status"><h2>'+escape(v.headline)+'</h2><p>'+escape(v.message)+'</p></div>';
+    if(v.announcement)return '<div role="status"><h2>'+escape(v.headline)+'</h2>'+(v.message?'<p>'+escape(v.message)+'</p>':'')+'</div>';
     if(kind==='finished')return '<div class="kicker">Match complete</div>'+title(escape(v.headline),escape(v.message||''));
-    if(kind==='waiting')return top+title(escape(v.headline),escape(v.message||''));
+    // When the same action still needs a private choice, show the payout
+    // alongside it. Keep the controls usable without another timed pause.
+    const coins=room.lastCoinAction;
+    const result=coins&&coins.turnNumber===room.turnNumber&&coins.action===room.pending?.action
+      ?escape(panels.lastCoinOutcome(room)?.title):'';
+    if(kind==='waiting')return top+title(result||escape(v.headline),escape(v.message||''));
     if(kind==='handoff')return top+title(escape(v.headline||'Turn complete'),v.nextPlayer==='You'?'You play next.':escape(v.nextPlayer)+' plays next.');
     if(kind==='ready')return '<div class="kicker">Opening draw</div>'+title('Deal influences',
       room.revealFactions?'Choose Order or Veil on each pass.':'Everyone draws '+room.handSize+' influences, one per pass.')+
@@ -144,7 +149,7 @@
       const part=panels.decision({room,you});
       const draft=room.pending.purpose==='draft';
       return (draft?`<div class="kicker">Pass ${you.influences.length+1} of ${room.handSize}</div>`:top)+
-        title(part.title,part.message)+(part.controls?`<div class="decision-buttons">${part.controls}</div>`:'');
+        title(result||part.title,part.message)+(part.controls?`<div class="decision-buttons">${part.controls}</div>`:'');
     }
     if(kind==='turn'){
       if(v.action)return picked(v);
@@ -161,7 +166,7 @@
       return lead;
     }
     if(kind==='claim'||kind==='counterClaim'){
-      const lessonTitle={bluff:'Challenge Tax',defense:'Pass on Assassinate'}[v.lessonId];
+      const lessonTitle={bluff:'Challenge Tax',defense:'Counter Assassinate'}[v.lessonId];
       return top+panels.challenge({room,you,lessonTitle,instruction:v.hint});
     }
     if(kind==='counterOffer'){
@@ -179,7 +184,7 @@
     if(kind==='summon')return top+`<div class="drawn">${roleCard(you.summonDrawnRole,2)}
       <div>${title('Summon','Select an influence in your hand to replace.') }${cmd('discard','Discard draw')}</div></div>`;
     if(kind==='information'){
-      if(v.chooseCard)return top+title('Intrigue',panels.influenceChoice('hide',room.pending.hideCount||1,you.selectedSlots.length));
+      if(v.chooseCard)return top+title(result||'Intrigue',panels.influenceChoice('hide',room.pending.hideCount||1,you.selectedSlots.length));
       const task=v.lessonId==='springIntrigue'?'Hide 2 influences':'Intrigue';
       return top+title(task,escape(room.pending.claimantName)+' wants to see your influences. Pay 1 coin for each influence you hide.')+panels.information({room,you});
     }
@@ -281,7 +286,7 @@
     return t(out?(own?'lossLastYou':'lossLast'):'lossUnknown');
   }
 
-  // Challenge, verdict and actual losses are independent public events.
+  // Challenges, verdicts, losses and payments are independent public events.
   // A proof deck choice or a manual loss can span several snapshots.
   function announcementFrames(old,next,lang=i18n.getLanguage()){
     const {room,you}=next,event=room.lastChallenge,before=old?.room;
@@ -289,7 +294,11 @@
        room.status==='lobby'||room.turnNumber<before.turnNumber)return [];
     const fresh=event&&event.number>(before.lastChallenge?.number||0);
     const losses=newLosses(before,room);
-    if(!fresh&&!losses.size)return [];
+    // Ordinary gains use the turn handoff. Keep a result visible when a
+    // verdict, loss or victory takes its place. Never cover a private choice.
+    const coins=panels.newCoinOutcome(before,room,lang);
+    const result=coins&&!room.pending&&(coins.payment||room.status==='finished'||losses.size||room.challengeLosses?.length);
+    if(!fresh&&!losses.size&&!result)return [];
     const t=(key,params)=>i18n.get(key,lang,params);
     const name=id=>id===you.id?(lang==='jp'?'あなた':'You'):room.players.find(p=>p.id===id)?.name;
     const frames=[];
@@ -339,6 +348,7 @@
         lossMessage(cards,player,own,out,game.lossDecision(before,id),lang);
       add(base,'loss',headline,message,cards.length>1?2000:1500);
     }
+    if(result)add(next,coins.payment?'payment':'coins',coins.title,coins.detail,1500);
     return frames;
   }
 

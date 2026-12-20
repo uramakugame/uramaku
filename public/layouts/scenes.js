@@ -182,6 +182,7 @@
       let result;
       if(cmd==='play'&&view.kind==='turn'&&action&&!view.reason&&(!view.needsTarget||view.eligible.includes(state.target)))result=game.performAction(room,'you',action,state.target);
       else if(cmd==='challenge')result=game.challenge(room,'you');
+      else if(cmd==='open-counter')result=game.openCounter(room,'you');
       else if(cmd==='pass')result=game.passChallenge(room,'you');
       else if(cmd==='counter')result=game.chooseCounter(room,'you',value);
       else if(cmd==='decline')result=game.declineCounter(room,'you');

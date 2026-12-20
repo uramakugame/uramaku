@@ -42,7 +42,7 @@
   }
 
   function bind(container,run,comparing=false){
-    if(!comparing)for(const name of ['pass','challenge','decline','counter','deck','inspect','payment','choose-card']){
+    if(!comparing)for(const name of ['pass','challenge','open-counter','decline','counter','deck','inspect','payment','choose-card']){
       const attr='data-'+name;
       for(const button of container.querySelectorAll('['+attr+']')){
         button.onclick=()=>run(name==='choose-card'?'card':name,button.getAttribute(attr));

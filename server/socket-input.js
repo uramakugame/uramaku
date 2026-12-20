@@ -32,7 +32,7 @@ const shapes={
   setMaxPlayers:{maxPlayers:value=>Number.isInteger(value)&&value>=2&&value<=6},
   ready:{ready:boolean}, startGame:{bots:optional(v=>v===3)}, rematch:{},
   action:{action:word,targetId:optional(id)},
-  passChallenge:{}, challenge:{}, loseInfluence:{cardIndex:slot}, declineCounter:{},
+  passChallenge:{}, challenge:{}, openCounter:{expectedDecision:id}, loseInfluence:{cardIndex:slot}, declineCounter:{},
   counter:{counter:word},
   summonChoice:{choice:value=>['discard','replace'].includes(value),cardIndex:optional(slot)},
   intrigueReveal:{cardIndex:slot},

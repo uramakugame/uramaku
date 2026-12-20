@@ -32,7 +32,7 @@
 
    if(tab==='howto'){
      const objective=!room.treasuryMode?t('guideGoal'):goal?t('guideGoalRiot',{goal}):t('guideGoalLobby');
-     const counter=`${t('guideCounterStart')} <strong>${t('passCounterChoice')}</strong> ${t('guideCounterText')}`;
+     const counter=`${t('guideCounterStart')} <strong>${t('counter')}</strong> ${t('guideCounterText')}`;
      return lead(objective)+`<ol class="guide-steps">
        ${row(t('guideHand'),t('guideHandText',{count:room.handSize,coins:startingCoins}))}
        ${row(t('guideTurn'),t('guideTurnText')+(room.treasuryMode?'':' '+t('guideForced')))}

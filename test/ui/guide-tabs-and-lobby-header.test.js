@@ -25,7 +25,7 @@ for(const lang of ['en','jp']){
      assert.equal(guide.content(room,lang,'riot').includes(i18n.action(key,lang)),riot);
    }
    assert.equal((guide.content(room,lang).match(/<li>/g)||[]).length,5);
-   assert(guide.content(room,lang).includes(i18n.get('passCounterChoice',lang)));
+   assert(guide.content(room,lang).includes(i18n.get('guideCounterText',lang)));
  }
 }
 for(const excluded of game.SHIKI_PAIRS){

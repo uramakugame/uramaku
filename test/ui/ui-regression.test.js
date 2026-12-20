@@ -49,7 +49,7 @@ assert(app.includes('p.influenceFactions?.[slot]'),'faction backs must use per-s
 assert(require('../../public/js/components/role-cards').revealed({role:'swordsman',name:'Swordsman',status:'Eliminated'}).includes('<small>Eliminated</small>'),'English-only eliminated label missing');
 assert(game.includes('uses Authority'),'Authority resolution must identify the block');
 assert(game.includes('Retaliate against ${original.name}’s Assassinate'),'Retaliate log should identify original actor');
-assert(game.includes('Enforce against ${original.name}’s Extort'),'Enforce log should identify original actor');
+assert.match(game,/uses Enforce against \$\{\w+\.name\}’s Extort\. \$\{\w+\.name\} pays/,'The Enforce log identifies the original actor and payment');
 assert(css.includes('flex-direction:column;align-items:stretch;justify-content:flex-start'),'player layout should be vertically stacked');
 // Model the visibility calculation to catch the reported two-visible-plus-two-hidden bug.
 function counts(visible, shared, influenceCount){const remaining=[...shared];for(const r of visible){const i=remaining.indexOf(r);if(i!==-1)remaining.splice(i,1);}return {shown:visible.length+remaining.length,hidden:Math.max(0,influenceCount-visible.length-remaining.length)};}
@@ -68,7 +68,7 @@ assert(!app.includes('The investigator may reveal the discovered influences publ
 // Announcement text should include the target, and resolved events should be visible.
 const vm=require('node:vm');
 const parser=app.slice(app.indexOf('function announcementForLog('),app.indexOf('function showActionAnnouncement('));
-const context={i18n:require('../../shared/i18n')};vm.runInNewContext(parser,context);
+const context={i18n:require('../../shared/i18n'),window:{URAMAKU_PANELS:require('../../public/js/components/game-panels')},referenceLanguage:'en'};vm.runInNewContext(parser,context);
 const ann=context.announcementForLog;
 assert.equal(ann('Akira claims Assassin and declares Assassinate against Sora.'),'Akira claims Assassin (Assassinate) and targets Sora.');
 assert.equal(ann('Akira claims Lord and declares Tax.'),'Akira uses Tax');
@@ -88,7 +88,7 @@ assert.equal(ann('Akira successfully challenges Sora. Sora must lose an influenc
 assert.equal(ann('Sora loses an influence (Swordsman).'),'Sora loses Swordsman');
 console.log('Late sharing and announcement wording checks passed.');
 
-assert.equal(ann('Akira takes Earn (稼ぎ) and gains 1 coin.'),'Akira earns 1 coin');
+assert.equal(ann('Akira takes Earn (稼ぎ) and gains 1 coin.'),'Akira gains 1 coin from Earn.');
 assert.equal(ann('Sora uses Intimidate to block Akira’s Extort.'),"Sora's Intimidate succeeds.");
 assert.equal(ann('Akira claims Courtesan and declares Intrigue against Sora.'),'Akira claims Courtesan (Intrigue) and targets Sora.');
 assert.equal(ann('Akira claims Magistrate and declares Summon.'),'Akira uses Summon');
@@ -112,7 +112,7 @@ assert(styleNext.includes('room-role-card.t-public-intel'));
 assert(!app.includes('URAMAKU_ROLE_CARDS.shareControl'));
 assert(!tutorialNext.includes('URAMAKU_ROLE_CARDS.shareControl'));
 assert(!app.includes('privateIntelShareChoice'),'The late-share confirmation state should be removed');
-assert.equal(ann('Sora uses Enforce against Akira’s Extort. Akira pays 2 coins to Sora.'),'Sora resolves Enforce against Akira');
+assert.equal(ann('Sora uses Enforce against Akira’s Extort. Akira pays 2 coins to Sora.'),'Akira pays 2 coins to Sora for Enforce.');
 assert.equal(ann('Sora uses False Trail to block Akira’s Assassinate.'),'Sora resolves False Trail against Akira');
 console.log('Next-build localization, tutorial, Summon, and private-intel sharing regression checks passed.');
 

@@ -90,10 +90,10 @@ footer a:hover {text-decoration:underline}
 .drawn button {margin-top:10px}
 .buttons button,.cmd,.decision-buttons button {font-weight:580;font-size:clamp(13px,1.04cqw,16px);line-height:1.25;min-height:40px;padding:9px 15px;
   border-radius:6px;background:var(--wash);border:1px solid var(--rule);transition:background .14s ease}
-.prompt .primary,.prompt [data-challenge],.prompt .selected {background:var(--accent);color:var(--deep);border-color:var(--accent)}
+.prompt .primary,.prompt .counter-choice.held,.prompt .selected {background:var(--accent);color:var(--deep);border-color:var(--accent)}
 .prompt button:not(.move):enabled:hover {background:var(--ink);color:var(--deep)}
 .targets .coin {margin-left:5px}
-.decision-buttons .counter-choice {flex:1 1 100%}
+.decision-buttons .counter-choice[data-counter] {flex:1 1 100%}
 .moves {display:grid;gap:6px;min-height:0}
 .move {min-width:0;position:relative;display:flex;align-items:center;justify-content:flex-start;gap:12px;
   border:1px solid var(--rule);text-align:left;border-radius:6px;background:var(--wash);
@@ -188,7 +188,7 @@ footer a:hover {text-decoration:underline}
 .table .prompt-counterOffer h2 {font-size:calc(clamp(20px,2.2cqw,34px) * var(--scene-heading-scale,1))}
 .table .decision-buttons,.table .buttons {margin-top:11px;gap:7px}
 .table .decision-buttons button {padding:7px 11px;font-size:13px}
-.table .decision-buttons .counter-choice {flex:0 1 auto}
+.table .decision-buttons .counter-choice[data-counter] {flex:0 1 auto}
 .table .instruction {font-size:11px;margin-top:9px}
 .table .drawn {margin-top:5px}
 .table .drawn>div:not(.room-role-card) {flex:0 1 300px;text-align:left}
@@ -370,7 +370,7 @@ footer a:hover {text-decoration:underline}
   .table .drawn>div:not(.room-role-card) {flex:1 1 145px}
   .table .decision-buttons {gap:6px}
   .table .decision-buttons button {min-height:37px}
-  .table .decision-buttons .counter-choice {flex:1 1 48%;min-width:155px}
+  .table .decision-buttons .counter-choice[data-counter] {flex:1 1 48%;min-width:155px}
 
   .gallery {grid-template-columns:1fr;grid-template-areas:"mast" "spread" "prompt";grid-template-rows:50px 43% minmax(0,1fr)}
   .gallery .spread {padding:12px 0;gap:10px}
@@ -414,7 +414,7 @@ footer a:hover {text-decoration:underline}
   .table .move-label {font-size:clamp(10px,3cqw,13px)}
   .table .prompt h2 {font-size:calc(24px * var(--scene-heading-scale,1))}
   .table .prompt-turn:not(.picked) h2 {font-size:calc(33px * var(--scene-heading-scale,1))}
-  .table .decision-buttons .counter-choice {flex-basis:100%;padding:6px;font-size:12px}
+  .table .decision-buttons .counter-choice[data-counter] {flex-basis:100%;padding:6px;font-size:12px}
   .table .decision-buttons button {min-height:32px}
   .table .identity {font-size:12px;gap:4px}
   .table .oval .south .self {--card:min(25cqw,11cqh,112px)}
@@ -593,7 +593,7 @@ footer .sound-controls>.sound-toggle,footer .sound-controls>.sound-settings-butt
   .hand .prompt .targets button {padding:7px 9px;min-height:35px}
   .hand .prompt .instruction {margin-top:8px}
   .table .prompt-inspect .decision-buttons button {padding-inline:6px}
-  .hand .prompt .decision-buttons .counter-choice {min-height:38px}
+  .hand .prompt .decision-buttons .counter-choice[data-counter] {min-height:38px}
   .hand .select-seat span {font-size:10px;padding:3px 4px}
 }
 @container board (max-width:380px){

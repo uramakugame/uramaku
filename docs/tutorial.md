@@ -6,7 +6,7 @@ Open `/tutorial.html` and choose a tutorial. A saved Hand link opens the same tu
 | --- | --- |
 | First steps | Opening hand, Earn, Tax, challenging a claim |
 | Take an action | Extort, Intrigue, Summon, Assassinate, Contract, Purge |
-| Defend your hand | Passing and countering an attack, stopping Extort, Authority and Gossip, paying to hide influences, losing an influence |
+| Defend your hand | Closing challenges with Counter or passing first, countering an attack, stopping Extort, Authority and Gossip, paying to hide influences, losing an influence |
 | Factions | Opening draft, choosing a deck for Summon, replacing a proven Lord after a challenge |
 | Riot | Taking treasury coins with Earn, triggering Chaos with Tax, taking coins with Loot or Extort, restoring order with Overthrow, winning by wealth |
 | Shiki | Expanded opening hand, Divine outside Summer, Curse, Purify and Renounce |

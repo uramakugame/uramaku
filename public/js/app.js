@@ -88,7 +88,7 @@ function send(event,data={}){
    else if(result.error)show(result.error);
    return result.ok;
  }
- if(window.URAMAKU_PRESENTATION?.busy(app)&&['action','chooseDeck','chooseCard','choosePayment','returnInspection','challenge','passChallenge','counter','declineCounter','loseInfluence','summonChoice','intrigueReveal','intrigueSharing','sharePrivateIntel','endTurn'].includes(event))return false;
+ if(window.URAMAKU_PRESENTATION?.busy(app)&&['action','chooseDeck','chooseCard','choosePayment','returnInspection','challenge','passChallenge','openCounter','counter','declineCounter','loseInfluence','summonChoice','intrigueReveal','intrigueSharing','sharePrivateIntel','endTurn'].includes(event))return false;
  if(event==='summonChoice'&&data.choice==='replace'&&Number.isInteger(data.cardIndex)&&state?.pending?.kind==='summon'&&state.pending.stage==='preview'&&state.pending.claimantId===me?.id){pendingReplacementChoice={code:state.code,playerId:me.id,turnNumber:state.turnNumber,slot:data.cardIndex};}
  return window.URAMAKU_COMMAND_SESSION.send(event,data);
 }
@@ -222,7 +222,7 @@ function updateChallengeCountdown(){
  document.querySelector('[data-challenge-clock]')?.classList.toggle('deadline-near',seconds<=2);
  const key=window.URAMAKU_FEEDBACK.decisionKey(state,me);
  if(seconds>0&&seconds<=2&&key&&warnedChallengeKey!==key){warnedChallengeKey=key;UramakuAudio.play('deadline');}
- if(seconds===0){document.querySelectorAll('[data-challenge],[data-pass]').forEach(button=>button.disabled=true);return;}
+ if(seconds===0){document.querySelectorAll('[data-challenge],[data-open-counter],[data-pass]').forEach(button=>button.disabled=true);return;}
  challengeCountdownTimer=setTimeout(updateChallengeCountdown,100);
 }
 // Current Turn status and private decision summaries
@@ -709,6 +709,7 @@ function render(){
  document.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>send('returnInspection',{reverse:b.dataset.inspect==='reverse'}));
  bindCardDecision('[data-intrigue-reveal]',card=>send('intrigueReveal',{cardIndex:Number(card.dataset.intrigueReveal)}));
  document.querySelectorAll('[data-challenge]').forEach(b=>b.onclick=()=>send('challenge'));
+ document.querySelectorAll('[data-open-counter]').forEach(b=>b.onclick=()=>send('openCounter'));
  document.querySelectorAll('[data-pass]').forEach(b=>b.onclick=()=>send('passChallenge'));
  document.querySelectorAll('[data-counter]').forEach(b=>b.onclick=()=>send('counter',{counter:b.dataset.counter}));
  document.querySelectorAll('[data-decline]').forEach(b=>b.onclick=()=>send('declineCounter'));
@@ -787,11 +788,11 @@ function chooseAction(action){
 // short notifications. Keep the existing log as the canonical match history.
 // Action announcements and game-log presentation
 function announcementForLog(entry){
+ const coins=window.URAMAKU_PANELS.coinLogOutcome(entry,referenceLanguage);
+ if(coins)return coins.title;
  let m;
- if((m=entry.match(/^(.+?) loots (\d+) coins? from (.+?) during Chaos\.$/)))return `${m[1]} loots ${m[2]} coin${m[2]==='1'?'':'s'} from ${m[3]}`;
  // Order/Chaos changes use the small shared state cue, not a board overlay.
  if((m=entry.match(/^(.+?) wins by accumulating (\d+) coins!$/)))return `${m[1]} wins by wealth with ${m[2]} coins!`;
- if((m=entry.match(/^(.+?) takes Earn \(/)))return `${m[1]} earns ${entry.match(/gains (\d+ coins?)/)?.[1]||'1 coin'}`;
  if((m=entry.match(/^(.+?) uses (Purge|Overthrow) against (.+?)(?: during Chaos \([45] coins\))?\.$/)))return `${m[1]} uses ${m[2]} against ${m[3]}`;
  if((m=entry.match(new RegExp('^(.+?) claims (.+?) and declares ('+['tax','intrigue','extort','assassinate','hireBlade','summon','divinate','curse'].map(id=>i18n.action(id,'en').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?: against (.+?))?\\.$'))))
    return m[4]?`${m[1]} claims ${m[2]} (${m[3]}) and targets ${m[4]}.`:`${m[1]} uses ${m[3]}`;
@@ -802,10 +803,7 @@ function announcementForLog(entry){
  if((m=entry.match(/^(.+?) uses Intimidate to block (.+?)’s Extort\./)))return `${m[1]}'s Intimidate succeeds.`;
  if((m=entry.match(/^(.+?) uses (Authority|False Trail|Retaliate|Intimidate|Enforce|Purify|Renounce) (?:to block|against) (.+?)’s (Intrigue|Assassinate|Extort|Curse)\./)))
    return `${m[1]} resolves ${m[2]} against ${m[3]}`;
- if((m=entry.match(/^(.+?) collects (\d+) coins? through Tax\./)))return `${m[1]} gains ${m[2]} coin${m[2]==='1'?'':'s'} from Tax`;
- if((m=entry.match(/^(.+?) takes (\d+) coins? from (.+?) through Extort\./)))return `${m[1]} takes ${m[2]} coin${m[2]==='1'?'':'s'} from ${m[3]}`;
  if((m=entry.match(/^(.+?) investigates (.+?)\./)))return `${m[1]} investigates ${m[2]}`;
- if((m=entry.match(/^(.+?) pays (\d+) coins? to (.+?) (?:to keep|to conceal|and chooses)/)))return `${m[1]} pays ${m[2]} coin${Number(m[2])===1?'':'s'} to conceal information`;
  if((m=entry.match(/^(.+?) declines to pay\./)))return `${m[1]} shows the remaining influences privately`;
  if((m=entry.match(/^(.+?) has no coins; Intrigue reveals/)))return `${m[1]} cannot conceal their influences`;
  if((m=entry.match(/^(.+?) shares Intrigue information about (.+?):/)))return `${m[1]} reveals Intrigue results about ${m[2]}`;

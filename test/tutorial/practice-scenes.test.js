@@ -70,7 +70,7 @@ for(const layout of ['table','hand']){
     earn(){act('earn');}, tax(){act('tax');}, bluff(){h.click('[data-challenge]');assert.match(h.find('.prompt').textContent,/You challenge Mei/);h.drain();assert(h.find('[data-seat="mei"] .lost'));},
     extort(){act('extort',true);},intrigue(){act('intrigue',true);cmd('close');},summon(){act('summon');card(1);},
     assassinate(){act('assassinate',true);},contract(){act('hireBlade',true);},purge(){act('purge',true);},
-    defense(){h.click('[data-pass]');counter('swordsman');},protect(){counter('magistrate');},
+    defense(){h.click('[data-open-counter]');counter('swordsman');},protect(){counter('magistrate');},
     privacy(){counter('courtesan');card(0);cmd('close');},hide(){counter('keepOne');card(1);},loss(){
       assert.match(h.find('.prompt').textContent,/Mei uses Purge on you/);
       assert(!h.find('[data-do="card"]'));cmd('continue');
@@ -105,6 +105,8 @@ for(const layout of ['table','hand']){
     },
     riotWealth(){
       assert.equal(h.find('.bank .coin').textContent,'1');act('earn');
+      assert.equal(h.find('.prompt h2').textContent,'You gain 1 coin from Earn.');
+      h.fire(1500);
       assert.match(h.find('.prompt-done').textContent,/You won with 14 coins/);
     },
     shiki(){cmd('deal');assert.equal(h.find('.self').querySelectorAll('.room-role-card').length,3);assert(!h.find('.seasonal'));},
@@ -172,6 +174,8 @@ for(const layout of ['table','hand']){
 {
   const h=practice('?layout=hand&lesson=riotWealth',false);
   h.click('.face[data-value="extort"]');h.click('.select-seat');h.click('[data-do="play"]');
+  assert.match(h.find('.prompt h2').textContent,/You extorted 2 coins from/);
+  h.fire(1500);
   assert.match(h.find('.prompt-done').textContent,/You won with 15 coins/);
   assert(h.find('[data-do="next"]'));
 }

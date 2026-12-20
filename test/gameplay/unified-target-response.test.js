@@ -7,13 +7,16 @@ function finishLoss(r,id){if(g.lossDecision(r,id))ok(g.loseInfluence(r,id,0));}
 function passes(r){const q=r.pending;for(const p of r.players)if(r.pending===q&&p.alive&&p.id!==q.claimantId&&!(q.passedBy||[]).includes(p.id))ok(g.passChallenge(r,p.id));}
 const count=r=>r.deck.length+r.discard.length+r.revealedCards.length+r.players.reduce((n,p)=>n+p.influences.length,0)+(r.pending?.drawnRole?1:0);
 for(const treasury of [false,true]){
- // The original window belongs to all challengers, even when the target is ready.
- for(const [action,role,counters] of [['intrigue','courtesan',['lord','courtesan']],['assassinate','assassin',['swordsman','assassin']],['extort','kingpin',['kingpin','magistrate']]])for(const counter of counters){
+ // A role cannot be claimed before the picker opens. Either route to the
+ // picker must offer the same choices and charge only the eventual claim.
+ for(const [action,role,counters] of [['intrigue','courtesan',['lord','courtesan']],['assassinate','assassin',['swordsman','assassin']],['extort','kingpin',['kingpin','magistrate']]])for(const counter of counters)for(const early of [false,true]){
   const r=fixture(treasury);r.players[0].influences[0]=role;const before=r.players[1].coins;ok(g.performAction(r,'a',action,'b'));
   assert.equal(g.publicState(r).pending.options,undefined);
   assert(!g.chooseCounter(r,'b',counter).ok);assert(!g.declineCounter(r,'b').ok);
   assert.equal(r.players[1].coins,before);assert.equal(r.pending.kind,'claim');
-  passes(r);assert.deepEqual(g.publicState(r).pending.options,counters);assert.equal(g.chooseCounter(r,'c',counter).ok,false);
+  if(early)ok(g.openCounter(r,'b'));else passes(r);
+  assert.equal(r.players[1].coins,before);
+  assert.deepEqual(g.publicState(r).pending.options,counters);assert.equal(g.chooseCounter(r,'c',counter).ok,false);
   ok(g.chooseCounter(r,'b',counter));assert.equal(r.pending.kind,'counterClaim');assert.equal(r.pending.claimantId,'b');assert.equal(r.players[1].coins,before-(counter==='swordsman'?5:0));
   assert.equal(g.chooseCounter(r,'b',counter).ok,false,'No repeated counter or double charge');assert(g.treasuryInvariant(r));
  }

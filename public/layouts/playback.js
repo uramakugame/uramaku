@@ -52,7 +52,7 @@
         if(frames[1]?.turn){
           const interim=frames[0];
           const log=feedback.newLogEntries(before.room,interim.room);
-          const outcome=panels.latestOutcome({log});
+          const outcome=panels.newCoinOutcome(before.room,interim.room)||panels.latestOutcome({log});
           history.push({...interim,outcome:outcome?.title,label:outcome?.detail||log.at(-1)||'Turn complete'});
           label=feedback.newLogEntries(interim.room,next.room)[0]||'Next turn';
         }
@@ -72,7 +72,7 @@
         cursor=1;
       }else{
         game.performAction(room,sora.id,'extort',host.id);
-        record('Choose Pass / Counter, then Enforce. Sora will challenge you.');
+        record('Choose Counter, then claim Magistrate (Enforce). Sora will challenge you.');
       }
     }else record(factions?'You’re Ren. Choose your first deck.':'You’re Ren. Play a move or choose Watch bots.');
 

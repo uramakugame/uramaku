@@ -34,7 +34,7 @@
         'Purge removed an influence. Nobody could challenge or counter this general action.')
     }],
     ['Defend your hand',{
-      defense:respond('challenge','Pass and counter','assassinate','Pass on the challenge, then try a counter. You can bluff when claiming a counter, too.'),
+      defense:respond('challenge','Counter an attack','assassinate','Choose Counter to close challenges for everyone. You can still allow the attack. Pass lets others challenge first.'),
       protect:respond('protect','Stop Extort','summon','Mei wants your coins. Try Intimidate to block her or Enforce to demand payment.'),
       privacy:respond('privacy','Authority or Gossip','intrigue','Keep your hand private with Authority or trade a glimpse with Gossip. You hold both roles.'),
       hide:respond('intrigue','Pay for secrecy','earn','The counter window has closed. Decide how much to pay to keep influences hidden from Mei.'),
@@ -136,7 +136,7 @@
       return [true,`Everyone started with ${v.room.handSize} influences and ${coins} coin${coins===1?'':'s'}. You received 1 more coin for taking the first turn.`];
     }
     if(item.id==='bluff')return challenged?[true,'Mei couldn’t prove Lord. Tax failed and she lost an influence.']:[false,'Mei collected 2 coins. Replay and try challenging her claim.'];
-    if(item.id==='defense'&&challenged)return [false,'Mei proved Assassin. The failed challenge and the attack cost you both influences. Try passing first.'];
+    if(item.id==='defense'&&challenged)return [false,'Mei proved Assassin. The failed challenge and the attack cost you both influences. Try Counter next time.'];
     if(item.id==='divinate')return [true,'The '+(inspect==='reverse'?'2nd':'1st')+' draw is now on top. You gained 1 coin and kept your original hand.'];
     if(item.id==='factionSummon'||item.id==='factionProof'){
       const deck=i18n.get(record.deck,'en');

@@ -62,6 +62,7 @@
     if(cmd==='play'&&kind==='turn'&&action&&!v.reason&&(!v.needsTarget||v.eligible.includes(target)))
       return ['action',{action,...(v.needsTarget?{targetId:target}:{})}];
     if(['claim','counterClaim'].includes(kind)&&['pass','challenge'].includes(cmd))return [cmd==='pass'?'passChallenge':'challenge',{}];
+    if(cmd==='open-counter'&&kind==='claim'&&game.earlyCounterOptions(v.room,you).length)return ['openCounter',{}];
     if(cmd==='counter'&&['counterOffer','information'].includes(kind))return ['counter',{counter:value}];
     if(cmd==='decline'&&kind==='counterOffer')return ['declineCounter',{}];
     if(cmd==='discard'&&kind==='summon')return ['summonChoice',{choice:'discard'}];
@@ -123,7 +124,7 @@
         if(key&&key!==warned){warned=key;root.UramakuAudio?.play('deadline');}
       }
       if(seconds)timer=setTimeout(countdown,200);
-      else for(const b of preview.querySelectorAll('[data-pass],[data-challenge]'))b.disabled=true;
+      else for(const b of preview.querySelectorAll('[data-pass],[data-open-counter],[data-challenge]'))b.disabled=true;
     }
     function paint(next){
       motion.clear(preview);
@@ -185,7 +186,8 @@
           q.decisionId===previous?.pending?.decisionId&&q.passedBy?.length>(previous?.pending?.passedBy?.length||0)){
         view=next;complete();return;
       }
-      const outcome=previous&&!opening?root.URAMAKU_PANELS.latestOutcome({log:feedback.newLogEntries(previous,room)}):null;
+      const panels=root.URAMAKU_PANELS;
+      const outcome=previous&&!opening?panels.newCoinOutcome(previous,room)||panels.latestOutcome({log:feedback.newLogEntries(previous,room)}):null;
       if(opening){
         // The lobby's deck is empty and its seats may still be in join order.
         const before={...room,players:room.players.map(p=>({...p,influenceCount:0})),
@@ -218,7 +220,7 @@
       }))return;
       if(response)root.UramakuAudio?.play('response');
       if(interim){
-        if(outcome?.action)interim.headline=outcome.title;
+        if(outcome?.title)interim.headline=outcome.title;
         paint(interim);motion.show(preview,old,interim,cmd,value,source);
         motion.pause(preview,()=>{
           if(!current()||!preview)return;

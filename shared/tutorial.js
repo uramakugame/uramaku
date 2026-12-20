@@ -21,7 +21,7 @@
  step('opening-proof','Mei challenges your Lord','メイが大名にチャレンジ',"Mei challenged your claim. You proved Lord and replaced it with Magistrate. Tax has already paid 2 coins, so you now have 4. Mei still has to choose an influence to lose before the next turn can begin. Continue to see Mei’s choice.","メイがチャレンジしました。あなたは大名を証明し、奉行に交換しました。徴税の2コインはすでに受け取り、所持金は4コインです。次のターンに進むには、メイが失う影響力を選ぶ必要があります。次へ進んでメイの選択を見ましょう。",next,m=>ok(game.loseInfluence(m.room,'mei',1)),m=>ok(game.challenge(m.room,'mei')));
  step('tax-result','Tax still pays 2 coins','徴税で2コインを得る',"Mei chose to lose Swordsman. That influence stays face up and permanently out of the deck; your proved Lord went to the reusable discard pile. Tax was paid when you proved the claim, so your balance is still 4. Your turn is over and Mei’s turn has begun.","メイは用心棒を失いました。そのカードは表向きのまま山札には戻りません。あなたが証明した大名は、再利用できる捨て札です。徴税は証明時に受け取り済みなので、所持金は4コインのままです。あなたのターンは終わり、メイのターンが始まりました。");
  step('mei-income','Mei receives Income','メイが収入を得る',"Mei received 1 coin as Income and now has 2. Each player automatically receives Income when their turn begins.","メイはターン開始時に収入1コインを受け取り、今は2コインです。各プレイヤーは自分のターンが始まると、自動的に収入を受け取ります。");
- step('mei-intrigue','Challenge or pass','チャレンジかパスか','Mei claims Courtesan and uses Intrigue against you. Pass to keep the option to counter. If you challenge, you give up that option.','メイが花魁の誘導をあなたに使います。カウンターできるようパスしましょう。自分でチャレンジすると対抗できません。',{type:'pass'},pass,m=>action(m,'mei','intrigue','you'));
+ step('mei-intrigue','Respond to Intrigue','誘導に応じる','Mei claims Courtesan and uses Intrigue against you. Pass lets others challenge first. Counter closes challenges for everyone. Either way, you can counter if the claim stands.','メイが花魁の誘導をあなたに使います。パスなら他の人のチャレンジを待ち、カウンターなら全員のチャレンジ受付を終了します。どちらでも宣言が成立すればカウンターできます。',{type:'pass'},pass,m=>action(m,'mei','intrigue','you'));
  step('gossip','Respond with Gossip','噂話で応じる','The claim stands. Only you, the target, can counter now. Claim Courtesan to block Intrigue with Gossip. Other players can challenge your counter.','宣言が成立しました。ここで対抗できるのは対象のあなただけです。花魁の噂話で誘導を阻止しましょう。ほかの人はあなたのカウンターにもチャレンジできます。',{type:'counter',counter:'courtesan'},m=>counter(m,'courtesan'));
  step('choose-gossip','Choose one influence','1枚だけ選ぶ','Gossip stands. Each of you chooses one influence to show privately. Select Magistrate. Mei has only one influence left, so she must show it. Neither of you pays.','噂話が成立しました。互いに手札を1枚だけ見せます。奉行を選んでください。メイは残り1枚なので自動的に決まります。支払いはありません。',{type:'choose',cardIndex:0},m=>ok(game.chooseCard(m.room,'you',0)));
  step('gossip-result','A bluff uncovered','ブラフを見抜く','Mei showed Assassin, so her Intrigue was a bluff. She saw only your Magistrate. Akira and Sora saw neither influence. Remember what you saw before the influences turn face down.','メイが見せたのはくノ一。誘導はブラフでした。メイが見たのはあなたの奉行だけです。アキラとソラにはどちらも見えません。カードが裏向きに戻る前に覚えておきましょう。',next,m=>{for(const id of ['you','mei'])ok(game.closeLook(m.room,id,1));});
@@ -74,9 +74,13 @@
   save(){this.checkpoints.push({index:this.index,round:this.round,room:clone(this.room)});}
   dispatch(input){
    const expected=this.step.input;
-   if(expected.type==='end'||Object.keys(expected).some(key=>input?.[key]!==expected[key]))return{ok:false,error:'followInstruction'};
+   const shortcut=expected.type==='pass'&&input?.type==='openCounter'&&game.earlyCounterOptions(this.room,game.privateState(this.room,'you')).length>0;
+   if(!shortcut&&(expected.type==='end'||Object.keys(expected).some(key=>input?.[key]!==expected[key])))return{ok:false,error:'followInstruction'};
    const saved={index:this.index,round:this.round,room:clone(this.room)};
-   try{this.step.run(this,input);this.index++;this.step.enter(this);if(saved.room.status==='playing'&&this.room.status==='playing'&&saved.room.turnNumber!==this.room.turnNumber&&game.publicState(this.room).turnPlayerId==='you')this.round++;this.save();return{ok:true};}
+   try{
+    if(shortcut)ok(game.openCounter(this.room,'you'));
+    else this.step.run(this,input);
+    this.index++;this.step.enter(this);if(saved.room.status==='playing'&&this.room.status==='playing'&&saved.room.turnNumber!==this.room.turnNumber&&game.publicState(this.room).turnPlayerId==='you')this.round++;this.save();return{ok:true};}
    catch(error){this.index=saved.index;this.round=saved.round;this.room=saved.room;throw error;}
   }
   back(){if(this.checkpoints.length<2)return false;this.checkpoints.pop();const previous=this.checkpoints.at(-1);this.index=previous.index;this.round=previous.round;this.room=clone(previous.room);return true;}

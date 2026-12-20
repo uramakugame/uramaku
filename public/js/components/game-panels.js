@@ -105,6 +105,44 @@
   const empty=count===0?word(pile.reshufflePending?'deckReshuffle':'deckEmpty',lang):'';
   return `<section class="panel game-deck-panel table-piles" aria-label="${esc(word('deckTitle',lang))}"><div class="player-roles pile-roles"><div class="pile-column draw-pile"><div class="deck-stack${count>1?' is-stacked':''}${count===0?' is-empty':''}" data-card-pile="draw">${count>0?cards.hidden({faction}):'<div class="deck-empty-slot"></div>'}${summonCard({room,you,lang})}</div><div class="deck-details" role="status" aria-live="polite" aria-atomic="true">${quantity('deckRemainingCount',count,'deck-count')}</div></div><div class="pile-column discard-pile"><div class="discard-stack${discard>1?' is-stacked':''}${discard===0?' is-empty':''}" data-card-pile="discard" aria-label="${esc(word('discardPileTitle',lang))}">${discard>0?cards.hidden({faction:discardFaction}):`<div class="deck-empty-slot"></div>`}</div><div class="deck-details">${quantity('discardPileCount',discard,'discard-count')}</div></div></div>${empty?`<small class="deck-empty-note">${esc(empty)}</small>`:''}</section>`;
  }
+ // One formatter for live snapshots, replays and the saved public history.
+ function coinOutcome(action,from,to,count,lang){
+  const coins=word(count===1?'oneCoin':'actionCoinCost',lang,{count});
+  const object=name=>name==='You'?(lang==='jp'?'あなた':'you'):name;
+  const values={from,to:object(to)||word('treasuryRecipient',lang),count,coins,player:to,target:object(from),action:i18n.action(action,lang)};
+  const payment=['enforce','curse','intrigue'].includes(action);
+  let key;
+  if(payment)key=from==='You'?'payOwnResult':'payCoinsResult';
+  else if(action==='extort')key=count===1?'outcomeExtortOne':'outcomeExtort';
+  else if(action==='loot')key=to==='You'?'lootOwnCoins':'lootCoins';
+  else key=to==='You'?'gainOwnCoins':'gainCoins';
+  const detail=from&&to?word('outcomeTransfer',lang,values):'';
+  return {action,title:word(key,lang,values),detail,payment};
+ }
+ function lastCoinOutcome(room,lang='en'){
+  const event=room.lastCoinAction;
+  if(!event)return null;
+  const name=id=>room.players.find(p=>p.id===id)?.name;
+  const from=name(event.fromId),to=name(event.toId);
+  if((event.fromId&&!from)||(event.toId&&!to))return null;
+  return coinOutcome(event.action,from,to,event.amount,lang);
+ }
+ function newCoinOutcome(before,room,lang='en'){
+  if(before?.status!=='playing'||before.code!==room.code||before.matchNumber!==room.matchNumber||
+     !(room.lastCoinAction?.number>(before.lastCoinAction?.number||0)))return null;
+  return lastCoinOutcome(room,lang);
+ }
+ function coinLogOutcome(entry,lang='en'){
+  let m;
+  if((m=entry.match(/^(.+?) takes Earn .* gains (\d+) coins?\.$/)))return coinOutcome('earn',null,m[1],+m[2],lang);
+  if((m=entry.match(/^(.+?) collects (\d+) coins? through (Tax|Divine|Divinate)\.$/)))return coinOutcome(m[3]==='Tax'?'tax':'divinate',null,m[1],+m[2],lang);
+  if((m=entry.match(/^(.+?) takes (\d+) coins? from (.+?) through Extort\.$/)))return coinOutcome('extort',m[3],m[1],+m[2],lang);
+  if((m=entry.match(/^(.+?) loots (\d+) coins? from (.+?) during Chaos\.$/)))return coinOutcome('loot',m[3],m[1],+m[2],lang);
+  if((m=entry.match(/^(.+?) uses Enforce against (.+?)’s Extort\. \2 pays (\d+) coins to \1\.$/)))return coinOutcome('enforce',m[2],m[1],+m[3],lang);
+  if((m=entry.match(/^(.+?) pays (\d+) coins? to the treasury for Curse\.$/)))return coinOutcome('curse',m[1],null,+m[2],lang);
+  if((m=entry.match(/^(.+?) pays (\d+) coins? to (.+?) to conceal information\.$/)))return coinOutcome('intrigue',m[1],m[3],+m[2],lang);
+  return null;
+ }
  // Read only public resolved outcomes. Income and pending declarations do not
  // replace the previous result; no hidden role or investigation payload is read.
  function latestOutcome(room,lang='en'){
@@ -116,20 +154,23 @@
    if(/claims .+? and declares|takes Earn |collects \d+ coins? through Tax|through Extort|loots \d+ coins?/.test(entry))attack=null;
    if((m=entry.match(/^(.+?) (?:claims (?:Assassin|Swordsman) and declares|uses) (Assassinate|Contract|Purge|Overthrow) (?:against )(.+?)(?: during Chaos \([45] coins\))?\.$/)))attack={from:m[1],to:m[3],action:actionNames[m[2]]};
    if((m=entry.match(/^(.+?) uses Retaliate against (.+?)’s Assassinate\./)))attack={from:m[1],to:m[2],action:'hireGuard'};
-   if((m=entry.match(/^(.+?) takes Earn .* gains (\d+) coins?\.$/)))result={action:'earn',title:m[1]+' · '+i18n.action('earn',lang),detail:word('outcomeGain',lang,{player:m[1],count:m[2]})};
-   else if((m=entry.match(/^(.+?) collects (\d+) coins? through Tax\.$/)))result={action:'tax',title:m[1]+' · '+i18n.action('tax',lang),detail:word('outcomeGain',lang,{player:m[1],count:m[2]})};
-   else if((m=entry.match(/^(.+?) takes (\d+) coins? from (.+?) through Extort\.$/)))result={action:'extort',title:word(m[2]==='1'?'outcomeExtortOne':'outcomeExtort',lang,{player:m[1],count:m[2],target:m[3]}),detail:word('outcomeTransfer',lang,{from:m[3],to:m[1],count:m[2]})};
-   else if((m=entry.match(/^(.+?) loots (\d+) coins? from (.+?) during Chaos\.$/)))result={action:'loot',title:m[1]+' → '+m[3]+' · '+i18n.action('loot',lang),detail:word('outcomeTransfer',lang,{from:m[3],to:m[1],count:m[2]})};
-   else if((m=entry.match(/^(.+?) uses Enforce against (.+?)’s Extort\. \2 pays (\d+) coins to \1\.$/)))result={action:'extort',title:m[1]+' · '+i18n.translate('Enforce',lang),detail:word('outcomeTransfer',lang,{from:m[2],to:m[1],count:m[3]})};
+   const coins=coinLogOutcome(entry,lang);
+   if(coins)result=coins;
    else if((m=entry.match(/^(.+?) has been eliminated\.$/)))result={action:attack?.to===m[1]?attack.action:null,title:word('playerEliminated',lang,{player:m[1]}),detail:''};
-   else if((m=entry.match(/^(.+?) loses (an influence|both influences)(?: \((.+?)\))?\.$/)))result={action:attack?.to===m[1]?attack.action:null,title:attack?.to===m[1]?attack.from+' → '+m[1]+' · '+actionWord(attack.action):word('influenceLost',lang),detail:word(m[2]==='both influences'?'outcomeLoss':'outcomeLossOne',lang,{player:m[1],count:m[2]==='both influences'?2:1})};
+   else if((m=entry.match(/^(.+?) loses (an influence|both influences)(?: \((.+?)\))?\.$/))){
+    const action=attack?.to===m[1]?attack.action:null;
+    const count=m[2]==='both influences'?2:1;
+    const title=action&&count===1?word('lossToAction',lang,{player:m[1],action:actionWord(action)}):
+     word(count===2?'outcomeLoss':'outcomeLossOne',lang,{player:m[1],count});
+    result={action,title,detail:''};
+   }
    else if(/uses (?:Authority|False Trail|Intimidate|Purify) to block|uses Renounce|returns the inspected|to the treasury for Curse|discards two (?:influences|cards) with Summon|uses Gossip with|investigates .+?\.|replaces an influence with Summon|discards the (?:influence|card) drawn with Summon|shares Intrigue information|successfully challenges|wins (?:the game|by accumulating)/.test(entry))result={title:i18n.translate(entry,lang),detail:''};
   }
   return result;
  }
  function outcome({room,lang='en'}){
   const item=latestOutcome(room,lang);
-  return `<section class="panel game-outcome-panel" aria-label="${esc(word('lastOutcome',lang))}"><div class="section-title">${esc(word('lastOutcome',lang))}</div>${item?`<div class="outcome-body">${item.action?`<img class="outcome-icon" src="${esc(art[item.action]||art.hireBlade)}" alt="">`:''}<div><strong>${esc(item.title)}</strong>${item.detail?`<p>${esc(item.detail)}</p>`:''}</div></div>`:`<p class="muted">${esc(word('noOutcome',lang))}</p>`}</section>`;
+  return `<section class="panel game-outcome-panel" aria-label="${esc(word('lastOutcome',lang))}"><div class="section-title">${esc(word('lastOutcome',lang))}</div>${item?`<div class="outcome-body">${item.action?`<img class="outcome-icon" src="${esc(art[item.action]||(item.action==='enforce'?art.summon:art.hireBlade))}" alt="">`:''}<div><strong>${esc(item.title)}</strong>${item.detail?`<p>${esc(item.detail)}</p>`:''}</div></div>`:`<p class="muted">${esc(word('noOutcome',lang))}</p>`}</section>`;
  }
  function actions({room,you,lang='en',allowedAction=null,renderAction=null}){
   const actions=engine().rolesInPlay(room).map(id=>roles[id].actionId);
@@ -141,14 +182,28 @@
    return `<button type="button" class="action ${classes}${action==='loot'?' riot-loot':action==='overthrow'?' riot-overthrow':''}${action==='purge'&&room.mandatoryPurge?' forced-purge':''}" data-action="${action}" data-tooltip="${esc(hint)}" ${disabled?'disabled':''}><img src="${art[action]}" alt="" class="action-portrait ${role?'portrait-'+role:'action-general-art'}"><b>${esc(i18n.action(action,lang))}</b></button>`;
   }).join('');
  }
+ function counterButton(you,lang,options,role,label){
+  // Only this viewer's private hand determines emphasis. Duplicate roles
+  // still get one button, and an unheld role remains selectable as a bluff.
+  const held=options.some(id=>you?.influences?.includes(id));
+  const hint=role?'':word('openCounterHint',lang);
+  const description=[hint,held?word(role?'heldRoleHint':'heldCounterHint',lang):''].filter(Boolean).join(' ');
+  const attr=role?`data-counter="${role}"`:'data-open-counter';
+  return `<button type="button" class="small counter-choice${held?' held':''}"${description?` aria-description="${esc(description)}"`:''}${hint?` title="${esc(hint)}"`:''} ${attr}>${esc(label)}</button>`;
+ }
  function counterButtons(room,you,lang){
-  return (room.pending?.options||[]).map(id=>{const role=room.roles[id],held=(you?.influences||[]).includes(id),label=word('claimCounter',lang,{role:i18n.role(id,lang),counter:lang==='jp'?role.counterJp:role.counter});return `<button type="button" class="small counter-choice${held?' held':''}" data-counter="${id}">${esc(label)}${id==='swordsman'?' · '+esc(word('actionCoinCost',lang,{count:room.rules?.costs.hireGuard??5})):''}</button>`;}).join('');
+  return (room.pending?.options||[]).map(id=>{
+   const role=room.roles[id];
+   const label=word('claimCounter',lang,{role:i18n.role(id,lang),counter:lang==='jp'?role.counterJp:role.counter});
+   const cost=id==='swordsman'?' · '+word('actionCoinCost',lang,{count:room.rules?.costs.hireGuard??5}):'';
+   return counterButton(you,lang,[id],id,label+cost);
+  }).join('');
  }
  function challenge({room,you,lang='en',lessonTitle,instruction}){
   const copy=feedback.challengeCopy(room,you,lang);
-  const q=room.pending;
-  const canCounter=q.kind==='claim'&&q.targetId===you?.id&&engine().counterOptions(room,q.action,you).length>0;
-  return `<p class="decision-question">${esc(lessonTitle||copy.title)}</p><p class="challenge-claim-summary">${esc(instruction||copy.summary)}</p><div class="row decision-buttons"><button type="button" class="small" data-challenge>${esc(word('challengeChoice',lang))}</button><button type="button" class="small" data-pass>${esc(word(canCounter?'passCounterChoice':'passChoice',lang))}</button></div>`;
+  const options=engine().earlyCounterOptions(room,you);
+  const shortcut=options.length?counterButton(you,lang,options,null,word('counter',lang)):'';
+  return `<p class="decision-question">${esc(lessonTitle||copy.title)}</p><p class="challenge-claim-summary">${esc(instruction||copy.summary)}</p><div class="row decision-buttons"><button type="button" class="small" data-challenge>${esc(word('challengeChoice',lang))}</button>${shortcut}<button type="button" class="small" data-pass>${esc(word('passChoice',lang))}</button></div>`;
  }
  function counter({room,you,lang='en'}){
   return `<p class="decision-question">${esc(word('counterQuestion',lang))}</p><div class="row decision-buttons">${counterButtons(room,you,lang)}<button type="button" class="small" data-decline>${esc(word('allowAction',lang))}</button></div>`;
@@ -223,6 +278,6 @@
   const own=debts.some(q=>q.loserId===you?.id);
   return `<p class="challenge-penalty-note" role="status">${esc(word(own?'challengeLossChoose':'challengeLossWaiting',lang,{players:debts.map(q=>room.players.find(p=>p.id===q.loserId)?.name||'').join(', ')}))}</p>`;
  }
- const api={actions,seasonNote,change,ability,generalHint,decision,roleHint,challenge,counter,information,influenceChoice,summon,deck,board,boardTreasury,matchInfo,outcome,latestOutcome,challengeLoss};
+ const api={actions,seasonNote,change,ability,generalHint,decision,roleHint,challenge,counter,information,influenceChoice,summon,deck,board,boardTreasury,matchInfo,outcome,latestOutcome,lastCoinOutcome,newCoinOutcome,coinLogOutcome,challengeLoss};
  if(node)module.exports=api;if(root)root.URAMAKU_PANELS=api;
 })(typeof window!=='undefined'?window:null);

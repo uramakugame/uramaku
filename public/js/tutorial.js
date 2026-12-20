@@ -103,6 +103,7 @@ function render(){
  bindCardDecision('[data-lose]',card=>handle({type:'loss',cardIndex:Number(card.dataset.lose)}));
  bindCardDecision('[data-summon-replace]',card=>{if(!document.getElementById('summonTray')?.hidden)handle({type:'replace',cardIndex:Number(card.dataset.summonReplace)});});
  bindCardDecision('[data-choose-card]',card=>handle({type:'choose',cardIndex:Number(card.dataset.chooseCard)}));
+ app.querySelectorAll('[data-open-counter]').forEach(button=>button.onclick=()=>handle({type:'openCounter'}));
  app.querySelectorAll('[data-pass]').forEach(button=>button.onclick=()=>handle({type:'pass'}));
  app.querySelectorAll('[data-challenge]').forEach(button=>button.onclick=()=>handle({type:'challenge'}));
  app.querySelectorAll('[data-counter]').forEach(button=>button.onclick=()=>handle(input.type==='information'?{type:'information',choice:button.dataset.counter}:{type:'counter',counter:button.dataset.counter}));

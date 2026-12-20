@@ -2,6 +2,8 @@
 
 **18 December 2026** · The biggest changes are who gets to respond to a claim, what can be proved to the table, and how Faction cards enter play. Shiki adds rules throughout the turn, from the opening deal to a win during Income.
 
+**Online timing update** — During the original challenge, the target can now select **Counter** to end the window for everyone, then claim a counter or allow the action. **Pass** retains the timing described below. This is an online playtest change. The comparison below records the printed rules at the time of review.
+
 ## Baseline and evidence
 
 I compared the source on [production main](https://github.com/uramakugame/uramaku/tree/db278078df65b54c6c5fa6d51937eb23aa52e0fb) with the latest physical materials. [Development](https://github.com/uramakugame/uramaku/tree/4a6385d6c20fe78535a18ad4fe6036a187dbe302) had the same source tree before this change. The comparison uses the repository. I could not independently check which build the public domain served.

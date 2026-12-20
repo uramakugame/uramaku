@@ -43,6 +43,10 @@ function step(r){
       }
       case 'claim':case 'counterClaim':{
         const id=choose(alive.filter(other=>other!==p&&!q.passedBy?.includes(other.id))).id;
+        if(id===target?.id&&g.earlyCounterOptions(r,target).length&&Math.random()<.5){
+          seen.add('openCounter');
+          return g.openCounter(r,id);
+        }
         return (Math.random()<.17?g.challenge:g.passChallenge)(r,id);
       }
       case 'counterOffer':return Math.random()<.5?g.chooseCounter(r,target.id,choose(q.options)):g.declineCounter(r,target.id);
@@ -111,5 +115,5 @@ for(let seats=2;seats<=6;seats++)for(let game=0;game<12;game++){
     throw e;
   }
 }
-for(const kind of ['payment','inspect','deckChoice','renounce','winterSummon','gossip','information'])assert(seen.has(kind),kind);
+for(const kind of ['openCounter','payment','inspect','deckChoice','renounce','winterSummon','gossip','information'])assert(seen.has(kind),kind);
 console.log(`${completed} complete matches, ${economic} wealth wins, ${chaos} Chaos snapshots. All cards and coins accounted for.`);

@@ -47,7 +47,7 @@ for(const lang of ['en','jp']){
 
 // Correct names appear in announcements; regular Purge remains normal mode.
 const source=app.slice(app.indexOf('function announcementForLog('),app.indexOf('function showActionAnnouncement('));
-const sandbox={};vm.runInNewContext(source,sandbox);
+const sandbox={window:{URAMAKU_PANELS:require('../../public/js/components/game-panels')},referenceLanguage:'en'};vm.runInNewContext(source,sandbox);
 assert.equal(sandbox.announcementForLog('Sora uses Overthrow against Akira during Chaos (5 coins).'),'Sora uses Overthrow against Akira');
 assert.equal(sandbox.announcementForLog('Sora uses Purge against Akira.'),'Sora uses Purge against Akira');
 console.log('Center announcements, private Intel control, action badges, and distinct Riot Overthrow regression checks passed.');
