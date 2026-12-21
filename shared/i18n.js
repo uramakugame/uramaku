@@ -111,6 +111,8 @@
    challengeFalse:{en:'Bluff caught',jp:'はったりが見破られました'},
    challengeReveal:{en:'{player} reveals {role}.',jp:'{player}が{role}を公開しました。'},
    challengeRevealYou:{en:'You reveal {role}.',jp:'あなたが{role}を公開しました。'},
+   discardReveal:{en:'{player} publicly discards {role}.',jp:'{player}が{role}を公開して捨てました。'},
+   discardRevealYou:{en:'You publicly discard {role}.',jp:'あなたが{role}を公開して捨てました。'},
    challengeBluff:{en:'{player} cannot prove {role}.',jp:'{player}は{role}を証明できませんでした。'},
    playerEliminated:{en:'{player} is eliminated',jp:'{player}が脱落しました'},
    youEliminated:{en:'You are eliminated',jp:'あなたは脱落しました'},

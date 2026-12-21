@@ -137,9 +137,9 @@
     const top=`<div class="kicker">${turn}${timer}</div>`;
     if(v.announcement){
       const text='<div role="status"><h2>'+escape(v.headline)+'</h2>'+(v.message?'<p>'+escape(v.message)+'</p>':'')+'</div>';
-      if(!v.proofRole)return top+text;
-      const card=cards.revealed({role:v.proofRole,name:i18n.role(v.proofRole,v.announcementLanguage)});
-      return top+`<div class="drawn" data-proof>${card}${text}</div>`;
+      if(!v.revealRole)return top+text;
+      const card=cards.revealed({role:v.revealRole,name:i18n.role(v.revealRole,v.announcementLanguage)});
+      return top+`<div class="drawn" data-reveal="${v.announcement}">${card}${text}</div>`;
     }
     if(kind==='finished')return '<div class="kicker">Match complete</div>'+title(escape(v.headline),escape(v.message||''));
     // When the same action still needs a private choice, show the payout
@@ -303,19 +303,24 @@
     // verdict, loss or victory takes its place. Never cover a private choice.
     const coins=panels.newCoinOutcome(before,room,lang);
     const result=coins&&!room.pending&&(coins.payment||room.status==='finished'||losses.size||room.challengeLosses?.length);
-    if(!fresh&&!losses.size&&!result)return [];
+    // A Faction deck choice can separate declaring Renounce from the
+    // exchange. Only the completed public move identifies a discard, even
+    // if the next turn has already advanced the season.
+    const discard=room.cardMoveNumber>before.cardMoveNumber&&room.cardMoves.findLast(move=>
+      move.number>before.cardMoveNumber&&move.reason==='renounce'&&move.shownRole);
+    if(!fresh&&!losses.size&&!result&&!discard)return [];
     const finalProof=fresh&&event.proved&&room.status==='finished'&&room.winType==='elimination'&&losses.has(event.challengerId);
     // A final transfer (e.g. Extort) settles with the loss, before victory.
     const showWithLoss=finalProof&&result;
     const t=(key,params)=>i18n.get(key,lang,params);
     const name=id=>id===you.id?(lang==='jp'?'あなた':'You'):room.players.find(p=>p.id===id)?.name;
     const frames=[];
-    function add(base,announcement,headline,message,duration){
+    function add(base,announcement,headline,message,duration,revealRole){
       // A payment or loss may already contain the next turn or the winner.
       // Keep the acting seat until every announcement for this turn has played.
       frames.push({...base,room:{...base.room,turnPlayerId:before.turnPlayerId,pending:null,challengeLosses:[]},
         kind:'waiting',action:null,drawer:false,eligible:[],target:null,chooseCard:false,
-        announcement,announcementLanguage:lang,headline,message,duration});
+        announcement,announcementLanguage:lang,headline,message,duration,revealRole});
     }
     if(fresh){
       const own=event.claimantId===you.id;
@@ -336,12 +341,10 @@
       }
       // The final opponent owes their last influence. There is no exchange
       // animation, so show the public role without exposing a hand position.
-      if(finalProof&&proof===old){
-        proof={...old,proofRole:event.role};
-      }
+      const revealRole=finalProof&&proof===old?event.role:null;
       add(proof,event.proved?'proof':'bluff',t(event.proved?'challengeTrue':'challengeFalse'),
         t(event.proved?(own?'challengeRevealYou':'challengeReveal'):'challengeBluff',
-          {player:name(event.claimantId),role:i18n.role(event.role,lang)}),1500);
+          {player:name(event.claimantId),role:i18n.role(event.role,lang)}),1500,revealRole);
     }
     const pending=new Set(losses.keys());
     let revealed=before.revealedCards.length;
@@ -363,6 +366,11 @@
         lossMessage(cards,player,own,out,game.lossDecision(before,id),lang);
       if(showWithLoss&&id===event.challengerId)add(base,'loss',headline,message+' '+coins.title,2500);
       else add(base,'loss',headline,message,cards.length>1?2000:1500);
+    }
+    if(discard){
+      const message=t(discard.playerId===you.id?'discardRevealYou':'discardReveal',
+        {player:name(discard.playerId),role:i18n.role(discard.shownRole,lang)});
+      add(next,'renounce',i18n.action('renounce',lang),message,1500,discard.shownRole);
     }
     if(result&&!showWithLoss)add(next,coins.payment?'payment':'coins',coins.title,coins.detail,1500);
     return frames;

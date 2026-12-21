@@ -53,7 +53,7 @@
       // action flight and sound alongside the loss, without replaying a claim.
       const direct=prior===old&&frame.announcement==='loss'&&['play','counter'].includes(cmd);
       show(preview,prior,frame,direct?cmd:frame.announcement);
-      pause(preview,()=>advance(frame),Math.max(frame.duration,pace?.[frame.announcement]||0));
+      pause(preview,()=>advance(frame),Math.max(frame.duration,pace?.[frame.announcement]||pace?.handoff||0));
     }
     advance(old);
     return true;
@@ -78,8 +78,8 @@
       moving.push(el);
       flip.animate(el,{faction:f,delay,duration:385});
     };
-    if(v.proofRole){
-      reveal(preview.querySelector('[data-proof] .room-role-card'),room.revealFactions?room.roles[v.proofRole]?.factionId:null);
+    if(v.revealRole){
+      reveal(preview.querySelector('[data-reveal] .room-role-card'),room.revealFactions?room.roles[v.revealRole]?.factionId:null);
     }
     if(old&&old.room.season!==room.season&&room.season){
       animate(stage,[{filter:'brightness(.82)'},{filter:'brightness(1.12)',offset:.58},{filter:'brightness(1)'}],780);

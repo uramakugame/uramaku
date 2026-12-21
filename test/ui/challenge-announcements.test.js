@@ -53,7 +53,7 @@ const read=(r,id)=>snapshot(game.publicState(r),game.privateState(r,id));
   assert(render(frames[0],'table').includes('<h2>Challenge</h2>'));
   assert(render(frames[1],'table').includes('<h2>Claim proved</h2>'));
   assert.equal(frames[1].room.cardMoves.length,1);
-  assert(!render(frames[1],'table').includes('data-proof'));
+  assert(!render(frames[1],'table').includes('data-reveal="proof"'));
   assert.equal(frames[1].room.players[1].influenceCount,2);
   assert.equal(frames[2].headline,'Mei is eliminated');
   assert.match(frames[2].message,/1 influence for a failed challenge and 1 to Assassinate/);
@@ -102,9 +102,9 @@ for(const factions of [false,true]){
       assert(html.includes(`<div class="kicker">${turn}</div>`));
       assert(!html.includes('Match complete'));
     }
-    assert(!challenge.includes('data-proof'));
-    assert.match(proof,/data-proof><div class="room-role-card portrait-lord"/);
-    assert(!proof.split('data-proof>')[1].split('</section>')[0].includes('data-influence-slot'));
+    assert(!challenge.includes('data-reveal="proof"'));
+    assert.match(proof,/data-reveal="proof"><div class="room-role-card portrait-lord"/);
+    assert(!proof.split('data-reveal="proof">')[1].split('</section>')[0].includes('data-influence-slot'));
     assert(!proof.includes('class="lost"'));
     assert.match(loss,/class="lost"><div class="room-role-card portrait-kingpin"/);
     assert(!loss.includes('Match complete'));
@@ -124,7 +124,7 @@ for(const factions of [false,true]){
   assert(game.challenge(r,'b').ok);
   const frames=announcementFrames(before,read(r,'b'));
   assert.deepEqual(frames.map(f=>f.announcement),['challenge','proof','loss']);
-  assert.equal(frames[1].proofRole,'kingpin');
+  assert.equal(frames[1].revealRole,'kingpin');
   assert.match(frames[2].message,/failed challenge.*Sora extorted 2 coins from Mei/);
   assert.equal(r.winner,'Sora');
 }
@@ -147,7 +147,7 @@ for(const factions of [false,true]){
   send();send();
   assert.match(h.app.querySelector('.prompt').textContent,/You challenge Sora/);
   timers.get(1200)();
-  assert(h.app.querySelector('[data-proof] .portrait-lord'));
+  assert(h.app.querySelector('[data-reveal="proof"] .portrait-lord'));
   assert(!h.app.querySelector('.lost'));
   assert(!h.document.getElementById('victoryDialog'));
   timers.get(1500)();
