@@ -37,14 +37,28 @@ body {transition:--sky .95s,--dusk 1s,--sun 1s,--petal .9s}
 [data-season=fall] {--dusk:#2c1719;--sky:#93432d;--sun:#ffbd6a;--petal:#ff9554}
 [data-season=winter] {--dusk:#101c30;--sky:#3d5872;--sun:#b3e1ff;--petal:#e5f7ff}
 
-/* Dialogs and reaction bubbles are mounted outside the table's shadow root. */
-:is(.rules-reference-modal,.victory-backdrop,.player-reaction-bubble)[data-season] {
+/* Shared controls and dialogs mounted outside the table's shadow root. */
+:is(.rules-reference-modal,.victory-backdrop,.player-reaction-bubble,.sound-controls)[data-season] {
   --season-paper:color-mix(in srgb,var(--petal) 20%,white);
   --season-muted:color-mix(in srgb,var(--season-paper) 82%,var(--sky));
   --season-rim:color-mix(in srgb,var(--sun) 48%,transparent);
   --season-panel:radial-gradient(ellipse at right top,transparent,var(--dusk) 80%),
     repeating-linear-gradient(15deg,#ffffff07 0 1px,transparent 1px 4px),
     color-mix(in srgb,var(--sky) 65%,var(--dusk));
+}
+
+.sound-controls[data-season] {
+  --sound-gold:var(--sun);--sound-text:var(--season-paper);--sound-edge:var(--season-rim);
+}
+.sound-controls[data-season]>button {
+  background:color-mix(in srgb,var(--sky) 30%,var(--dusk));color:var(--sun);
+}
+.sound-controls[data-season] .sound-settings-panel {background:var(--season-panel)}
+.sound-controls[data-season] button:is(:enabled:hover,:focus-visible,[aria-expanded=true]),
+.sound-controls[data-season] #testGameSound {background:var(--sun);color:var(--dusk)}
+.sound-controls[data-season] #testGameSound:hover {background:var(--season-paper)}
+@media(prefers-reduced-motion:no-preference){
+  .sound-controls {transition:--sky .95s,--dusk 1s,--sun 1s,--petal .9s}
 }
 
 /* Live matches pick up the season in the space around the board. The same

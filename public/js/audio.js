@@ -83,11 +83,21 @@
  const unlock=()=>{if(!muted)try{context();}catch{}};
  document.addEventListener('pointerdown',unlock,{once:true});
  document.addEventListener('keydown',unlock,{once:true});
+ // Use the frame on screen. Network state can already be a season ahead.
+ let displayedSeason=null;
+ function setSeason(season){
+  displayedSeason=season||null;
+  const controls=document.getElementById('uramakuSoundControls');
+  if(!controls||controls.getAttribute('data-season')===displayedSeason)return;
+  if(displayedSeason)controls.setAttribute('data-season',displayedSeason);
+  else controls.removeAttribute('data-season');
+ }
  function renderToggle(){
   const lang=window.URAMAKU_I18N?.getLanguage()||'en';
   const text=(key)=>window.URAMAKU_I18N?.get(key,lang)||key;
   let controls=document.getElementById('uramakuSoundControls');
   if(!controls){controls=document.createElement('div');controls.id='uramakuSoundControls';controls.className='sound-controls';(document.getElementById('matchBar')||document.body).appendChild(controls);}
+  setSeason(displayedSeason);
   controls.innerHTML=`<button id="uramakuSoundToggle" class="sound-toggle" type="button" aria-pressed="${!muted}" aria-label="${text(muted?'soundEnable':'soundMute')}">${muted?'🔇':'🔊'} ${text(muted?'soundOff':'soundOn')}</button><button id="uramakuSoundSettings" class="sound-settings-button" type="button" aria-expanded="${settingsOpen}" aria-controls="uramakuSoundPanel">${text('soundSettings')}</button><section id="uramakuSoundPanel" class="sound-settings-panel panel" aria-label="${text('soundSettings')}" ${settingsOpen?'':'hidden'}><div class="sound-panel-heading"><strong>${text('soundSettings')}</strong><button id="closeSoundSettings" type="button" aria-label="${text('soundClose')}">×</button></div>${[['master','soundMaster'],['gameplay','soundGameplay']].map(([key,label])=>`<label class="sound-volume-row" for="sound-${key}"><span>${text(label)}</span><output id="sound-${key}-value">${Math.round(settings[key]*100)}%</output><input id="sound-${key}" data-sound-volume="${key}" type="range" min="0" max="100" value="${Math.round(settings[key]*100)}"></label>`).join('')}<label class="sound-warning-row"><input id="soundDeadline" type="checkbox" ${settings.deadline?'checked':''}>${text('soundWarning')}</label><button type="button" id="testGameSound">${text('soundTest')}</button></section>`;
   controls.querySelector('#uramakuSoundToggle').onclick=()=>{muted=!muted;persist();renderToggle();controls.querySelector('#uramakuSoundToggle').focus();if(!muted)play('confirm');};
   controls.querySelector('#uramakuSoundSettings').onclick=()=>{settingsOpen=!settingsOpen;renderToggle();controls.querySelector(settingsOpen?'#sound-master':'#uramakuSoundSettings').focus();};
@@ -111,6 +121,6 @@
    block:'counter',gossip:'intrigue',investigate:'intrigue',disclose:'intrigue',income:'coin',coins:'coin',
    summonReplace:'replace',summonDiscard:'discard',summonWinter:'discard'}[event.type]||'confirm';
  }
- window.UramakuAudio={play,unlock,renderToggle,gameEvent};
+ window.UramakuAudio={play,unlock,renderToggle,gameEvent,setSeason};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',renderToggle);else renderToggle();
 })();

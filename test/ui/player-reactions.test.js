@@ -80,6 +80,8 @@ for(const round of [1,2,3,4]){
  r.roundNumber=round;
  assert(game.performAction(r,'a','earn').ok);
  const h=browser('en',false,true),timers=new Map();
+ h.value(require('node:fs').readFileSync(require.resolve('../../public/js/audio.js'),'utf8'));
+ h.window.UramakuAudio.renderToggle();
  h.context.setTimeout=(fn,ms)=>{timers.set(ms,fn);return ms;};
  h.context.clearTimeout=ms=>timers.delete(ms);
  h.value("roomCode='TEST'");
@@ -87,6 +89,7 @@ for(const round of [1,2,3,4]){
  const react=playerId=>h.handlers.reaction({roomCode:'TEST',playerId,reaction:'bold',expiresAt:Date.now()+3800});
  function check(season){
   assert.equal(h.app.querySelector('.stage').getAttribute('data-season'),season);
+  assert.equal(h.app.querySelector('#uramakuSoundControls').getAttribute('data-season'),season);
   const bubbles=h.document.querySelectorAll('[data-player-reaction]');
   assert.equal(bubbles.length,2);
   for(const bubble of bubbles)assert.equal(bubble.getAttribute('data-season'),season);
@@ -98,5 +101,7 @@ for(const round of [1,2,3,4]){
  assert.notEqual(before,after);
  paint();react('b');check(before);
  timers.get(pace.handoff)();check(after);
+ h.value('liveMatch.clear()');
+ assert(!h.document.getElementById('uramakuSoundControls').getAttribute('data-season'));
 }
 console.log('Both live reaction bubbles follow the visible table across all four season changes.');

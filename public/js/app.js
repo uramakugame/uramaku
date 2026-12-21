@@ -463,6 +463,7 @@ function render(){
  liveMatch?.clear();
  if(state?.status!=='lobby')roomNameDraft=null;
  const currentSeason=state?.status==='playing'?state.season:null;
+ window.UramakuAudio?.setSeason?.(currentSeason);
  if(currentSeason)document.body.setAttribute('data-season',currentSeason);
  else document.body.removeAttribute('data-season');
  window.URAMAKU_PROJECT.bind(app);reactionSession.sync();window.URAMAKU_RIOT_STATE?.sync(app,{room:state,lang:referenceLanguage});window.URAMAKU_INTEL?.sync(app,{code:state?.code??null,lang:referenceLanguage});

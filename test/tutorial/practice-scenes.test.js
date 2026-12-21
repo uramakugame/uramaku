@@ -25,6 +25,12 @@ const practice=(search='',enabled=true,animate=false)=>preview(search,enabled,an
   assert(h.find('#uramakuSoundPanel').hidden);
   h.click('#allLessons');
   assert(h.find('#practiceNav').hidden&&!h.find('footer'));
+  h.click('[data-lesson="spring"]');
+  assert.equal(sound.getAttribute('data-season'),'spring');
+  h.click('#uramakuSoundToggle');
+  assert.equal(sound.getAttribute('data-season'),'spring');
+  h.click('#allLessons');
+  assert(!sound.getAttribute('data-season'));
 }
 {
   const h=practice('?lesson=divinate&layout=compare',false);

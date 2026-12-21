@@ -23,6 +23,7 @@
   function library(focus=true){
     motion.clear(preview);
     model=lesson=null;
+    window.UramakuAudio?.setSeason?.(null);
     preview.removeAttribute('data-chaos');
     const menu=el('lessonLibrary');
     preview.innerHTML='';
@@ -62,6 +63,7 @@
     let data=snapshot;
     const current=data.room.season;
     preview.setAttribute('data-season',current||'');
+    window.UramakuAudio?.setSeason?.(current);
     preview.setAttribute('data-chaos',String(!!data.room.riot));
     const selected=keys.filter(key=>modes[key]);
     if(lessons){

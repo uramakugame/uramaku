@@ -98,4 +98,27 @@ function setup(){
   room.events.push({id:4,type:'shuffle'});
   assert.equal(evidence(room,you,memory).unseen.kingpin,3);
 }
+{
+  const {room,you,p,other}=setup(),memory={};
+  const defenses=()=>evidence(room,you,memory).history(p.id).defenses;
+  // Seeing the same event on multiple snapshots counts just once. Seeing
+  // Extort is a role claim, not evidence of an earlier Intimidate.
+  room.events=[{id:1,type:'claim',playerId:p.id,action:'extort',role:'kingpin'}];
+  assert.deepEqual(defenses(),{});
+  for(let i=1;i<=3;i++){
+    room.events.push({id:i*2,type:'counter',playerId:p.id,targetId:you.id,role:'kingpin',action:'intimidate'},
+      {id:i*2+1,type:'block',playerId:p.id,targetId:you.id,role:'kingpin',action:'extort'});
+    observe(memory,room,you);
+    assert.equal(defenses().kingpin,i);
+  }
+  room.events=Array.from({length:16},(_,i)=>({id:i+8,type:'income',playerId:other.id}));
+  assert.equal(defenses().kingpin,3);
+  assert.deepEqual(evidence(room,you,memory).history(other.id).defenses,{});
+  room.cardMoves=[{number:1,playerId:p.id,slot:0,reason:'summon'}];room.cardMoveNumber=1;
+  assert.deepEqual(defenses(),{});
+  room.events.push({id:24,type:'counter',playerId:p.id,role:'magistrate',action:'enforce'});
+  assert.equal(defenses().magistrate,1);
+  room.events.push({id:25,type:'loss',playerId:p.id,count:1});
+  assert.deepEqual(defenses(),{});
+}
 console.log('Seat privacy, physical odds, faction restrictions, inspections, exchanges, discards and rematch reset passed.');
