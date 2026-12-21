@@ -206,7 +206,9 @@
   return `<button type="button" class="small counter-choice${held?' held':''}"${description?` aria-description="${esc(description)}"`:''}${hint?` title="${esc(hint)}"`:''} ${attr}>${esc(label)}</button>`;
  }
  function counterButtons(room,you,lang){
-  return (room.pending?.options||[]).map(id=>{
+  // Presentation order is independent of the server's legal option list.
+  const rank=id=>roles[id].factionId==='order'?0:1;
+  return [...(room.pending?.options||[])].sort((a,b)=>rank(a)-rank(b)).map(id=>{
    const role=room.roles[id];
    const label=word('claimCounter',lang,{role:i18n.role(id,lang),counter:lang==='jp'?role.counterJp:role.counter});
    const cost=id==='swordsman'?' · '+word('actionCoinCost',lang,{count:room.rules?.costs.hireGuard??5}):'';

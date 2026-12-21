@@ -54,6 +54,11 @@ for(const src of assets){
 const css=fs.readFileSync(path.join(root,'public/layouts/layouts.css'),'utf8');
 assert.equal(css.split('{').length,css.split('}').length);
 assert(css.includes('@container board'));
+// Hover and keyboard focus must leave the selection dimming intact.
+for(const [,selector,styles] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
+  if(/\.(card-chosen|selected-card)\b/.test(selector)&&/:(hover|focus-visible)/.test(selector))
+    assert.doesNotMatch(styles,/\bopacity\s*:/,selector);
+}
 
 for(const layout of Object.keys(designs)){
   const {window,find,click,select,scene,drain}=preview('?layout='+layout+'&seats=6');

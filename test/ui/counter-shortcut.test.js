@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const game=require('../../shared/game');
 const {snapshot,command}=require('../../public/layouts/live');
 const {render}=require('../../public/layouts/views');
+const panels=require('../../public/js/components/game-panels');
 const browser=require('../helpers/browser-room-harness');
 
 function claim(action='extort',hand=['kingpin','magistrate','magistrate'],coins=5,round=1){
@@ -17,6 +18,23 @@ function claim(action='extort',hand=['kingpin','magistrate','magistrate'],coins=
   return r;
 }
 const view=(r,id)=>snapshot(game.publicState(r),game.privateState(r,id));
+// Keep the picker in faction order even for an already-open offer whose
+// options arrived in reverse. Held hints must never move a button.
+for(const [action,order,veil] of [
+  ['intrigue','lord','courtesan'],['curse','shrineMaiden','abbot'],
+  ['assassinate','swordsman','assassin'],['extort','magistrate','kingpin']
+]){
+  const r=claim(action,[veil,'lord','lord']);
+  assert(game.openCounter(r,'b').ok);
+  const room=game.publicState(r),you=game.privateState(r,'b');
+  const options=Object.freeze([veil,order]);
+  room.pending.options=options;
+  for(const lang of ['en','jp']){
+    const html=panels.counter({room,you,lang});
+    assert.deepEqual(html.match(/data-counter="[^"]+"|data-decline/g),
+      ['data-counter="'+order+'"','data-counter="'+veil+'"','data-decline']);
+  }
+}
 for(const layout of ['table','hand','gallery']){
   const r=claim();
   const target=view(r,'b');
@@ -33,7 +51,8 @@ for(const layout of ['table','hand','gallery']){
   assert(!picker.includes('data-challenge'));
   assert.equal((picker.match(/counter-choice held/g)||[]).length,2);
   assert.equal((picker.match(/data-counter="magistrate"/g)||[]).length,1);
-  assert(picker.includes('data-decline'));
+  assert(picker.indexOf('data-counter="magistrate"')<picker.indexOf('data-counter="kingpin"'));
+  assert(picker.indexOf('data-counter="kingpin"')<picker.indexOf('data-decline'));
   assert(!render(view(r,'c'),layout).includes('counter-choice'));
   assert(game.chooseCounter(r,'b','magistrate').ok);
   assert(!render(view(r,'a'),layout).includes('data-open-counter'));
