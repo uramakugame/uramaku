@@ -4,10 +4,11 @@ const game=require('../../shared/game');
 const bots=require('../../shared/bots');
 
 // Real public snapshots, with the other hands hidden from the acting bot.
-function position(name,sizes,coins,hand,{riot=false,bank=0,turn=0,round=0}={}){
+function position(name,sizes,coins,hand,{riot=false,bank=0,turn=0,round=0,classicCast=false}={}){
   const players=sizes.map((count,i)=>({id:String(i),name:i?'Seat '+i:name,alive:true,
     coins:coins[i],influences:i?Array(count).fill('lord'):hand}));
   const r=game.createGame('TEST',players[0]);
+  if(classicCast)assert(game.configureShiki(r,'0',{enabled:true,seasons:true,handSize:2,cast:game.BASE_ROLES}).ok);
   Object.assign(r,{status:'playing',players,turn,turnNumber:1,roundNumber:round||1,
     shiki:!!round||sizes.includes(3),seasons:!!round,treasuryMode:riot,treasuryCoins:riot?bank:null,
     economyWinThreshold:riot?16:null,challengeTimerEnabled:false});
@@ -98,5 +99,78 @@ for(const name of ['Mei','Akira','Sora','Ren']){
     riot.room.events=[{id:1,type:'coins',action:'loot'},{id:2,type:'coins',action:'loot'}];
     assert.equal(riot.move()[1],coins===9?'loot':'overthrow');
   }
+}
+// Two-card Shiki Seasons without Shrine Maiden or Abbot. Compare the
+// same dice and seats, changing only the number of successful defenses.
+{
+  const p=position('Akira',[1,1,1],[2,4,0],['kingpin'],{round:5,classicCast:true});
+  const tries=[];
+  for(let blocks=0;blocks<=3;blocks++){
+    seed=123;
+    let count=0;
+    for(let i=0;i<300;i++)if(p.move(random)[1]==='extort')count++;
+    tries.push(count);
+    p.room.events.push({id:blocks*2+1,type:'counter',playerId:'1',targetId:'0',role:'kingpin',action:'intimidate'},
+      {id:blocks*2+2,type:'block',playerId:'1',targetId:'0',action:'extort',role:'kingpin'});
+  }
+  assert(tries[0]>tries[1]&&tries[1]>tries[2]&&tries[2]>=tries[3]&&tries[3]===0,JSON.stringify(tries));
+  p.room.players[2].coins=4;
+  assert.deepEqual(p.move(),['performAction','extort','2']);
+}
+{
+  const p=position('Sora',[1,1,1],[2,5,0],['courtesan'],{round:5,classicCast:true});
+  const table=bots.createTable();
+  p.you.privateInvestigations={'1':{0:'kingpin'}};
+  table.observe(p.room,p.you);
+  p.you.privateInvestigations={}; // Close the private reveal.
+  const decide=()=>table.decide(p.room,p.you,random);
+  for(let i=0;i<100;i++)assert.notDeepEqual(decide(),['performAction','intrigue','1']);
+  p.room.cardMoves=[{number:1,playerId:'1',slot:0,reason:'proof',shownRole:'kingpin'}];
+  p.room.cardMoveNumber=1;p.room.discardPile.count=1;
+  assert(Array.from({length:100},decide).some(([,a,t])=>a==='intrigue'&&t==='1'));
+}
+for(const name of ['Mei','Akira','Sora','Ren']){
+  // Extort now puts the Kingpin in range of a Fall Purge. Either
+  // challenge or commit to a counter, even after a normal pass.
+  const p=position(name,[1,1],[2,4],['courtesan'],{round:6,turn:1,classicCast:true});
+  p.claim('extort','kingpin','0');
+  for(const roll of [0,.5,.999])assert(['challenge','openCounter'].includes(p.move(roll)[0]));
+  p.you.privateInvestigations={'1':{0:'kingpin'}};
+  assert.deepEqual(p.move(0),['openCounter']);
+  p.room.pending={kind:'counterOffer',targetId:'0',claimantId:'1',action:'extort',options:['magistrate','kingpin']};
+  assert.equal(p.move(.999)[0],'chooseCounter');
+  // Do not risk a bluff when the remaining balance still wins first.
+  p.room.players[0].coins=p.you.coins=7;
+  assert.deepEqual(p.move(.999),['declineCounter']);
+  // A theft can also take away the only affordable genuine elimination.
+  const strike=position(name,[1,1],[2,1],['assassin'],{round:6,turn:1,classicCast:true});
+  strike.claim('extort','kingpin','0');
+  strike.you.privateInvestigations={'1':{0:'kingpin'}};
+  assert.deepEqual(strike.move(.999),['openCounter']);
+  strike.you.influences=['courtesan'];
+  assert.deepEqual(strike.move(.999),['passChallenge']);
+  strike.room.events=[{id:1,type:'coins',action:'extort',fromId:'0',toId:'1',amount:2}];
+  assert.deepEqual(strike.move(.999),['openCounter']);
+  // Privately exposed bluffs are a last resort. Public contradictions
+  // and absent roles remain off limits even with no safe turn left.
+  const loss=position(name,[1,1],[4,7],['courtesan'],{round:7,classicCast:true});
+  loss.you.intelKnownBy=[['1']];loss.you.privateInvestigations={'1':{0:'kingpin'}};
+  assert(['assassinate','hireBlade'].includes(loss.move()[1]));
+  loss.room.revealedCards=Array(3).fill({role:'assassin'});
+  assert.equal(loss.move()[1],'hireBlade');
+  loss.room.revealedCards.push(...Array(3).fill({role:'swordsman'}));
+  assert.equal(loss.move()[1],'earn');
+}
+// The rival cannot Purge immediately, but can Earn in Spring and finish
+// in Summer. If we can get to seven first, keep the safe plan instead.
+{
+  const p=position('Sora',[1,1],[3,3],['courtesan'],{round:8,classicCast:true});
+  // The rival acts first after the season wraps.
+  p.room.players.reverse();
+  assert.equal(p.move()[1],'extort');
+  p.you.privateInvestigations={'1':{0:'kingpin'}};
+  assert.equal(p.move()[1],'assassinate');
+  p.room.players[1].coins=p.you.coins=4;
+  assert.equal(p.move()[1],'earn');
 }
 console.log('Bot priorities, wealth denial, helpful attacks, public evidence and opening caution passed.');

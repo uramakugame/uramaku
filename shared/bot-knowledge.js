@@ -21,7 +21,7 @@ function observe(memory,room,you){
   const recycled=fresh.some(e=>e.type==='shuffle');
   const piles=room.factionPiles?.draw||{standard:room.drawPile.count};
   for(const p of room.players)if(!memory.players.has(p.id)){
-    memory.players.set(p.id,{known:{},claims:{},absent:new Set(),bluffs:0,proofs:0,challenges:0});
+    memory.players.set(p.id,{known:{},claims:{},defenses:{},absent:new Set(),bluffs:0,proofs:0,challenges:0});
   }
   // No proof or discard remains unavailable after a shuffle. If observation
   // begins mid-match, never assume an old exchange is still in the discard.
@@ -36,6 +36,10 @@ function observe(memory,room,you){
     const player=memory.players.get(event.playerId);
     if(event.type==='claim'||event.type==='counter'){
       player.claims[event.role]=(player.claims[event.role]||0)+1;
+      // Count defensive uses separately from action claims. By the
+      // next action a challenge will have caused a loss or a replacement,
+      // clearing this evidence. Only uncontested counters accumulate.
+      if(event.type==='counter')player.defenses[event.role]=(player.defenses[event.role]||0)+1;
     }else if(event.type==='challenge'){
       const speaker=memory.players.get(event.claimantId);
       memory.players.get(event.challengerId).challenges++;
@@ -44,7 +48,7 @@ function observe(memory,room,you){
     }else if(event.type==='loss'||event.type==='elimination'){
       // Surviving slots may have shifted. The current private snapshot below
       // supplies any observations the rules engine can still confirm.
-      player.known={};player.claims={};
+      player.known={};player.claims={};player.defenses={};
       if(event.playerId===you.id)memory.seenBy=[];
     }else if(event.type==='returnInspection'&&event.playerId===you.id&&previous?.kind==='inspect'){
       memory.inspected=previous.draw;
@@ -54,7 +58,7 @@ function observe(memory,room,you){
     const player=memory.players.get(move.playerId);
     delete player.known[move.slot];
     if(move.playerId===you.id)delete memory.seenBy[move.slot];
-    player.claims={};player.absent.clear();
+    player.claims={};player.defenses={};player.absent.clear();
     if(!previous&&(recycled||events[0]?.id>1))continue;
     if(move.shownRole)memory.publicDiscards.push(move.shownRole);
     else if(move.reason==='renounce'&&move.playerId===you.id&&previous?.hand[move.slot]){

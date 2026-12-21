@@ -5,6 +5,34 @@ const html=fs.readFileSync(require.resolve('../../public/tutorial.html'),'utf8')
 assert(!/socket\.io|tutorial\.js|app\.js/.test(html));
 const practice=(search='',enabled=true,animate=false)=>preview(search,enabled,animate,html);
 {
+  const h=practice();
+  const sound=h.find('.practice-tools #uramakuSoundControls');
+  assert(sound&&!h.find('footer')&&h.find('#practiceNav').hidden);
+  h.click('#uramakuSoundSettings');
+  assert(!h.find('#uramakuSoundPanel').hidden);
+  const volume=h.find('#sound-master');
+  volume.value='38';volume.oninput();
+  assert.equal(h.find('#sound-master-value').textContent,'38%');
+  h.click('#closeSoundSettings');
+  h.click('[data-lesson="deal"]');
+  assert.equal(h.find('.practice-tools #uramakuSoundControls'),sound);
+  assert(!h.find('#practiceNav').hidden);
+  for(const id of ['allLessons','scene','reset'])assert(h.find('.practice-tools #practiceNav #'+id));
+  assert.match(h.find('.prompt').textContent,/6 types of influence.*3 copies of each/);
+  h.click('#uramakuSoundSettings');
+  assert.equal(h.find('#sound-master').getAttribute('value'),'38');
+  h.dispatchDocument('keydown',{key:'Escape',preventDefault(){}});
+  assert(h.find('#uramakuSoundPanel').hidden);
+  h.click('#allLessons');
+  assert(h.find('#practiceNav').hidden&&!h.find('footer'));
+  h.click('[data-lesson="spring"]');
+  assert.equal(sound.getAttribute('data-season'),'spring');
+  h.click('#uramakuSoundToggle');
+  assert.equal(sound.getAttribute('data-season'),'spring');
+  h.click('#allLessons');
+  assert(!sound.getAttribute('data-season'));
+}
+{
   const h=practice('?lesson=divinate&layout=compare',false);
   assert(!h.find('#lessonLibrary').hidden);
   assert.equal(h.find('.course-intro h1').textContent,'Tutorials');

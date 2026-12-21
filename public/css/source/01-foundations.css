@@ -162,11 +162,6 @@ img[src*="/assets/portraits/magistrate.jpg"]{object-position:47% 24%!important}
 
 .rule-japanese-effect{display:block;margin-top:5px;color:#685748;font-size:.84em;line-height:1.4;white-space:normal}
 
-/* Optional audio, independent of the game UI re-render cycle. */
-.sound-toggle{position:fixed;bottom:16px;right:16px;z-index:1000;background:#302b2b;color:#f0e2c4;border:1px solid #9a7a4d;border-radius:18px;padding:7px 12px;font-size:12px;cursor:pointer;box-shadow:0 2px 8px #0004}
-.sound-toggle:hover{background:#44352d}
-.sound-toggle:focus-visible{outline:3px solid #cda76d;outline-offset:2px}
-
 .howto-modal{max-width:640px}.howto-steps{padding-left:23px;margin:18px 0;display:grid;gap:12px;line-height:1.5}.howto-steps li{padding-left:4px}.howto-steps strong{color:#795327}.howto-note{font-size:13px;line-height:1.5;background:#f4e9d5;padding:10px 12px;border-radius:6px;margin:10px 0}
 
 /* Non-blocking, draggable and resizable rules reference. */

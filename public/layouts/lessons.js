@@ -12,7 +12,9 @@
   const riot=(coins,hand=['lord','courtesan'])=>({riot:true,coins,hand});
   const groups=[
     ['First steps',{
-      deal:deal('Your opening hand','Start the deal. You start with 2 hidden influences. Lose both and you’re out.'),
+      deal:deal('Your opening hand',i18n.get('tutorialDeck',i18n.getLanguage(),{
+        types:root.URAMAKU_GAME.BASE_ROLES.length,copies:root.URAMAKU_GAME.ROLE_COPIES
+      })),
       earn:play('earn','Choose Earn. This general action gives you a coin without making a role claim.',
         'You gained 1 coin. Earn is separate from the income you receive at the start of a turn.'),
       tax:play('tax','Select Tax or your Lord, then claim Lord. A player can challenge a role claim.',

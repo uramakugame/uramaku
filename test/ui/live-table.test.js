@@ -160,3 +160,35 @@ console.log('Live room, private solo lobby and explicit bot start, private decis
   const markup=panels.challenge({room:g.publicState(r),you:g.privateState(r,target.id)});
   assert(markup.includes('data-pass>Pass</button>'),'Contract has no counter');
 }
+
+// A late reply must release the request without replacing the prompt or
+// pausing the current animation. A subsequent notice gets its own lifetime.
+for(const control of ['[data-pass]','[data-open-counter]']){
+  const r=fixture(),[actor,target]=r.players;
+  actor.coins=7;
+  r.challengeTimerEnabled=false;
+  assert(g.performAction(r,actor.id,'assassinate',target.id).ok);
+  const h=roomHarness('en',false,true),timers=new Map();
+  let serial=0;
+  h.context.setTimeout=(fn,delay)=>{timers.set(++serial,{fn,delay});return serial;};
+  h.context.clearTimeout=id=>timers.delete(id);
+  h.value("roomCode='LIVE'");
+  h.handlers.state({room:g.publicState(r),you:g.privateState(r,target.id)});
+  const board=h.app.querySelector('#preview'),prompt=h.app.querySelector('.prompt');
+  h.click(control);
+  assert(board.inert);
+  const label=h.app.querySelector('#liveNotice');
+  const message='This decision is no longer available.';
+  h.handlers.notice({message});
+  assert(!board.inert&&!label.hidden);
+  assert.equal(label.getAttribute('role'),'status');
+  assert.equal(label.textContent,message);
+  const first=serial;
+  h.handlers.notice({message:'The challenge window has expired.'});
+  assert(!timers.has(first));
+  assert.equal(timers.get(serial).delay,3000);
+  timers.get(serial).fn();
+  assert(label.hidden);
+  assert.equal(h.app.querySelector('.prompt'),prompt);
+  assert.equal(h.sent.length,1);
+}

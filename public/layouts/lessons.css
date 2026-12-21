@@ -1,16 +1,22 @@
 /* Practice uses the shared board's palette, art and typography. */
-body {--chrome:104px;display:flex;flex-direction:column;min-height:100svh;background:
+body {--chrome:58px;display:flex;flex-direction:column;min-height:100svh;background:
   radial-gradient(ellipse at 47% 0%,#30524a73,transparent 66%),#102320}
 body>main {flex:auto}
-#tools.practice-tools {flex-direction:row;flex-wrap:wrap;min-height:58px;height:auto;gap:8px;padding:7px clamp(12px,3vw,48px);
-  justify-content:space-between;background:#0d1918;border-bottom-color:#ffe3af2b}
-.practice-tools a {color:#f8dca4;text-decoration:none;font:600 14px var(--sans);padding-block:10px}
+.practice-tools {
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;height:var(--chrome);
+  padding:7px clamp(12px,3vw,48px);background:#0d1918;border-bottom:1px solid #ffe3af2b
+}
+.practice-tools a {justify-self:start;color:#f8dca4;text-decoration:none;font:600 14px var(--sans);padding-block:10px}
 .practice-tools a:hover {text-decoration:underline}
-#tools.practice-tools #practiceNav {gap:7px;flex-wrap:nowrap}
-#tools.practice-tools #practiceNav>* {background:#1d3330;color:#fbf1de;border-color:#f3da9c40}
-#tools.practice-tools #practiceNav button:hover {background:#3c5248}
-#tools.practice-tools #scene {width:clamp(176px,23vw,286px)}
-#tools.practice-tools #reset {font-size:20px}
+.practice-tools .sound-controls {grid-column:3;grid-row:1;justify-self:end}
+#practiceNav {grid-column:2;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0}
+#practiceNav :is(button,select) {
+  background:#1d3330;color:#fbf1de;border:1px solid #f3da9c40;border-radius:7px;
+  padding:6px 11px;min-height:36px;font:500 13px/1.25 var(--sans);white-space:nowrap
+}
+#practiceNav :is(button,select):hover {background:#3c5248}
+#practiceNav #scene {width:clamp(176px,23vw,286px);min-width:0;text-overflow:ellipsis}
+#practiceNav #reset {font-size:20px;line-height:1;width:36px;padding:0;flex-shrink:0}
 #practiceNav[hidden],#lessonLibrary[hidden],#preview[hidden] {display:none}
 #lessonLibrary {max-width:1240px;margin:auto;padding:clamp(24px,4vw,64px) 4vw 64px;color:#fbf1de}
 .course-intro {display:flex;align-items:center;flex-wrap:wrap;gap:22px;justify-content:space-between;
@@ -33,14 +39,17 @@ body>main {flex:auto}
 .lesson-tile strong {display:block;font:500 clamp(17px,1.34vw,22px)/1.12 var(--serif)}
 .lesson-tile b {margin-left:auto;padding-inline:3px;color:#c0c8bb;font-size:16px}
 .lesson-tile.complete b {color:#99e3c5}
-footer {background:#0d1918;color:#bed0c8}
 @media(max-width:1060px){
   .lesson-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+@media(max-width:900px){
+  body:has(#practiceNav:not([hidden])) {--chrome:100px}
+  .practice-tools {grid-template-columns:1fr auto;row-gap:6px}
+  .practice-tools .sound-controls {grid-column:2}
+  #practiceNav {grid-column:1/-1;grid-row:2;width:min(100%,500px);justify-self:center}
+  #practiceNav #scene {flex:1}
+}
 @media(max-width:760px){
-  body {--chrome:161px}
-  #tools.practice-tools #practiceNav {order:3;width:100%}
-  #tools.practice-tools #scene {flex:1;min-width:0;max-width:330px}
   .lesson-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
   .lesson-tile {gap:8px;padding:8px}
   .lesson-tile img {width:36px;height:50px}
