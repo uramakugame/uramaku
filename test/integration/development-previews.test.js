@@ -45,8 +45,17 @@ async function check(config){
     }else assert.equal(page,home);
   }
   for(const path of ['/layouts/','/layouts/index.html','/layouts/?example=proof','/layouts/?example=enforce',
-    '/layouts/?watch=1','/layouts/entrance.js','/layouts/review.js','/layouts/review.css','/layouts/playback.js','/layouts/%72eview.js']){
+    '/layouts/bots.html','/layouts/?watch=1','/layouts/entrance.js','/layouts/review.js','/layouts/review.css','/layouts/playback.js','/layouts/%72eview.js']){
     await read(path,config.previews?200:404);
+  }
+  if(config.previews){
+    const scenes=await read('/layouts/?modes=riot&scene=enforce');
+    for(const id of ['scene','count','season','reset'])assert(scenes.includes('id="'+id+'"'));
+    assert(scenes.includes('/layouts/controls.js'));
+    assert(scenes.includes('/layouts/bots.html'));
+    for(const url of ['/layouts/bots.html','/layouts/?example=proof','/layouts/?watch=1']){
+      assert((await read(url)).includes('/layouts/review.js'));
+    }
   }
   await read('/js/components/entrance.js',404);
   for(const path of ['/tutorial.html','/layouts/board.js','/layouts/live.js','/layouts/layouts.css','/layouts/controls.js','/layouts/lessons.js','/shared/game.js'])await read(path);

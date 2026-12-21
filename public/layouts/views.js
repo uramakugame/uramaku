@@ -44,10 +44,12 @@
         ${coin(room.treasuryCoins)}<small>${game.wealthShortfall(room)?i18n.get('eliminationOnly','en'):'Win at '+(room.economyWinThreshold??'—')}</small></div>`:'';
     return `<header class="mast">
       <h1>Uramaku</h1>
-      <div class="mode">${modes.join(' + ')||'Classic'} <span>·</span> ${v.count} players</div>
-      <div class="round">${room.season?`<b class="season-name">${i18n.get(room.season,'en')}</b>`:''}
-        ${room.pending?.purpose==='draft'||v.kind==='ready'?'Opening draw':`Round <b>${room.roundNumber}</b><span>Turn <b>${room.turnNumber}</b></span>`}</div>
-      ${coins}<div class="decks">${stacks}<span class="spent" title="Discard pile" aria-label="Discard pile, ${room.discardPile.count} influence${room.discardPile.count===1?'':'s'}"><i aria-hidden="true"></i>${room.discardPile.count}</span></div>
+      <div class="match-details">
+        <div class="round">${room.season?`<b class="season-name">${i18n.get(room.season,'en')}</b>`:''}
+          ${room.pending?.purpose==='draft'||v.kind==='ready'?'Opening draw':`Round <b>${room.roundNumber}</b><span>Turn <b>${room.turnNumber}</b></span>`}</div>
+        ${coins}<div class="decks">${stacks}<span class="spent" title="Discard pile" aria-label="Discard pile, ${room.discardPile.count} influence${room.discardPile.count===1?'':'s'}"><i aria-hidden="true"></i>${room.discardPile.count}</span></div>
+      </div>
+      <div class="mode">${modes.join(' + ')||'Classic'} <span>· ${v.count} players</span></div>
     </header>`;
   }
   function face(v,id,i){
@@ -182,7 +184,7 @@
     if(kind==='purgeIntro')return top+title('Mei uses Purge on you')+
       '<div class="buttons">'+cmd('continue','Continue','','primary')+'</div>';
     if(kind==='lose'){
-      const loss=v.live&&game.lossDecision(room,you.id);
+      const loss=game.lossDecision(room,you.id);
       if(loss?.lossCount>1)return top+title(panels.influenceChoice('lose',loss.lossCount,you.selectedSlots.length,i18n.getLanguage()),escape(loss.reason||''));
       const reason=loss?.lossCount===1?lossCause(loss,loss.lossCount).action||loss.reason:loss?.reason;
       return top+title('Lose an influence',(reason?escape(reason)+' · ':'')+'Select one of your influences to turn face up permanently.');

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>URAMAKU · Bot table</title>
+  <link rel="stylesheet" href="/css/game.css">
+  <link rel="stylesheet" href="/css/season-table.css">
+  <link rel="stylesheet" href="/css/live-match.css">
+  <link rel="stylesheet" href="/layouts/review.css">
+  <link rel="preload" as="style" href="/layouts/layouts.css">
+</head>
+<body>
+  <div id="app"><div class="loading">Loading bot table…</div></div>
+  <div id="reviewControls" hidden>
+    <div class="transport" role="group" aria-label="Match playback">
+      <button id="backStep" type="button">Back</button>
+      <button id="autoPlay" type="button" aria-pressed="false">Auto</button>
+      <button id="nextStep" type="button">Next</button>
+    </div>
+    <div id="stepStatus" aria-live="polite" aria-atomic="true">
+      <b id="stepCount"></b><span id="stepLabel"></span>
+    </div>
+    <div class="live-tools-end">
+      <button id="watchSeat" type="button" aria-pressed="false">Watch bots</button>
+      <button id="matchRules" type="button">How to Play</button>
+      <button id="newMatch" type="button">New game</button>
+    </div>
+  </div>
+  <dialog id="setup" aria-labelledby="setupTitle">
+    <header><h2 id="setupTitle">Bot table</h2><button id="closeSetup" aria-label="Close">×</button></header>
+    <p>Play as Ren against Mei, Akira and Sora. Starting a new game clears this replay.</p>
+    <form action="/layouts/bots.html" method="get">
+      <fieldset>
+        <legend>Optional modes</legend>
+        <label hidden id="shikiOption"><input name="shiki" id="shiki" type="checkbox" value="1">Shiki</label>
+        <label hidden id="seasonsOption"><input name="seasons" id="seasons" type="checkbox" value="1">Seasons</label>
+        <label><input name="factions" id="factions" type="checkbox" value="1">Factions</label>
+        <label><input name="riot" id="riot" type="checkbox" value="1">Riot</label>
+      </fieldset>
+      <button type="submit">Deal a new game</button>
+    </form>
+    <h3>Jump to a decision</h3>
+    <a href="?example=proof">Mei proves Lord <span>Factions · Replacement draw</span></a>
+    <a href="?example=enforce">Sora challenges Enforce <span>Factions · Last influence</span></a>
+    <a href="/layouts/">Test scenes and layouts</a>
+    <a class="exit" href="/">Return to lobby</a>
+  </dialog>
+  <noscript>Turn on JavaScript to play against bots.</noscript>
+  <script src="/shared/i18n.js"></script>
+  <script src="/shared/roles.js"></script>
+  <script src="/shared/game.js"></script>
+  <script src="/shared/bot-knowledge.js"></script>
+  <script src="/shared/bot-strategy.js"></script>
+  <script src="/shared/bots.js"></script>
+  <script src="/js/config/action-assets.js"></script>
+  <script src="/js/audio.js"></script>
+  <script src="/js/components/game-feedback.js"></script>
+  <script src="/js/components/role-cards.js"></script>
+  <script src="/js/components/card-flip.js"></script>
+  <script src="/js/components/card-motion.js"></script>
+  <script src="/js/components/game-panels.js"></script>
+  <script src="/js/components/guide.js"></script>
+  <script src="/layouts/board.js"></script>
+  <script src="/layouts/views.js"></script>
+  <script src="/layouts/motion.js"></script>
+  <script src="/layouts/live.js"></script>
+  <script src="/layouts/playback.js"></script>
+  <script src="/layouts/review.js"></script>
+</body>
+</html>

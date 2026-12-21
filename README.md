@@ -55,11 +55,13 @@ The [solo server](server/bots.js) allows 3 seconds before the first bot responds
 
 During a Seasons match the guide follows the table’s colors. At 860px and below the match toolbar is hidden to give the board more space.
 
-## Step through a bot game
+## Test scenes and step through a bot game
 
 The sample lobby and review table are available locally and on the Railway `development` branch. The server checks `RAILWAY_GIT_BRANCH` first, then the Railway environment name. Production without a development identifier keeps previews disabled. On `main`, a sample lobby link opens the regular home page and the review table is unavailable.
 
-Open the [bot table](https://uramaku-development.up.railway.app/layouts/) to play against three bots. Use **Back**, **Next** and **Auto** to review each decision. Select **Watch bots** to let a bot control your seat too. The review runs locally in one tab. See [playback controls and examples](docs/classic-layouts.md).
+Open the [scene tester](https://uramaku-development.up.railway.app/layouts/) to select a scene, player count, layout, modes and season. Turn on Riot for the Enforce examples. [Try an underfunded Extort](https://uramaku-development.up.railway.app/layouts/?modes=riot&scene=enforce) and pass or challenge Mei’s counter. The examples run locally with scripted opponents.
+
+Open the [bot table](https://uramaku-development.up.railway.app/layouts/bots.html) to play against three bots. Use **Back**, **Next** and **Auto** to review each decision. Select **Watch bots** to let a bot control your seat too. The review runs locally in one tab. See [playback controls and examples](docs/classic-layouts.md).
 
 ## Project map
 

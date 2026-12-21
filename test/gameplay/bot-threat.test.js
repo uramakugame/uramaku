@@ -35,6 +35,23 @@ for(const name of ['Mei','Akira','Sora','Ren']){
       }
     }
   }
+  // An unchallenged knockout looks like a win but the last card has
+  // every incentive to dispute it. Count avoidable attack bluffs in duels.
+  for(const round of [1,2,3,4])for(const enemyCoins of [1,7])for(const coins of [3,4,5,6]){
+    const duel=position(name,[3,1],[coins,enemyCoins],['lord','magistrate','courtesan'],{round});
+    for(let i=0;i<15;i++){
+      const [,move]=duel.move(random);
+      assert(!['assassinate','hireBlade'].includes(move),name+' bluffed '+move+' with a 3–1 lead');
+    }
+  }
+  const attack=position(name,[3,1],[3,1],['assassin','lord','magistrate']);
+  assert.equal(attack.move()[1],'assassinate');
+  const contract=position(name,[3,1],[5,1],['swordsman','lord','magistrate']);
+  assert.equal(contract.move()[1],'hireBlade');
+  const build=position(name,[3,1],[5,1],['lord','magistrate','courtesan']);
+  assert.equal(build.move()[1],'tax');
+  const danger=position(name,[1,1],[3,9],['lord']);
+  assert(['assassinate','extort'].includes(danger.move()[1]));
   // A one-card rival about to win by Income still takes priority.
   const rich=position(name,[2,1,3],[7,15,1],['lord','magistrate'],{riot:true,bank:1});
   assert.deepEqual(rich.move(),['performAction','purge','1']);
@@ -63,5 +80,23 @@ for(const name of ['Mei','Akira','Sora','Ren']){
   assert(rate()>fresh);
   start.room.revealedCards.push({role:'lord'});
   assert.equal(rate(),100);
+}
+// A credible counter and a repeated Loot exchange both call for a change
+// of plan. Always take the immediate wealth win when it becomes available.
+{
+  const duel=position('Sora',[2,1],[3,1],['assassin','lord']);
+  assert.equal(duel.move()[1],'assassinate');
+  duel.room.events=[
+    {id:1,type:'counter',playerId:'1',role:'assassin'},
+    {id:2,type:'block',playerId:'1',role:'assassin',action:'assassinate'}
+  ];
+  assert.equal(duel.move()[1],'tax');
+  for(const coins of [6,9]){
+    const riot=position('Sora',[2,2],[coins,10-coins],['lord','magistrate'],{riot:true});
+    riot.room.economyWinThreshold=10;
+    assert.equal(riot.move()[1],'loot');
+    riot.room.events=[{id:1,type:'coins',action:'loot'},{id:2,type:'coins',action:'loot'}];
+    assert.equal(riot.move()[1],coins===9?'loot':'overthrow');
+  }
 }
 console.log('Bot priorities, wealth denial, helpful attacks, public evidence and opening caution passed.');

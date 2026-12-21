@@ -157,6 +157,8 @@ for(const factions of [false,true]){
   timers.get(1500)();
   assert(h.document.getElementById('victoryDialog'));
   assert.match(h.app.querySelector('.prompt').textContent,/Sora wins/);
+  assert(!h.app.querySelector('[data-seat="a"] .portrait-assassin'));
+  assert(!h.document.getElementById('victoryDialog').querySelector('.portrait-assassin'));
 }
 // Exercise the multiplayer queue with an extra packet arriving mid-challenge.
 {
