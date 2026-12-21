@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {harness}=require('../tutorial/browser-harness');
 const root=path.resolve(__dirname,'../..');
-const html=fs.readFileSync(path.join(root,'test/helpers/layout-study.html'),'utf8');
+const html=fs.readFileSync(path.join(root,'server/development/index.html'),'utf8');
 // Load the exact browser scripts in page order, without the multiplayer client.
 module.exports=function preview(search,enabled=true,animate=false,page=html){
   const scripts=Array.from(page.matchAll(/<script src="([^"]+)"/g),m=>m[1]);

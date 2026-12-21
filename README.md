@@ -15,7 +15,7 @@ npm start
 
 Open http://localhost:3000. Create a room, browse public lobbies, or join a four-character code from another browser or tab. Mark every player ready, then start the match. The host chooses the deck before selecting optional modes. Classic starts with 2 influences. Shiki adds Shrine Maiden and Abbot, starts with 3 influences and turns on Seasons by default. The host can turn Seasons off or choose 2 influences and optionally exclude one pair. Factions and Riot work with either deck.
 
-The summary below the room name shows the selected modes, starting influences, any excluded pair and starting coins. With 2 influences, each player starts with 1 coin and Riot offers 5, 6 or 7 coins per player (default 5). With 3 influences, each player starts with 2 coins and Riot offers 7, 8 or 9 (default 7). Both supplies include starting coins. Changing the hand size resets the supply to its new default. See the [Riot rules](docs/treasury-mode.md) for examples.
+The summary below the room name shows the selected modes, starting influences, any excluded pair and starting coins. With 2 influences, each player starts with 1 coin and Riot offers 5, 6 or 7 coins per player (default 5). With 3 influences, each player starts with 2 coins and Riot offers 6, 7 or 8 (default 6). Both supplies include starting coins. Changing the hand size resets the supply to its new default. See the [Riot rules](docs/treasury-mode.md) for examples.
 
 Use the pencil next to the room name to rename it. Set visibility and capacity above the player list. Advanced settings hold the challenge timer. The timer starts at 15 seconds and can be set to 10–60 seconds or disabled.
 
@@ -49,13 +49,19 @@ How to Play opens first. Actions always comes first in the tab order. Seasons, F
 
 **Play with 3 bots** opens a private lobby with one player named **You**. Choose the match settings and select **Play with 3 bots** in the lobby to add the bots and begin. This works on both branches.
 
+Solo opponents weigh influence, available attacks, turn order and wealth before choosing a target. They usually let attacks on a stronger rival proceed, and take fewer speculative challenges early. A known bluff, a last influence at risk or an immediate win can change that decision. The [strategy and personalities](shared/bot-strategy.js) use public information and the acting seat’s own observations.
+
+The [solo server](server/bots.js) allows 3 seconds before the first bot responds to a claim targeting you. You can respond immediately. Ordinary results stay up for 1.7 seconds, with separate [display times](shared/solo-pace.js) for challenges, verdicts and losses. Human-only games keep their existing timers.
+
 During a Seasons match the guide follows the table’s colors. At 860px and below the match toolbar is hidden to give the board more space.
 
-## Step through a bot game
+## Test scenes and step through a bot game
 
 The sample lobby and review table are available locally and on the Railway `development` branch. The server checks `RAILWAY_GIT_BRANCH` first, then the Railway environment name. Production without a development identifier keeps previews disabled. On `main`, a sample lobby link opens the regular home page and the review table is unavailable.
 
-Open the [bot table](https://uramaku-development.up.railway.app/layouts/) to play against three bots. Use **Back**, **Next** and **Auto** to review each decision. Select **Watch bots** to let a bot control your seat too. The review runs locally in one tab. See [playback controls and examples](docs/classic-layouts.md).
+Open the [scene tester](https://uramaku-development.up.railway.app/layouts/) to select a scene, player count, layout, modes and season. Turn on Riot for the Enforce examples. [Try an underfunded Extort](https://uramaku-development.up.railway.app/layouts/?modes=riot&scene=enforce) and pass or challenge Mei’s counter. The examples run locally with scripted opponents.
+
+Open the [bot table](https://uramaku-development.up.railway.app/layouts/bots.html) to play against three bots. Use **Back**, **Next** and **Auto** to review each decision. Select **Watch bots** to let a bot control your seat too. The review runs locally in one tab. See [playback controls and examples](docs/classic-layouts.md).
 
 ## Project map
 

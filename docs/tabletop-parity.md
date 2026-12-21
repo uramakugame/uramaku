@@ -25,7 +25,7 @@ Classic already supported 2–6 players, six characters with three copies each, 
 | Swordsman | Hire Blade and Hire Guard. | Contract and Retaliate, both 5 coins. Retaliate is paid on declaration even when challenged. |
 | Enforce | The engine collected automatically when affordable. | The Extort player can pay the Magistrate or lose an influence. If unable to pay in full they lose an influence. |
 | Faction | One shuffled deck with visible backs. | Order and Veil have separate draw and discard piles. Draft one card per seat clockwise each pass. Choose a deck on later draws. Recycle only once both draw piles are empty. |
-| Riot | Default supply of 6 per player. | With two influences, supply defaults to 5 including the starting coin. With three, it defaults to 7 including both starting coins and the wealth goals increase by 2. |
+| Riot | Default supply of 6 per player. | With two influences, supply defaults to 5 including the starting coin. With three, it defaults to 6 including both starting coins and the wealth goals increase by 2. |
 | Shiki | No expansion setup, seasonal cycle or three-card decisions. | Add six cards, Seasons enabled by default, two or three cards per player, and a selectable cast. All combine with Faction and Riot. |
 | Guidance | Tutorial and help described the old timing and public reveals. | Updated English and Japanese controls, reference, action costs and 45-step Classic tutorial. |
 

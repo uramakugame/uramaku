@@ -90,13 +90,16 @@ function fixture(){
   assert.equal(h.sent.pop()[0],'leaveRoom');
   assert(!get('matchBar'));assert(h.document.body.contains(sound));
 }
-for(const wealth of [true,false]){
+for(const wealth of [true,false])for(const season of [null,'spring','summer','fall','winter']){
   const {h,get,r,paint}=fixture();
   g.startGame(r,{shuffleSeats:false});
+  r.seasons=!!season;
   Object.assign(r,{status:'finished',winner:wealth?'Host':'Guest',winType:wealth?'economy':'elimination',turnNumber:8});
+  r.roundNumber=[null,'spring','summer','fall','winter'].indexOf(season)||1;
   if(wealth)r.players[0].coins=12;
   paint();
   assert(get('victoryDialog'));
+  assert.equal(get('victoryDialog').getAttribute('data-season')||null,season);
   assert.match(get('victoryHeading').textContent,wealth?/You win/:/Guest/);
   assert.match(get('victoryDialog').textContent,wealth?/12 coins/:/Last player standing/);
   get('dismissVictory').click();

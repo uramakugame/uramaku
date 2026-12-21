@@ -20,14 +20,14 @@ try{
   assert.equal(last(watch).room.startingCoins,2);
   send(host,'setRevealFactions',{enabled:true});
   send(host,'setTreasuryMode',{enabled:true});
-  assert.equal(last(host).room.treasuryCoinsPerPlayer,7);
-  for(const coinsPerPlayer of [8,9,7]){
+  assert.equal(last(host).room.treasuryCoinsPerPlayer,6);
+  for(const coinsPerPlayer of [7,8,6]){
     send(host,'setTreasuryMode',{coinsPerPlayer});
     assert.equal(last(guest).room.treasuryCoinsPerPlayer,coinsPerPlayer);
     assert.equal(h.store.loadAll()[0].treasuryCoinsPerPlayer,coinsPerPlayer);
   }
-  for(const coinsPerPlayer of [5,6,10])assert(host.send('setTreasuryMode',{coinsPerPlayer}).error);
-  assert.equal(h.store.loadAll()[0].treasuryCoinsPerPlayer,7);
+  for(const coinsPerPlayer of [5,9,10])assert(host.send('setTreasuryMode',{coinsPerPlayer}).error);
+  assert.equal(h.store.loadAll()[0].treasuryCoinsPerPlayer,6);
   send(host,'setChallengeTimer',{enabled:false});
   send(guest,'ready',{ready:true});
   send(host,'startGame');
@@ -36,9 +36,9 @@ try{
   const other=actor===host?guest:host;
   const token=actor===host?resumeToken:joined.resumeToken;
   assert.equal(room.turnNumber,0);
-  assert.equal(room.totalCoins,14);
+  assert.equal(room.totalCoins,12);
   assert.equal(room.economyWinThreshold,12);
-  assert.equal(room.treasuryCoins,10);
+  assert.equal(room.treasuryCoins,8);
   assert.equal(room.pending.purpose,'draft');
   assert(other.send('chooseDeck',{faction:'order'}).error);
   assert(watch.send('chooseDeck',{faction:'order'}).error);
@@ -53,7 +53,7 @@ try{
     assert.equal(h.store.loadAll()[0].players[i%2].influences.length,1+Math.floor(i/2));
   }
   assert.equal(room.turnNumber,1);
-  assert.equal(room.treasuryCoins,8);
+  assert.equal(room.treasuryCoins,6);
   assert.equal(room.players[0].coins,4);
   assert.deepEqual(last(watch).room.events,h.store.loadAll()[0].events);
   assert.equal(last(watch).room.events.at(-1).amount,2);
@@ -93,7 +93,9 @@ try{
   send(actor,'choosePayment',{pay:true});
   assert.equal(g.publicState(room).season,'fall');
   assert(g.treasuryInvariant(room));
-  for(const client of [actor,other])send(client,'action',{action:'earn'});
+  send(actor,'action',{action:'earn'});
+  assert(g.publicState(room).riot,'Fall Income takes the last coin at six per player');
+  send(other,'action',{action:'loot',targetId:first.id});
   assert.equal(g.publicState(room).season,'winter');
   send(actor,'action',{action:'summon'});
   send(other,'passChallenge');
@@ -106,8 +108,23 @@ try{
   assert.deepEqual(last(actor).you.selectedSlots,[4]);
   assert.deepEqual(h.store.loadAll()[0].pending.chosen,[4]);
   assert(actor.send('chooseCard',{cardIndex:3,expectedDecision:pick}).error);
+  const undo={cardIndex:4,deselect:true,expectedDecision:room.pending.decisionId,commandId:'undo-draw',commandSequence:1};
+  assert(other.send('chooseCard',undo).error);
+  assert(watch.send('chooseCard',undo).error);
+  assert(actor.send('chooseCard',{...undo,deselect:'yes'}).error);
+  assert(actor.send('chooseCard',{...undo,cardIndex:3}).error);
+  assert(actor.send('chooseCard',{...undo,expectedDecision:pick}).error);
+  send(actor,'chooseCard',undo);
+  assert.deepEqual(last(actor).you.selectedSlots,[]);
+  assert.equal(last(other).room.pending.chosen,undefined);
+  assert.deepEqual(h.store.loadAll()[0].pending.chosen,[]);
+  assert.notEqual(room.pending.decisionId,undo.expectedDecision);
+  send(actor,'chooseCard',{cardIndex:4,expectedDecision:room.pending.decisionId});
+  assert(send(actor,'chooseCard',undo).duplicate);
+  assert.deepEqual(last(actor).you.selectedSlots,[4]);
   send(actor,'chooseCard',{cardIndex:2,expectedDecision:room.pending.decisionId});
   assert.equal(room.pending,null);
+  assert(actor.send('chooseCard',{...undo,commandId:'late-undo',commandSequence:2}).error);
   assert.equal(room.discard.length,2);
   assert.equal(room.players[0].influences.length,3);
   assert(g.treasuryInvariant(room));

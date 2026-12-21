@@ -43,7 +43,13 @@ for(const lang of ['en','jp']){
   click('[data-choose-card="2"]','chooseCard','cardIndex',2);
   g.chooseCard(r,a.id,2);
   paint(a.id);
-  assert(!h.app.querySelector('[data-choose-card="2"]'));
+  const selected=h.app.querySelector('[data-choose-card="2"]');
+  assert.equal(selected.getAttribute('aria-pressed'),'true');
+  assert(selected.getAttribute('aria-label').includes(i18n.get('deselectInfluence',lang)));
+  click('[data-choose-card="2"]','chooseCard','deselect',true);
+  assert(g.commands.chooseCard(r,a.id,h.sent.at(-1)[1]).ok);
+  assert.deepEqual(g.privateState(r,a.id).selectedSlots,[]);
+  paint(a.id);
   assert(h.app.querySelector('[data-choose-card="0"]'));
   r.roundNumber=2;
   assert(hint('abbot').includes('5')&&hint('abbot').includes('3'));
@@ -75,7 +81,10 @@ for(const lang of ['en','jp']){
   click('[data-choose-card="4"]','chooseCard','cardIndex',4);
   g.chooseCard(r,a.id,4);
   paint(a.id);
-  assert(!h.app.querySelector('[data-choose-card="4"]'));
+  click('[data-choose-card="4"]','chooseCard','deselect',true);
+  assert(g.commands.chooseCard(r,a.id,h.sent.at(-1)[1]).ok);
+  paint(a.id);
+  assert(!h.app.querySelector('[data-choose-card="4"]').hasAttribute('aria-pressed'));
   click('[data-choose-card="2"]','chooseCard','cardIndex',2);
   paint(b.id);
   assert(!h.app.querySelector('[data-choose-card]'));

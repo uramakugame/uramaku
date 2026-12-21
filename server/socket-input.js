@@ -25,17 +25,17 @@ const shapes={
   setShiki:{enabled:boolean,seasons:optional(boolean),handSize:optional(v=>[2,3].includes(v)),cast:optional(v=>Array.isArray(v)&&v.length<=8&&v.every(word))},
   closeLook:{lookId:v=>Number.isSafeInteger(v)&&v>=0},
   chooseDeck:{faction:v=>['order','underworld'].includes(v)},
-  chooseCard:{cardIndex:v=>Number.isInteger(v)&&v>=0&&v<=4},
+  chooseCard:{cardIndex:v=>Number.isInteger(v)&&v>=0&&v<=4,deselect:optional(boolean)},
   choosePayment:{pay:boolean},returnInspection:{reverse:boolean},
   setRevealFactions:{enabled:boolean}, setTreasuryMode:{enabled:optional(boolean),coinsPerPlayer:optional(value=>supplies.has(value))},
   setChallengeTimer:{enabled:optional(boolean),seconds:optional(value=>Number.isInteger(value)&&value>=10&&value<=60)},
   setMaxPlayers:{maxPlayers:value=>Number.isInteger(value)&&value>=2&&value<=6},
   ready:{ready:boolean}, startGame:{bots:optional(v=>v===3)}, rematch:{},
   action:{action:word,targetId:optional(id)},
-  passChallenge:{}, challenge:{}, openCounter:{expectedDecision:id}, loseInfluence:{cardIndex:slot}, declineCounter:{},
+  passChallenge:{}, challenge:{}, openCounter:{expectedDecision:id}, loseInfluence:{cardIndex:slot,deselect:optional(boolean)}, declineCounter:{},
   counter:{counter:word},
   summonChoice:{choice:value=>['discard','replace'].includes(value),cardIndex:optional(slot)},
-  intrigueReveal:{cardIndex:slot},
+  intrigueReveal:{cardIndex:slot,deselect:optional(boolean)},
   intrigueSharing:{share:boolean,indices:optional(value=>Array.isArray(value)&&value.length<=2&&value.every(slot))},
   sharePrivateIntel:{targetId:id,slot}, endTurn:{}
 };
@@ -46,6 +46,7 @@ function validatePacket(event,data){
   if(data.expectedMatch!==undefined&&(!Number.isSafeInteger(data.expectedMatch)||data.expectedMatch<1))return false;
   if(data.commandId!==undefined&&(!id(data.commandId)||!Number.isSafeInteger(data.commandSequence)||data.commandSequence<1))return false;
   if(data.commandSequence!==undefined&&data.commandId===undefined)return false;
+  if(data.deselect===true&&!id(data.expectedDecision))return false;
   if(data.expectedDecision!==undefined&&data.expectedDecision!==null&&!id(data.expectedDecision))return false;
   if(data.expectedRoom!==undefined&&!code(data.expectedRoom))return false;
   if(data.expectedTurn!==undefined&&(!Number.isSafeInteger(data.expectedTurn)||data.expectedTurn<0))return false;

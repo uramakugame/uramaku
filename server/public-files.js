@@ -10,6 +10,11 @@ function installPublicFiles(app,{previews,shikiEnabled}){
   if(previews){
     // Only mount the review table and sample lobby in development. The real
     // single-player game uses the normal multiplayer client on both branches.
+    // Keep previously shared bot links working alongside the scene picker.
+    app.get(['/layouts/','/layouts/index.html'],(req,res,next)=>{
+      if(!req.query.example&&req.query.watch!=='1')return next();
+      res.sendFile(path.join(__dirname,'development','bots.html'));
+    });
     app.use('/layouts',express.static(path.join(__dirname,'development'),{cacheControl:false}));
     const sample=fs.readFileSync(path.join(site,'index.html'),'utf8')
       .replace('<!-- lobby-preview -->','<script src="/layouts/entrance.js"></script>');

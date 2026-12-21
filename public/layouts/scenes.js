@@ -6,12 +6,16 @@
   const game=node?require('../../shared/game'):root.URAMAKU_GAME;
   const board=node?require('./board'):root.URAMAKU_BOARD;
   const seasons=['spring','summer','fall','winter'];
+  const riotScenes={
+    chaos:'Empty treasury',enforce:'Enforce · One coin short',enforcePay:'Enforce · Exact payment',
+    enforceLast:'Enforce · Last influence',enforceCounter:'Enforce · Counter Mei'
+  };
   const scenes={
     turn:'Your turn',deal:'Opening draw',target:'Choose a target',challenge:'Challenge a claim',counter:'Counter an attack',
     bluff:'Question a Tax',protect:'Defend against Extort',privacy:'Defend against Intrigue',
     loss:'Lose an influence',summon:'Summon',gossip:'Gossip',intrigue:'Hide an influence',
     opponentSummon:'Opponent · Summon',renounce:'Opponent · Renounce',
-    divinate:'Divine',curse:'Counter a Curse',chaos:'Empty treasury'
+    divinate:'Divine',curse:'Counter a Curse',...riotScenes
   };
   const seats=[
     ['You',7,'lord','courtesan','shrineMaiden'],['Mei',5,'assassin','courtesan','abbot'],
@@ -23,13 +27,17 @@
   };
   function available(scene,modes){
     return Object.hasOwn(scenes,scene)&&(!['divinate','curse','renounce'].includes(scene)||modes.shiki||modes.seasons)&&
-      (scene!=='chaos'||modes.riot);
+      (!Object.hasOwn(riotScenes,scene)||modes.riot);
   }
   function advanceOthers(room){
     for(let step=0;step<56;step++){
       const q=room.pending;
       const loser=room.players.find(p=>p.id!=='you'&&game.lossDecision(room,p.id));
-      if(loser){check(game.loseInfluence(room,loser.id,0));continue;}
+      if(loser){
+        const used=game.privateState(room,loser.id).selectedSlots;
+        check(game.loseInfluence(room,loser.id,loser.influences.findIndex((_,i)=>!used.includes(i))));
+        continue;
+      }
       if(!q||game.lossDecision(room,'you'))return;
       if(q.kind==='deckChoice'&&q.claimantId!=='you'){
         const pos=room.players.findIndex(p=>p.id===q.claimantId);
@@ -79,6 +87,26 @@
     }
     return previous;
   }
+  // Start with an empty treasury. Keep the full supply in play, even
+  // in a duel, and leave the attacker one short of the seasonal price.
+  function setupEnforce(room,scene){
+    const attacker=room.players[room.turn],others=room.players.filter(p=>p!==attacker);
+    const price=game.rules(room).enforce;
+    attacker.coins=scene==='enforcePay'?price:price-1;
+    const rest=room.totalCoins-attacker.coins;
+    others.forEach((p,i)=>{p.coins=Math.floor(rest/others.length)+Number(i<rest%others.length);});
+    room.treasuryCoins=0;
+    if(scene==='enforceLast'){
+      for(const role of attacker.influences.splice(1)){
+        room.revealedCards.push({playerId:attacker.id,playerName:attacker.name,role});
+      }
+      attacker.intrigueVisibility.length=1;
+    }
+    const target=attacker.id==='you'?'mei':'you';
+    check(game.performAction(room,attacker.id,'extort',target));
+    check(game.openCounter(room,target));
+    if(target!=='you')check(game.chooseCounter(room,target,'magistrate'));
+  }
   function create(scene='turn',count=4,options={}){
     const modes={shiki:!!(options.shiki||options.seasons),seasons:!!options.seasons,factions:!!options.factions,riot:!!options.riot};
     if(!available(scene,modes))scene='turn';
@@ -103,10 +131,17 @@
       // then arrange a repeatable midgame position for the comparison.
       deal();
       const deck=room.cast.flatMap(id=>[id,id,id]);
-      const turn=['challenge','counter','loss','gossip','intrigue','curse','bluff','protect','privacy','opponentSummon'].includes(scene)?1:0;
+      const enforce=scene!=='chaos'&&Object.hasOwn(riotScenes,scene);
+      const turn=['enforceCounter','challenge','counter','loss','gossip','intrigue','curse','bluff','protect','privacy','opponentSummon'].includes(scene)?1:0;
       const roundNumber=modes.seasons?Math.max(0,seasons.indexOf(options.season))+1:4;
+      const hands=seats.map(seat=>seat.slice(2,2+room.handSize));
+      if(enforce){
+        // Swap the real pair from Akira so even a full table uses only three copies.
+        [hands[turn][0],hands[2][1]]=[hands[2][1],hands[turn][0]];
+        [hands[1-turn][0],hands[2][0]]=[hands[2][0],hands[1-turn][0]];
+      }
       for(const [i,p] of players.entries()){
-        p.influences=seats[i].slice(2,2+room.handSize);
+        p.influences=hands[i];
         if(i===0&&options.hand)p.influences=options.hand.slice();
         if(scene==='opponentSummon'&&p.id==='mei')p.influences[1]='magistrate';
         p.intrigueVisibility=p.influences.map(()=>0);
@@ -128,11 +163,13 @@
         }
       }
       if(scene==='loss')players[1].coins=7;
-      if(modes.riot){
+      if(modes.riot&&!enforce){
         const balance=()=>room.totalCoins-players.reduce((sum,p)=>sum+p.coins,0);
         // Keep one coin available in normal Riot examples, even at two seats.
         if(count===2&&!modes.shiki&&['challenge','counter'].includes(scene))players[0].coins=5;
-        const spare=count>2?players.at(-1):players[scene==='loss'?0:1];
+        // In two-seat examples Mei needs her coins to play Purge or be
+        // eligible for Curse. Leave those balances intact when reserving Income.
+        const spare=count>2?players.at(-1):players[['loss','renounce'].includes(scene)?0:1];
         if(!options.coins&&scene!=='chaos'&&balance()<1)spare.coins+=balance()-1;
         room.treasuryCoins=balance();
       }
@@ -145,7 +182,8 @@
         for(const p of players.slice(1))check(game.passChallenge(room,p.id));
         check(game.chooseCounter(room,'mei','abbot'));
       }
-      if(turn===1){
+      if(enforce)setupEnforce(room,scene);
+      else if(turn===1){
         const action={opponentSummon:'summon',bluff:'tax',protect:'extort',privacy:'intrigue',gossip:'intrigue',intrigue:'intrigue',loss:'purge',curse:'curse'}[scene]||'assassinate';
         if(scene==='loss'&&options.introducePurge){
           opening={room:game.publicState(room),you:game.privateState(room,'you'),actorId:'mei',action,target:'you'};
@@ -192,12 +230,10 @@
       else if(cmd==='inspect')result=game.returnInspection(room,'you',value==='reverse');
       else if(cmd==='payment')result=game.choosePayment(room,'you',value==='yes');
       else if(cmd==='card'&&view.chooseCard){
-        const slot=Number(value);
-        if(!board.canPick(view,slot))return;
-        if(view.kind==='lose')result=game.loseInfluence(room,'you',slot);
-        if(view.kind==='summon')result=game.chooseSummon(room,'you','replace',slot);
-        if(['gossip','winterSummon','renounce'].includes(view.kind))result=game.chooseCard(room,'you',slot);
-        if(view.kind==='information')result=game.revealIntrigue(room,'you',slot);
+        const command=board.cardCommand(view,Number(value));
+        if(!command)return;
+        const [event,data]=command;
+        result=game.commands[event](room,'you',data);
       }else return;
       check(result);
       if(cmd==='play'&&options.challenge===action&&room.pending?.kind==='claim'){

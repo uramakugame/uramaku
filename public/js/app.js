@@ -517,9 +517,9 @@ function render(){
       const visibility=me?.intrigueVisibility?.[i]||0;
       const status=(visibility&2)?'Publicly revealed':(visibility&1)?'Privately revealed':'Hidden';
       const chosen=me?.selectedSlots?.includes(i);
-      const canConceal=selectingConceal&&concealOptions.includes(i)&&!chosen;
-      const selectionType=selectingLoss?'lose':canConceal?'conceal':selectingReplacement?'replace':!chosen&&(gossip||discard)?'choose':null;
-      const selectionLabel=selectingLoss?t('loseInfluence'):canConceal?t('hideInfluence'):gossip?t('showCard'):discard?t('pickDiscard'):t('replaceInfluence');
+      const canConceal=selectingConceal&&concealOptions.includes(i);
+      const selectionType=selectingLoss?'lose':canConceal?'conceal':selectingReplacement?'replace':gossip||discard?'choose':null;
+      const selectionLabel=chosen?t('deselectInfluence'):selectingLoss?t('loseInfluence'):canConceal?t('hideInfluence'):gossip?t('showCard'):discard?t('pickDiscard'):t('replaceInfluence');
       cards.push(window.URAMAKU_ROLE_CARDS.revealed({
         role:r,name:roleName(r),status,slot:i,
         classes:[chosen?'card-chosen':'',(visibility&2)?'shared-role-card':(visibility&1)?'private-revealed-role-card':'',selectingConceal&&!canConceal?'conceal-not-eligible':''],
@@ -700,7 +700,7 @@ function render(){
  if($('#ready'))$('#ready').onclick=()=>send('ready',{ready:!state.players.find(p=>p.id===meId)?.ready});
  if($('#start'))$('#start').onclick=()=>send('startGame');
  document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>chooseAction(b.dataset.action));
- bindCardDecision('[data-lose]',card=>send('loseInfluence',{cardIndex:Number(card.dataset.lose)}));
+ bindCardDecision('[data-lose]',card=>send('loseInfluence',window.URAMAKU_GAME.cardInput(me,Number(card.dataset.lose))));
  bindCardDecision('[data-summon-replace]',card=>{if(!document.getElementById('summonTray')?.hidden)send('summonChoice',{choice:'replace',cardIndex:Number(card.dataset.summonReplace)});});
  document.querySelectorAll('[data-summon-choice]').forEach(button=>button.onclick=()=>{if(!document.getElementById('summonTray')?.hidden)send('summonChoice',{choice:button.dataset.summonChoice});});
  if($('#rulesButton'))$('#rulesButton').onclick=showRules;
@@ -709,11 +709,11 @@ function render(){
  if($('#guidedTutorialButton'))$('#guidedTutorialButton').onclick=()=>{window.location.href='/tutorial.html';};
  document.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>send('action',{action:window.targetAction,targetId:b.dataset.target}));
  document.querySelectorAll('[data-close-look]').forEach(button=>button.onclick=e=>{e.stopPropagation();send('closeLook',{lookId:me.lookId});});
- bindCardDecision('[data-choose-card]',card=>send('chooseCard',{cardIndex:Number(card.dataset.chooseCard)}));
+ bindCardDecision('[data-choose-card]',card=>send('chooseCard',window.URAMAKU_GAME.cardInput(me,Number(card.dataset.chooseCard))));
  document.querySelectorAll('[data-deck]').forEach(b=>b.onclick=()=>send('chooseDeck',{faction:b.dataset.deck}));
  document.querySelectorAll('[data-payment]').forEach(b=>b.onclick=()=>send('choosePayment',{pay:b.dataset.payment==='yes'}));
  document.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>send('returnInspection',{reverse:b.dataset.inspect==='reverse'}));
- bindCardDecision('[data-intrigue-reveal]',card=>send('intrigueReveal',{cardIndex:Number(card.dataset.intrigueReveal)}));
+ bindCardDecision('[data-intrigue-reveal]',card=>send('intrigueReveal',window.URAMAKU_GAME.cardInput(me,Number(card.dataset.intrigueReveal))));
  document.querySelectorAll('[data-challenge]').forEach(b=>b.onclick=()=>send('challenge'));
  document.querySelectorAll('[data-open-counter]').forEach(b=>b.onclick=()=>send('openCounter'));
  document.querySelectorAll('[data-pass]').forEach(b=>b.onclick=()=>send('passChallenge'));
@@ -751,7 +751,7 @@ function renderPending(isTurn){const q=state.pending;if(!q)return'';if(q.kind===
 
 
 
- if(q.kind==='lose'){html+=`<p class="loss-instruction">${esc(t('selectLoss'))} <small>${esc(q.reason||'')}</small></p>`;}
+ if(q.kind==='lose'){html+=`<p class="loss-instruction">${esc(window.URAMAKU_PANELS.influenceChoice('lose',q.lossCount||1,me?.selectedSlots?.length||0,referenceLanguage))} <small>${esc(q.reason||'')}</small></p>`;}
  if(q.kind==='summon')html+=window.URAMAKU_PANELS.summon({room:state,you:me,lang:referenceLanguage});
  if(q.kind==='counterOffer')html+=window.URAMAKU_PANELS.counter({room:state,you:me,lang:referenceLanguage});
  if(q.kind==='information'&&me?.informationChoice?.stage==='choice')html+=window.URAMAKU_PANELS.information({room:state,you:me,lang:referenceLanguage});
@@ -850,6 +850,7 @@ function showVictory(winner,byWealth=false,goal=null){
  document.getElementById('leaveDialog')?.remove();
  document.getElementById('victoryDialog')?.remove();
  const backdrop=document.createElement('dialog');backdrop.id='victoryDialog';backdrop.className='victory-backdrop';
+ if(state.seasons&&state.season)backdrop.setAttribute('data-season',state.season);
  backdrop.setAttribute('aria-labelledby','victoryHeading');
  const victor=state.players.find(p=>p.name===winner);
  const title=victor&&victor.id===me?.id?t('wonMatch'):t('namedWinner',{name:winner});

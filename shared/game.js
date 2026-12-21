@@ -4,6 +4,7 @@
 // Gameplay and tutorial use a single authoritative role reference.
 const ROLES = typeof module==='object'&&module.exports?require('./roles'):root.URAMAKU_ROLES;
 // Stable wire IDs preserve reconnects and the existing animation and asset mappings.
+const ROLE_COPIES=3, CURSE_MIN_COINS=5;
 const BASE_ROLES = ['lord','courtesan','swordsman','assassin','magistrate','kingpin'];
 // Use the same Spring, Summer, Fall, Winter order in every role picker.
 const SHIKI_PAIRS = Object.freeze([
@@ -26,7 +27,7 @@ function validShikiCast(roles,size){
 const handSize = room => room.handSize ?? (room.shiki ? 3 : 2);
 const ECONOMIES=Object.freeze({
   2:Object.freeze({coins:1,supplies:Object.freeze([5,6,7]),goals:Object.freeze([10,12,14])}),
-  3:Object.freeze({coins:2,supplies:Object.freeze([7,8,9]),goals:Object.freeze([12,14,16])})
+  3:Object.freeze({coins:2,supplies:Object.freeze([6,7,8]),goals:Object.freeze([12,14,16])})
 });
 const startingEconomy=room=>ECONOMIES[handSize(room)];
 function lobbySupply(room){
@@ -105,7 +106,7 @@ function configureTreasuryMode(room,id,settings={}){
   const {enabled,coinsPerPlayer}=settings;
   if((enabled===undefined&&coinsPerPlayer===undefined)||(enabled!==undefined&&typeof enabled!=='boolean'))return{ok:false,error:'Invalid Riot Mode settings.'};
   if(coinsPerPlayer!==undefined&&!startingEconomy(room).supplies.includes(coinsPerPlayer)){
-    return {ok:false,error:handSize(room)===3?'Treasury coin supply must be 7, 8 or 9 coins per player.':'Treasury coin supply must be 5, 6 or 7 coins per player.'};
+    return {ok:false,error:handSize(room)===3?'Treasury coin supply must be 6, 7 or 8 coins per player.':'Treasury coin supply must be 5, 6 or 7 coins per player.'};
   }
   if(enabled!==undefined)room.treasuryMode=enabled;
   if(coinsPerPlayer!==undefined)room.treasuryCoinsPerPlayer=coinsPerPlayer;
@@ -117,7 +118,7 @@ function configureMaxPlayers(room,id,maxPlayers){
   if(room.hostId!==id)return{ok:false,error:'Only the room owner can change game settings.'};
   if(!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>MAX_PLAYERS)return{ok:false,error:'Room capacity must be a whole number from 2 to 6.'};
   if(maxPlayers<room.players.length)return{ok:false,error:'Room capacity cannot be lower than the number of joined players.'};
-  if(cast(room).length*3<handSize(room)*maxPlayers+2)return{ok:false,error:'Invalid Shiki setup.'};
+  if(cast(room).length*ROLE_COPIES<handSize(room)*maxPlayers+2)return{ok:false,error:'Invalid Shiki setup.'};
   room.maxPlayers=maxPlayers;return{ok:true};
 }
 const clone = x => JSON.parse(JSON.stringify(x));
@@ -145,10 +146,10 @@ function draw(room,from){
 function startGame(room,{shuffleSeats=true}={}) {
   const n=room.players.length, size=handSize(room);
   if(n<2||n>Math.min(MAX_PLAYERS,room.maxPlayers??MAX_PLAYERS))throw new Error('Room capacity exceeded.');
-  if(cast(room).length*3<n*size+2)throw new Error('Invalid Shiki setup.');
+  if(cast(room).length*ROLE_COPIES<n*size+2)throw new Error('Invalid Shiki setup.');
   // Local layout studies hold the seat order fixed while using the actual shuffled deal.
   if(shuffleSeats)room.players=shuffle(room.players.slice());
-  const all=cast(room).flatMap(k=>[k,k,k]);
+  const all=cast(room).flatMap(k=>Array(ROLE_COPIES).fill(k));
   room.deck=room.revealFactions?FACTIONS.flatMap(f=>shuffle(all.filter(r=>faction(r)===f))):shuffle(all);
   room.discard=[];room.revealedCards=[];room.sharedInvestigations=[];
   const {coins,goals}=startingEconomy(room);
@@ -312,14 +313,14 @@ function publicState(room) {
 function privateState(room,id) {
   const p=player(room,id);
   if(!p)return null;
-  const pending=room.pending;
+  const pending=room.pending,loss=lossDecision(room,id);
   return {
     id:p.id,commandSequence:p.commandSequence||0,influences:clone(p.influences),intrigueVisibility:clone(p.intrigueVisibility||p.influences.map(()=>0)),
     coins:p.coins,alive:p.alive,investigated:p.lastInvestigation?clone(p.lastInvestigation):null,
     intelKnownBy:p.influences.map((role,slot)=>room.players.filter(other=>other.id!==id&&other.privateInvestigations?.[id]?.[slot]===role).map(other=>other.id)),
     lookId:p.lookId||0,privateInvestigations:clone(p.privateInvestigations||{}),intrigueEligibleTargets:intrigueEligibleTargets(room,id),
     privateDraw:pending?.claimantId===id&&['inspect','winterSummon'].includes(pending.kind)?clone(pending.drawnRoles):null,
-    selectedSlots:pending?.kind==='winterSummon'&&pending.claimantId===id?clone(pending.chosen):
+    selectedSlots:loss?clone(loss.chosen||[]):pending?.kind==='winterSummon'&&pending.claimantId===id?clone(pending.chosen):
       pending?.kind==='gossip'&&pending.choosers.includes(id)?clone(pending.chosen[id]||[]):
       pending?.kind==='information'&&pending.targetId===id?clone(pending.hidden||[]):[],
     informationChoice:pending?.kind==='information'&&pending.targetId===id?{claimantName:player(room,pending.claimantId)?.name,stage:pending.stage,availableCoins:p.coins,influenceCount:p.influences.length,unknownIndices:clone(pending.unknownIndices||[]),maxHide:Math.min(p.coins,p.influences.length-rules(room).minimumShown)}:null,
@@ -404,7 +405,7 @@ function performAction(room,id,action,targetId) {
   if(room.mandatoryPurge&&action!=='purge')return{ok:false,error:'You have 10 or more coins and must use Purge this turn.'};
   if(action==='tax'&&isRiot(room))return{ok:false,error:'Tax is unavailable while the treasury is empty.'};
   if(action==='extort' && target.coins<1)return{ok:false,error:'Extort requires a target with at least 1 coin.'};
-  if(action==='curse'&&target.coins<5)return{ok:false,error:'Curse requires a target with at least 5 coins.'};
+  if(action==='curse'&&target.coins<CURSE_MIN_COINS)return{ok:false,error:'Curse requires a target with at least 5 coins.'};
   if (action==='earn') {
     if(isRiot(room))return{ok:false,error:'Earn becomes Loot during Riot.'};
     const amount=settleCoins(room,'earn',null,p,rules(room).earn);
@@ -481,7 +482,8 @@ function afterProof(room,q){
     }
     q.kind='lose';q.loserId=challenger.id;q.lossCause='challenge';q.reason='Failed challenge';q.after='continue';q.challengerId=id;
     // An elimination target who unsuccessfully challenges a genuine claim
-    // loses one influence for the failed challenge AND one to the attack. Resolve both at once, with no selection prompt.
+    // loses one influence for the failed challenge AND one to the attack.
+    // With a third card, choose both losses before revealing either one.
     // A third-party challenger only pays the normal one-influence penalty.
     if(!q.wasCounter && ['assassinate','hireBlade'].includes(q.action) && q.targetId===id) {
       q.lossCount=2;
@@ -533,7 +535,7 @@ function continueAlongsidePenalty(room,q){
   if(owed>=player(room,q.loserId).influences.length){
     room.challengeLosses=room.challengeLosses.filter(x=>x.loserId!==q.loserId||x===debt);
     debt.lossCount=owed;
-    room.pending=q;resolveLoss(room,debt,0,owed);room.pending=null;
+    room.pending=q;resolveLoss(room,debt);room.pending=null;
   }
   if(room.status!=='playing')return{ok:true};
   if(q.effectResolved)return finishTurn(room,q.wasCounter?q.targetId:q.claimantId);
@@ -704,24 +706,52 @@ function requestLoss(room,q) {
   }
   if(loser.influences.length<=count) {
     room.pending=q;
-    resolveLoss(room,q,0,count);
+    resolveLoss(room,q);
   } else room.pending=q;
   return {ok:true};
 }
-function loseInfluence(room,id,cardIndex) {
-  const q=lossDecision(room,id); if(!q)return{ok:false,error:'You are not currently required to lose influence.'};
-  const p=player(room,id); if(!p||p.influences.length<=1)return{ok:false,error:'Your final influence is lost automatically.'};
-  if(!Number.isInteger(cardIndex)||cardIndex<0||cardIndex>=p.influences.length)return{ok:false,error:'Choose one of your own influences.'};
-  return resolveLoss(room,q,cardIndex);
+// A repeated pick is not an undo. Only a deliberate deselect can clear a
+// tentative slot, so duplicate packets can't change the player's intent.
+function editSelection(q,slots,index,deselect){
+  const at=slots.indexOf(index);
+  const alreadySelected=at>=0;
+  if(deselect!==alreadySelected)return false;
+  if(deselect)slots.splice(at,1);
+  else slots.push(index);
+  // Gossip has two independent choosers sharing the same decision window.
+  if(q.kind!=='gossip')delete q.decisionId;
+  return true;
 }
-function resolveLoss(room,q,cardIndex,count=1) {
+function loseInfluence(room,id,cardIndex,deselect=false) {
+  const q=lossDecision(room,id); if(room.status!=='playing'||!q)return{ok:false,error:'You are not currently required to lose influence.'};
+  const p=player(room,id); if(!p?.alive||p.influences.length<=1)return{ok:false,error:'Your final influence is lost automatically.'};
+  if(!Number.isInteger(cardIndex)||cardIndex<0||cardIndex>=p.influences.length)return{ok:false,error:'Choose one of your own influences.'};
+  if(q.lossCount>1){
+    // Wait for the full choice before turning either card face up. All slots
+    // refer to the original hand, even when two influences have the same role.
+    const slots=q.chosen||[];
+    if(!editSelection(q,slots,cardIndex,deselect))return {ok:false,error:'Choose one of your own influences.'};
+    q.chosen=slots;
+    if(slots.length<q.lossCount)return {ok:true};
+    return resolveLoss(room,q,slots);
+  }
+  if(deselect)return {ok:false,error:'Choose one of your own influences.'};
+  return resolveLoss(room,q,[cardIndex]);
+}
+function resolveLoss(room,q,slots) {
   const p=player(room,q.loserId); if(!p)return{ok:false,error:'Player not found.'};
   const lost=[];
   // The identity of an investigated card follows its slot, not its role name.
   // Invalidate other players' older observations after a card is removed,
   // while preserving disclosure status of the surviving influence.
   const oldVisibility=[...(p.intrigueVisibility||p.influences.map(()=>0))];
-  for(let n=0;n<count&&p.influences.length;n++){const index=count>1?0:cardIndex;const [card]=p.influences.splice(index,1);if(card){
+  // Automatic losses take the entire remaining hand. Manual choices refer
+  // to the original slots, so an earlier removal must not shift a later pick.
+  const remaining=p.influences.map((_,i)=>i);
+  for(const slot of slots||remaining.slice()){
+    const index=remaining.indexOf(slot);
+    remaining.splice(index,1);
+    const [card]=p.influences.splice(index,1);
     oldVisibility.splice(index,1);
     for(const investigator of room.players){
       const known=investigator.privateInvestigations?.[p.id];
@@ -745,12 +775,9 @@ function resolveLoss(room,q,cardIndex,count=1) {
       observation.indices=next.map(x=>x.slot);
       observation.roles=next.map(x=>x.role);
     }
-    (room.revealedCards ||= []).push({role:card,playerId:p.id,playerName:p.name,lossCause:q.lossCause,lossAction:q.lossAction,reason:q.reason||'Influence lost'});lost.push(card);}}
+    (room.revealedCards ||= []).push({role:card,playerId:p.id,playerName:p.name,lossCause:q.lossCause,lossAction:q.lossAction,reason:q.reason||'Influence lost'});lost.push(card);
+  }
   p.intrigueVisibility=oldVisibility;
-  // Knowledge is tied to influence slots, so shift indexes after each removal.
-  // The indices removed were recorded in the original card index space above;
-  // rebuilding from current surviving cards removes stale private knowledge.
-
   room.sharedInvestigations=(room.sharedInvestigations||[]).filter(x=>x.playerId!==p.id||x.roles.length);
   for(const other of room.players){
     if(other.lastInvestigation?.playerId!==p.id)continue;
@@ -759,11 +786,8 @@ function resolveLoss(room,q,cardIndex,count=1) {
     other.lastInvestigation=slots.length?{playerId:p.id,playerName:p.name,indices:slots,roles:slots.map(i=>known[i])}:null;
   }
   noteEvent(room,'loss',{playerId:p.id,count:lost.length,first:room.revealedCards.length-lost.length,...(q.lossAction?{action:q.lossAction}:{})});
-  room.log.push(`${p.name} loses ${lost.length===1?'an influence':'both influences'}${lost.length?` (${lost.map(r=>ROLES[r].name).join(', ')})`:''}.`);
-  if(q.lossCount>count&&p.influences.length){
-    q.lossCount-=count;delete q.decisionId;
-    return requestLoss(room,q);
-  }
+  const amount=lost.length===1?'an influence':p.influences.length?'two influences':'both influences';
+  room.log.push(`${p.name} loses ${amount} (${lost.map(r=>ROLES[r].name).join(', ')}).`);
   if(!p.influences.length){
     p.alive=false;p.lastInvestigation=null;p.privateInvestigations={};
     room.challengeLosses=(room.challengeLosses||[]).filter(x=>x.loserId!==p.id);
@@ -913,28 +937,26 @@ function returnInspection(room,id,reverse=false){
   room.log.push(`${player(room,id).name} returns the inspected influences face down.`);
   return finishTurn(room,id);
 }
-function chooseCard(room,id,index){
+function chooseCard(room,id,index,deselect=false){
   const q=room.pending,p=player(room,id);
   const invalid={ok:false,error:'Choose one of your own influences.'};
   if(room.status!=='playing'||!p?.alive||!Number.isInteger(index)||index<0)return invalid;
   const n=p.influences.length;
   if(q?.kind==='gossip'&&q.choosers.includes(id)&&index<n){
-    if(q.chosen[id].includes(index))return invalid;
-    q.chosen[id].push(index);
+    if(!editSelection(q,q.chosen[id],index,deselect))return invalid;
     if(q.chosen[id].length===q.count)q.choosers=q.choosers.filter(x=>x!==id);
     if(!q.choosers.length)return finishGossip(room,q);
     return {ok:true};
   }
   if(q?.claimantId!==id)return invalid;
-  if(q.kind==='renounce'&&index<n){
+  if(q.kind==='renounce'&&index<n&&!deselect){
     const role=p.influences[index];
     noteEvent(room,'renounce',{playerId:id,...(rules(room).privateRenounce?{}:{role})});
     room.log.push(rules(room).privateRenounce?`${p.name} uses Renounce and discards privately.`:
       `${p.name} uses Renounce and publicly discards ${ROLES[role].name}.`);
     return startDraw(room,p,'renounce',1,{slot:index,targetId:q.targetId});
   }
-  if(q.kind!=='winterSummon'||index>=n+2||q.chosen.includes(index))return invalid;
-  q.chosen.push(index);delete q.decisionId;
+  if(q.kind!=='winterSummon'||index>=n+q.drawnRoles.length||!editSelection(q,q.chosen,index,deselect))return invalid;
   if(q.chosen.length<2)return {ok:true};
   const pool=[...p.influences,...q.drawnRoles];
   const kept=q.drawnRoles.filter((_,i)=>!q.chosen.includes(n+i));
@@ -1006,14 +1028,13 @@ function chooseCounter(room,id,counter) {
   room.log.push(`${t.name} declines to pay. All remaining influence is revealed privately to ${investigator.name}.`);
   return awaitReturns(room,investigator,t);
 }
-function revealIntrigue(room,id,cardIndex){
+function revealIntrigue(room,id,cardIndex,deselect=false){
   const q=room.pending;
-  if(!q||q.kind!=='information'||q.stage!=='selectHidden'||q.targetId!==id)return{ok:false,error:'You are not choosing an influence to keep hidden.'};
+  if(room.status!=='playing'||!q||q.kind!=='information'||q.stage!=='selectHidden'||q.targetId!==id)return{ok:false,error:'You are not choosing an influence to keep hidden.'};
   const t=player(room,id),claimant=player(room,q.claimantId);
   if(!Number.isInteger(cardIndex)||cardIndex<0||cardIndex>=t.influences.length)return{ok:false,error:'Choose one of your influences to keep hidden.'};
   q.hidden??=[];
-  if(!q.unknownIndices.includes(cardIndex)||q.hidden.includes(cardIndex))return{ok:false,error:'Choose one of your own influences.'};
-  q.hidden.push(cardIndex);delete q.decisionId;
+  if(!q.unknownIndices.includes(cardIndex)||!editSelection(q,q.hidden,cardIndex,deselect))return{ok:false,error:'Choose one of your own influences.'};
   if(q.hidden.length<(q.hideCount||1))return {ok:true};
   recordInvestigation(room,claimant,t,q.unknownIndices.filter(i=>!q.hidden.includes(i)));
   return awaitReturns(room,claimant,t);
@@ -1158,23 +1179,26 @@ function addSpectator(room, id, name) {
   if(room.players.some(p=>p.name.toLowerCase()===clean.toLowerCase())||(room.spectators||[]).some(p=>p.name.toLowerCase()===clean.toLowerCase()))return{ok:false,error:'That nickname is already in use.'};
   room.spectators ||= []; room.spectators.push({id,name:clean,connected:true}); room.log.push(`${clean} joined as a spectator.`); return{ok:true};
 }
+function cardInput(you,cardIndex){
+  return you.selectedSlots?.includes(cardIndex)?{cardIndex,deselect:true}:{cardIndex};
+}
 // Map confirmed board packets to the same operations in both match runners.
 const commands={
     closeLook:(r,id,d)=>closeLook(r,id,d.lookId),
     chooseDeck:(r,id,d)=>chooseDeck(r,id,d.faction),
-    chooseCard:(r,id,d)=>chooseCard(r,id,d.cardIndex),
+    chooseCard:(r,id,d)=>chooseCard(r,id,d.cardIndex,d.deselect),
     choosePayment:(r,id,d)=>choosePayment(r,id,d.pay),
     returnInspection:(r,id,d)=>returnInspection(r,id,d.reverse),
     action:(r,id,d)=>performAction(r,id,d.action,d.targetId),
     openCounter:(r,id,d,now)=>openCounter(r,id,now),
     passChallenge:(r,id,d,now)=>passChallenge(r,id,now),challenge:(r,id,d,now)=>challenge(r,id,now),
-    loseInfluence:(r,id,d)=>loseInfluence(r,id,d.cardIndex),
+    loseInfluence:(r,id,d)=>loseInfluence(r,id,d.cardIndex,d.deselect),
     declineCounter:(r,id,d,now)=>declineCounter(r,id,now),
     counter:(r,id,d)=>chooseCounter(r,id,d.counter),summonChoice:(r,id,d)=>chooseSummon(r,id,d.choice,d.cardIndex),
-    intrigueReveal:(r,id,d)=>revealIntrigue(r,id,d.cardIndex),intrigueSharing:(r,id,d)=>chooseIntrigueSharing(r,id,d.share,d.indices),
+    intrigueReveal:(r,id,d)=>revealIntrigue(r,id,d.cardIndex,d.deselect),intrigueSharing:(r,id,d)=>chooseIntrigueSharing(r,id,d.share,d.indices),
     sharePrivateIntel:(r,id,d)=>sharePrivateIntel(r,id,d.targetId,d.slot),endTurn:(r,id)=>requestEndTurn(r,id)
   };
-const api={commands,MAX_PLAYERS,BASE_ROLES,defaultRoomName,startingEconomy,lobbySupply,wealthShortfall,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,earlyCounterOptions,openCounter,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
+const api={commands,cardInput,MAX_PLAYERS,BASE_ROLES,ROLE_COPIES,CURSE_MIN_COINS,defaultRoomName,startingEconomy,lobbySupply,wealthShortfall,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,earlyCounterOptions,openCounter,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
 
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.URAMAKU_GAME=api;

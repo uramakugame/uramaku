@@ -1,0 +1,362 @@
+/* Policy for a single seat. No access to a server room, a deck or any other
+   seat's private snapshot. Rules determine legality, preferences break ties. */
+(function(root){
+'use strict';
+const node=typeof module==='object'&&module.exports;
+const game=node?require('./game'):root.URAMAKU_GAME;
+const knowledge=node?require('./bot-knowledge'):root.URAMAKU_BOT_KNOWLEDGE;
+const profiles={
+  Mei:  {direct:1.85,observer:.85,defense:1.55,attack:.4,bluff:4.2,information:.6,threat:.85,noise:3.1},
+  Akira:{direct:1.15,observer:1.1,defense:1.1,attack:2.5,bluff:4.1,information:0,threat:.8,noise:3.5},
+  Sora: {direct:.69,observer:.63,defense:.8,attack:0,bluff:6.5,information:1.6,threat:1.4,noise:2},
+  Ren:  {direct:1,observer:1,defense:1,attack:.5,bluff:5,information:.5,threat:1,noise:2.3}
+};
+const clamp=x=>Math.max(0,Math.min(1,x));
+const attacks=['assassinate','hireBlade'];
+const attack=action=>attacks.includes(action);
+const scoreBest=(list,score)=>list.map(value=>({value,score:score(value)})).sort((a,b)=>b.score-a.score)[0]?.value;
+
+// A wrap in the original seat order advances the season, even after a loss.
+function forecast(room,target,coins=target.coins,treasury=room.treasuryCoins){
+  const index=id=>room.players.findIndex(p=>p.id===id);
+  const current=index(room.turnPlayerId),seat=index(target.id);
+  const rulesAt=i=>game.rules({seasons:room.seasons,roundNumber:room.roundNumber+Number(i<=current)});
+  const rules=rulesAt(seat);
+  // Reserve Income in seat order. The last treasury coin cannot fund every
+  // rival's next turn. Don't predict any voluntary spending in between.
+  if(room.treasuryMode&&current>=0&&seat>=0){
+    for(let i=(current+1)%room.players.length;i!==seat&&treasury>0;i=(i+1)%room.players.length){
+      if(room.players[i].alive)treasury=Math.max(0,treasury-rulesAt(i).income);
+    }
+  }
+  const income=room.treasuryMode?Math.min(treasury,rules.income):rules.income;
+  const cost=room.treasuryMode&&treasury===income?rules.costs.overthrow:rules.costs.purge;
+  const total=coins+income;
+  // Earn and Loot cannot be challenged. When Income empties the treasury,
+  // account for the amount a single opponent can actually pay.
+  const safeGain=!room.treasuryMode?0:treasury>income?Math.min(treasury-income,rules.earn):
+    Math.min(rules.loot,Math.max(0,...room.players.filter(p=>p.alive&&p.id!==target.id).map(p=>p.coins)));
+  return {rules,coins:total,purge:total>=cost,wealth:room.treasuryMode&&total>=room.economyWinThreshold,
+    canWin:room.treasuryMode&&total+safeGain>=room.economyWinThreshold};
+}
+
+function decide(room,you,random=Math.random,memory={}){
+  const me=room.players.find(p=>p.id===you.id);
+  const others=room.players.filter(p=>p.alive&&p.id!==you.id);
+  const {rules,mandatoryPurge,riot,treasuryMode,economyWinThreshold:goal,pending:q}=room;
+  const held=you.influences,last=held.length===1,duel=others.length===1;
+  const style=Object.hasOwn(profiles,me.name)?profiles[me.name]:profiles.Ren;
+  const facts=knowledge.evidence(room,you,memory);
+  const cast=game.rolesInPlay(room);
+  const gain=n=>treasuryMode?Math.min(room.treasuryCoins,n):n;
+  const win=(p,n)=>treasuryMode&&p.coins+n>=goal;
+  const counterRoles=(action,target)=>game.counterOptions(room,action,target);
+  const live=id=>room.players.find(p=>p.id===id);
+  const handValue=role=>{
+    switch(role){
+      case 'lord':return gain(rules.tax)>gain(rules.earn)?5:2;
+      case 'assassin':return 6+style.attack;
+      case 'swordsman':return you.coins>=rules.costs.hireGuard?6:3;
+      case 'kingpin':return rules.extort+3;
+      case 'magistrate':return 3+rules.summon;
+      case 'shrineMaiden':return 2+rules.divinate;
+      case 'abbot':return others.some(p=>p.coins>=game.CURSE_MIN_COINS)?4:2;
+      default:return 2+style.information;
+    }
+  };
+  function slot(cards=held,keep=false){
+    const selected=you.selectedSlots||[];
+    const selectable=you.informationChoice?.unknownIndices||cards.map((_,i)=>i);
+    const slots=selectable.filter(i=>!selected.includes(i));
+    return scoreBest(slots,i=>{
+      const duplicate=slots.some(j=>j!==i&&cards[j]===cards[i]);
+      const value=handValue(cards[i])-(duplicate?4:0)-(you.intelKnownBy?.[i]?.length?1:0);
+      return (keep?value:-value)+random();
+    });
+  }
+  if(game.lossDecision(room,you.id))return ['loseInfluence',slot()];
+
+  // Compare seats before applying personality. A spare influence is worth
+  // roughly as much as having a guaranteed attack on the next turn.
+  function threat(p){
+    const future=forecast(room,p);
+    const costs=future.rules.costs;
+    const ready=future.purge?2.5:!cast.includes('assassin')?0:
+      future.coins>=costs.hireBlade?1.6:future.coins>=costs.assassinate?1:0;
+    const wealth=treasuryMode?3*future.coins/goal+(future.wealth?9:future.canWin?6:goal-future.coins<=2?2:0):0;
+    const soon=p.id===room.nextTurnPlayerId&&ready ? .5:0;
+    return 2.4*(p.influenceCount-1)+ready+wealth+soon;
+  }
+  // Claims are evidence of intent, not confirmed cards. Past bluffs and
+  // claiming more distinct roles than available slots weaken credibility.
+  function credibility(p,role){
+    const prior=facts.probability(p,role);
+    if(prior===0||prior===1)return prior;
+    const seen=facts.history(p.id);
+    const excess=Math.max(0,Object.keys(seen.claims).length-p.influenceCount);
+    const repeat=Math.max(0,(seen.claims[role]||0)-1);
+    let bluffRate=.16+.09*excess+.1*seen.bluffs/(1+seen.proofs);
+    if(me.name==='Mei')bluffRate+=.065*Math.min(3,repeat);
+    if(q?.kind==='counterClaim'&&p.influenceCount===1&&q.action==='assassinate')bluffRate+=.28;
+    return prior/(prior+(1-prior)*bluffRate);
+  }
+  function counter(options,force=false){
+    const real=options.filter(role=>held.includes(role));
+    if(real.length){
+      if(real.includes('magistrate'))return 'magistrate';
+      if(real.includes('swordsman')&&real.includes('assassin')){
+        const cost=rules.costs.hireGuard;
+        const lethal=live(q.claimantId).influenceCount===1;
+        return lethal||(!treasuryMode&&you.coins-cost>=rules.costs.assassinate)?'swordsman':'assassin';
+      }
+      return real.find(role=>role==='lord'||role==='shrineMaiden')||real[0];
+    }
+    const plausible=options.filter(role=>facts.canClaim(role,force));
+    if(!plausible.length)return null;
+    const benefit=q.action==='assassinate' ? .48:q.action==='extort'&&win(live(q.claimantId),Math.min(you.coins,rules.extort)) ? .65:.13;
+    if(!force&&random()>=benefit*style.defense*(last ? .38:1))return null;
+    return scoreBest(plausible,role=>random()-.32*facts.publicCopies(role)
+      -(role==='swordsman'?rules.costs.hireGuard*.15:0)+(role==='magistrate' ? .2:0));
+  }
+  function respond(){
+    const speaker=live(q.claimantId),direct=q.targetId===you.id;
+    const confidence=credibility(speaker,q.role);
+    const options=game.earlyCounterOptions(room,you);
+    const fatal=direct&&last&&(q.kind==='claim'?attack(q.action):
+      q.role==='swordsman'||q.role==='magistrate'&&you.coins<rules.enforce);
+    if(confidence===0)return ['challenge'];
+    if(options.some(id=>held.includes(id)))return ['openCounter'];
+    if(fatal){
+      // Declining a last-card attack is certain elimination. A credible
+      // Assassin claim may be safer to block than to challenge.
+      if(options.some(role=>facts.canClaim(role))&&confidence>.48)return ['openCounter'];
+      return ['challenge'];
+    }
+    if(confidence===1)return ['passChallenge'];
+    const target=live(q.targetId),isCounter=q.kind==='counterClaim';
+    let amount=0;
+    if(isCounter){
+      if(q.role==='magistrate'&&target.coins>=rules.enforce)amount=rules.enforce;
+    }else if(q.action==='tax')amount=gain(rules.tax);
+    else if(q.action==='extort')amount=Math.min(target.coins,rules.extort);
+    else if(q.action==='divinate')amount=gain(1);
+    const decisive=amount>0&&win(speaker,amount);
+    const exposed=duel&&direct&&last&&isCounter&&forecast(room,speaker).purge;
+    // Bystanders benefit when someone else spends a turn weakening a
+    // stronger rival. A counter also protects its claimant from the attacker.
+    const disruption=attack(q.action)||q.action==='extort'||q.action==='curse';
+    const lead=target&&disruption?threat(target)-threat(speaker):0;
+    if(!direct&&!decisive&&lead>=1.5)return ['passChallenge'];
+
+    const seen=facts.history(speaker.id);
+    const untested=!seen.bluffs&&Object.keys(seen.claims).length<=speaker.influenceCount&&
+      facts.unseen[q.role]>=game.ROLE_COPIES-1&&!facts.known(speaker.id).length;
+    let risk=(.055+Math.max(0,.78-confidence)*.92)*(direct?style.direct:style.observer);
+    if(untested){
+      const bold=me.name==='Mei'||me.name==='Akira';
+      const opening=direct?(bold ? .65:.4):(bold ? .35:.2);
+      risk*=room.roundNumber===1?opening:(bold ? .85:.6);
+    }
+    if(!direct&&disruption){
+      if(lead>0)risk*=.35;
+      else if(lead < -1.5)risk*=1.3;
+    }
+    if(direct&&attack(q.action)&&(!isCounter||q.role==='swordsman'))risk*=held.length===2 ? .65:1.25;
+    if(isCounter&&direct)risk*=1.2;
+    if(me.name==='Sora'&&confidence<.42&&!last)risk+=direct ? .22:.08;
+    if(last)risk*=direct ? .46:.12;
+    if(decisive||exposed)risk=Math.max(risk,.82);
+    return [random()<clamp(risk)?'challenge':'passChallenge'];
+  }
+  switch(q?.kind){
+    case 'claim':case 'counterClaim':return respond();
+    case 'counterOffer':{
+      const chosen=counter(q.options,last&&attack(q.action));
+      return chosen?['chooseCounter',chosen]:['declineCounter'];
+    }
+    case 'look':return ['closeLook',you.lookId];
+    case 'deckChoice':{
+      const value=deck=>{
+        const roles=cast.filter(k=>game.ROLES[k].factionId===deck);
+        const total=roles.reduce((n,k)=>n+facts.unseen[k],0);
+        return roles.reduce((n,k)=>n+facts.unseen[k]*(handValue(k)-(held.includes(k)?3:0)),0)/Math.max(1,total)+random()*2;
+      };
+      return ['chooseDeck',scoreBest(q.options,value)];
+    }
+    case 'inspect':return ['returnInspection',q.canReorder===true&&handValue(you.privateDraw[1])>handValue(you.privateDraw[0])];
+    case 'winterSummon':return ['chooseCard',slot(held.concat(you.privateDraw))];
+    case 'summon':{
+      const index=slot(),drawn=you.summonDrawnRole;
+      const improve=handValue(drawn)+(new Set(held).size<held.length?2:0)-(held.includes(drawn)?3:0);
+      return ['chooseSummon',improve+random()>handValue(held[index])?'replace':'discard',index];
+    }
+    case 'payment':{
+      const opponentWins=q.action==='enforce'&&win(live(q.claimantId),q.amount);
+      return ['choosePayment',you.coins>=q.amount&&(!opponentWins||last)];
+    }
+    case 'renounce':case 'gossip':return ['chooseCard',slot()];
+    case 'information':{
+      const {stage,maxHide,unknownIndices}=you.informationChoice;
+      if(stage==='selectHidden')return ['revealIntrigue',slot(held,true)];
+      const safe=treasuryMode?Math.max(0,goal-live(q.claimantId).coins-1):maxHide;
+      const limit=Math.min(safe,maxHide,unknownIndices.length-rules.minimumShown);
+      const amount=Math.min(limit,Math.floor(random()*(limit+1)),rules.income?you.coins:Math.max(0,you.coins-1));
+      return ['chooseCounter',['revealAll','keepOne','keepTwo','concealAll'][amount]];
+    }
+  }
+
+  // Compare the legal choices using the income and elimination price at
+  // the next opponent's turn, including an empty or replenished treasury.
+  const purge=riot?'overthrow':'purge',costs=rules.costs;
+  const next=others.find(p=>p.id===room.nextTurnPlayerId)||others[0];
+  const future=forecast(room,next);
+  const emergency=duel&&(future.canWin||future.purge);
+  const ownNext=game.rules({seasons:room.seasons,roundNumber:room.roundNumber+1});
+  const options=[];
+  const targets=others.map(p=>({p,threat:threat(p)}));
+  const highest=Math.max(...targets.map(t=>t.threat));
+  // About one or two spare influences of advantage, adjusted for coins,
+  // seating and season. A rival about to win overrides a comfortable lead.
+  const lead=threat(me)-highest;
+  // A rival's next Purge is only lethal if it takes our final card.
+  const urgent=future.canWin||duel&&last&&future.purge;
+  // In an empty treasury, taking the same coins back each turn gains
+  // nothing. Break the exchange if an Overthrow is already affordable.
+  const events=room.events||[];
+  const lootCycle=duel&&riot&&you.coins>=costs.overthrow&&
+    events.filter(e=>e.type==='coins').slice(-2).filter(e=>e.action==='loot').length===2;
+  const riskCost=urgent ? .25:lead>=4.5?2:lead>=2?1.5:lead<=-4.5 ? .6:lead<=-2 ? .8:1;
+  function offer(action,role,target){
+    const p=target?.p,price=costs[action]||0;
+    if(price>you.coins||role&&!facts.canClaim(role))return;
+    if(action==='curse'&&p.coins<game.CURSE_MIN_COINS)return;
+    if(['loot','extort'].includes(action)&&!p.coins)return;
+    if(action==='intrigue'&&!you.intrigueEligibleTargets.includes(p.id))return;
+    if(action==='tax'&&(riot||gain(rules.tax)<=gain(rules.earn)))return;
+    const bluff=role&&!held.includes(role);
+    const hit=attack(action)||action===purge;
+    const kill=hit&&p.influenceCount===1;
+    const amount=action==='loot'?Math.min(rules.loot,p.coins):action==='extort'?Math.min(rules.extort,p.coins):
+      action==='curse'?rules.curse:action==='divinate'?gain(1):action==='tax'||action==='earn'?gain(rules[action]):0;
+    const profit=action==='curse'?0:amount;
+    let defended=false;
+    const blocking=p?counterRoles(action,p).map(id=>{
+      const chance=facts.probability(p,id);
+      // An untested claim is a reason for caution, never a confirmed block.
+      if(!chance||!facts.history(p.id).claims[id])return chance;
+      if(events.some(e=>e.type==='block'&&e.playerId===p.id&&e.role===id))defended=true;
+      return chance+(1-chance)*.3;
+    }):[];
+    const blocked=1-blocking.reduce((chance,n)=>chance*(1-n),1);
+    // Don't keep paying for the same blocked attack. Claims are forgotten
+    // when a hand changes. A forced last chance still permits the attempt.
+    if(defended&&!urgent&&hit)return;
+    if(blocked===1&&bluff&&!emergency)return;
+    let score=0;
+    if(hit){
+      score=12+style.attack-price*.34+(action===purge?2.5:0);
+      if(kill){
+        // Don't spend a turn removing a weak seat that could still pressure
+        // the leader, especially if it would leave us in a losing duel.
+        if(duel||highest-target.threat<=1||forecast(room,p).purge)score+=2.5;
+        else score-=others.length===2?4:2;
+      }
+      if(action==='hireBlade')score+=1.4; // Contract cannot be countered.
+      if(action==='assassinate'&&p.coins>=costs.hireGuard)score-=2*facts.probability(p,'swordsman');
+    }else if(action==='intrigue'){
+      score=4+style.information+rules.minimumShown*1.6+Math.min(2,p.coins*.4)-facts.known(p.id).length*1.6;
+    }else if(action==='summon'){
+      score=2.3+rules.summon+style.information+(new Set(held).size<held.length?2:0);
+    }else if(action==='divinate'){
+      score=1.7+profit*2.25+rules.divinate+style.information;
+    }else if(action==='curse'){
+      score=2+amount*1.65;
+    }else{
+      score=2.5+profit*2.45+(action==='loot'||action==='extort'?amount*.85:0);
+    }
+    if(p){
+      // Reward pressure on the leader without inflating every attack as
+      // the table gets richer. Keep the full gap between potential targets.
+      const pressure=target.threat-highest+Math.min(1.8,highest*.6);
+      score+=pressure*style.threat*(hit||action==='curse' ? 1:.5);
+    }
+    score-=blocked*(hit?8:5)*style.threat;
+    // Coins spent in Riot also cost progress toward wealth. Prefer building
+    // toward that finish when close, especially with a safe gain available.
+    if(treasuryMode){
+      const progress=you.coins/goal;
+      if(hit&&!kill&&!mandatoryPurge&&!emergency)score-=price*progress*style.threat*1.65;
+      if(profit)score+=profit*progress*(1+style.threat*2);
+      if(profit&&you.coins+profit+Math.min(ownNext.income,room.treasuryCoins)>=goal)score+=4;
+    }
+    if(profit){
+      if(!rules.income||!ownNext.income)score+=1.3;
+      if(you.coins+profit+ownNext.income>=ownNext.costs.assassinate)score+=style.attack*.7;
+    }
+    // A last-card target gains nothing from letting a lethal bluff through.
+    // Contract leaves only a challenge. Assassin can draw a counter instead.
+    const lethalBluff=bluff&&kill;
+    if(lethalBluff)score-=blocking.length?8:12;
+    if(bluff){
+      const visible=facts.publicCopies(role);
+      const vulnerability=others.reduce((risk,opponent)=>{
+        const seen=facts.history(opponent.id);
+        return risk+(opponent.influenceCount>1?1:0)+Math.min(2,seen.challenges)*.45;
+      },0);
+      const history=facts.history(you.id);
+      score-=style.bluff*riskCost+visible*1.45+vulnerability*.4+(last?2.8:0);
+      if(attack(action))score+=style.attack*.95;
+      if(Object.keys(history.claims).length>=held.length&&!history.claims[role])score-=1.4;
+    }
+    // A safe gain can put an unchallengeable finish within reach. Reserve
+    // intervening Income before checking our next Purge or Overthrow cost.
+    if(duel&&!urgent&&you.coins<costs[purge]&&next.influenceCount===1&&profit&&!bluff&&blocked<1){
+      const bank=room.treasuryCoins-(p?0:profit);
+      if(forecast(room,me,you.coins+profit,bank).purge)score+=5*(1-blocked);
+    }
+    if(treasuryMode||emergency){
+      const drain=p===next&&['loot','extort','curse'].includes(action)?amount:0;
+      const bank=room.treasuryCoins+price+(action==='curse'?amount:p?0:-profit)+(kill?p.coins:0);
+      const removed=kill&&p===next;
+      const after=forecast(room,next,next.coins-drain,bank);
+      // Removing an influence alone doesn't stop a wealth victory. In a
+      // multiplayer race, prefer an actual drain or a decisive elimination.
+      if(future.canWin&&(removed||!after.canWin)&&blocked<1)score+=bluff?16:30;
+      if(!future.canWin&&!removed&&after.canWin)score-=20;
+      if(emergency&&!lethalBluff){
+        if(!after.wealth&&!after.purge&&drain>0&&blocked<1)score+=last||future.wealth?42:13;
+        else if(drain&&blocked<1)score+=drain*1.4;
+        // Paying an attack cost can end Riot and push the price back up.
+        if(!after.wealth&&!after.purge&&hit&&blocked<1)score+=last?32:12;
+        if(kill&&blocked<1)score+=last||future.wealth?45:20;
+      }
+    }
+    // Remove the last opponent or take an immediate wealth win before
+    // spending another turn building a hand. Unchallengeable wins come first.
+    if((duel&&kill||profit>0&&win(me,profit))&&blocked<1){
+      if(!bluff)score+=role?72:120;
+      else{
+        // Only gamble heavily on a last-card bluff when waiting means defeat.
+        const urgency=urgent?1:lethalBluff ? .1:Math.min(1,1/riskCost);
+        score+=25*urgency*(1-blocked);
+      }
+    }
+    if(lootCycle&&action==='loot'&&!win(me,profit)&&!urgent)score-=12;
+    if(blocked===1)score-=60;
+    options.push({move:['performAction',action,p?.id],score:score+random()*style.noise});
+  }
+  if(you.coins>=costs[purge])for(const target of targets)offer(purge,null,target);
+  if(!mandatoryPurge){
+    if(riot)for(const target of targets)offer('loot',null,target);
+    else offer('earn');
+    for(const role of cast){
+      const action=game.ROLES[role].actionId;
+      if(game.requiresTarget(action))for(const target of targets)offer(action,role,target);
+      else offer(action,role);
+    }
+  }
+  return scoreBest(options,choice=>choice.score)?.move;
+}
+const api={decide,forecast,profiles};
+if(node)module.exports=api;else root.URAMAKU_BOT_STRATEGY=api;
+})(typeof window!=='undefined'?window:null);

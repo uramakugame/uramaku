@@ -22,8 +22,13 @@
   function canPick(view,slot){
     const {you,kind}=view;
     if(!view.chooseCard||!Number.isInteger(slot)||slot<0||slot>=you.influences.length+(kind==='winterSummon'?you.privateDraw.length:0))return false;
-    if(you.selectedSlots.includes(slot))return false;
     return kind!=='information'||you.informationChoice.unknownIndices.includes(slot);
+  }
+  function cardCommand(view,cardIndex){
+    if(!canPick(view,cardIndex))return null;
+    if(view.kind==='summon')return ['summonChoice',{choice:'replace',cardIndex}];
+    const event={lose:'loseInfluence',information:'intrigueReveal'}[view.kind]||'chooseCard';
+    return [event,game.cardInput(view.you,cardIndex)];
   }
   function select(view,state,cmd,value){
     if(cmd==='back'){Object.assign(state,{action:null,target:null,drawer:false});return true;}
@@ -56,7 +61,7 @@
       button.onclick=()=>run(button.dataset.do,button.dataset.value);
     }
   }
-  const api={bind,choosing,canPick,selection,select};
+  const api={bind,choosing,canPick,cardCommand,selection,select};
   if(node)module.exports=api;
   else root.URAMAKU_BOARD=api;
 })(typeof window==='undefined'?null:window);

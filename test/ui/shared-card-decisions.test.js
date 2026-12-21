@@ -23,7 +23,31 @@ assert(require('../../public/js/components/role-cards').revealed({role:'swordsma
 assert(app.includes('concealOptions.includes(i)'),'Must filter to influences unknown to the investigator');
 assert(app.includes("type:selectionType,index:i"),'Cards must send their original slot index');
 assert(require('../../public/js/components/role-cards').revealed({role:'swordsman',name:'Swordsman',select:{type:'conceal',index:1,label:'Hide this influence'}}).includes('data-intrigue-reveal="1"'));
-assert(app.includes("send('intrigueReveal',{cardIndex:Number(card.dataset.intrigueReveal)})"));
+// Click the same influence twice. The second request must explicitly undo
+// the first request, keeping its original slot and the concealment payment.
+for(const lang of ['en','jp']){
+  const g=require('../../shared/game'),h=require('../helpers/browser-room-harness')(lang);
+  const r=g.createGame('TEST',{id:'a',name:'Akira',influences:[]});
+  r.players.push({id:'b',name:'Mei',influences:[]});
+  assert(g.configureShiki(r,'a',{enabled:true}).ok);
+  g.startGame(r,{shuffleSeats:false});
+  assert(g.performAction(r,'a','intrigue','b').ok);
+  assert(g.passChallenge(r,'b').ok);
+  assert(g.declineCounter(r,'b').ok);
+  assert(g.chooseCounter(r,'b','keepTwo').ok);
+  const paid=r.players[1].coins;
+  for(const deselect of [false,true]){
+    h.paint(g.publicState(r),g.privateState(r,'b'));
+    h.click('[data-intrigue-reveal="2"]');
+    const [event,data]=h.sent.at(-1);
+    assert.equal(event,'intrigueReveal');
+    assert.equal(data.cardIndex,2);
+    assert.equal(!!data.deselect,deselect);
+    assert(g.commands[event](r,'b',data).ok);
+  }
+  assert.deepEqual(g.privateState(r,'b').selectedSlots,[]);
+  assert.equal(r.players[1].coins,paid);
+}
 assert(sharedCss.includes('.room-role-card:is(.selectable-loss,.selectable-conceal,.selectable-replace)'));
 assert(tutorial.includes('URAMAKU_ROLE_CARDS.revealed')&&app.includes('URAMAKU_ROLE_CARDS.revealed'),'Both rooms must render the same role-card component');
 

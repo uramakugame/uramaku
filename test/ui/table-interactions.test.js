@@ -34,8 +34,22 @@ const spring='&modes=seasons&season=spring';
   assert.match(two.find('.prompt').textContent,/Choose 1 more influence/);
   const winter=table('summon','&modes=seasons&season=winter');
   assert.match(winter.find('.prompt').textContent,/Choose 2 influences to discard/);
-  winter.click('[data-choose-card]');
+  winter.click('[data-choose-card="4"]');
   assert.match(winter.find('.prompt').textContent,/Choose 1 more influence to discard/);
+  const chosen=winter.find('[data-choose-card="4"]');
+  assert.equal(chosen.getAttribute('aria-pressed'),'true');
+  assert(chosen.classList.contains('card-chosen'));
+  chosen.onkeydown({key:'Enter',preventDefault(){}});
+  assert(!winter.find('.card-chosen'));
+  assert.match(winter.find('.prompt').textContent,/Choose 2 influences to discard/);
+  winter.click('[data-do="card"][data-value="1"]');
+  assert(winter.find('[data-do="card"][data-value="1"]').classList.contains('selected-card'));
+  winter.click('.selected-card');
+  assert(winter.find('[data-do="card"][data-value="1"]').classList.contains('pick'));
+  assert.match(winter.find('.prompt').textContent,/Choose 2 influences to discard/);
+  winter.click('[data-do="card"][data-value="0"]');
+  winter.click('[data-choose-card="3"]');
+  assert(winter.find('.prompt-done'));
 }
 for(const scene of ['divine','divinate']){
   const h=table(scene,summer);

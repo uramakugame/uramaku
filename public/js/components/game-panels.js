@@ -109,15 +109,15 @@
  function coinOutcome(action,from,to,count,lang){
   const coins=word(count===1?'oneCoin':'actionCoinCost',lang,{count});
   const object=name=>name==='You'?(lang==='jp'?'あなた':'you'):name;
-  const values={from,to:object(to)||word('treasuryRecipient',lang),count,coins,player:to,target:object(from),action:i18n.action(action,lang)};
+  const values={from,to:object(to)||word('treasuryRecipient',lang),count,coins,player:lang==='jp'?object(to):to,target:object(from),action:i18n.action(action,lang)};
   const payment=['enforce','curse','intrigue'].includes(action);
   let key;
   if(payment)key=from==='You'?'payOwnResult':'payCoinsResult';
   else if(action==='extort')key=count===1?'outcomeExtortOne':'outcomeExtort';
   else if(action==='loot')key=to==='You'?'lootOwnCoins':'lootCoins';
   else key=to==='You'?'gainOwnCoins':'gainCoins';
-  const detail=from&&to?word('outcomeTransfer',lang,values):'';
-  return {action,title:word(key,lang,values),detail,payment};
+  // The sentence already names both seats and the exact settled amount.
+  return {action,title:word(key,lang,values),detail:'',payment};
  }
  function lastCoinOutcome(room,lang='en',event=room.lastCoinAction){
   if(!event)return null;
@@ -206,7 +206,9 @@
   return `<button type="button" class="small counter-choice${held?' held':''}"${description?` aria-description="${esc(description)}"`:''}${hint?` title="${esc(hint)}"`:''} ${attr}>${esc(label)}</button>`;
  }
  function counterButtons(room,you,lang){
-  return (room.pending?.options||[]).map(id=>{
+  // Presentation order is independent of the server's legal option list.
+  const rank=id=>roles[id].factionId==='order'?0:1;
+  return [...(room.pending?.options||[])].sort((a,b)=>rank(a)-rank(b)).map(id=>{
    const role=room.roles[id];
    const label=word('claimCounter',lang,{role:i18n.role(id,lang),counter:lang==='jp'?role.counterJp:role.counter});
    const cost=id==='swordsman'?' · '+word('actionCoinCost',lang,{count:room.rules?.costs.hireGuard??5}):'';
@@ -236,8 +238,8 @@
  // Say “more” only after a selection. These decisions ask for one or two influences.
  function influenceChoice(kind,total,selected=0,lang='en'){
    const remaining=total-selected;
-   let key={gossip:'gossipChoice',hide:'selectHidden',discard:'winterSummon'}[kind];
-   if(remaining===1)key=kind+(selected?'More':'One');
+   let key={lose:'loseChoice',gossip:'gossipChoice',hide:'selectHidden',discard:'winterSummon'}[kind];
+   if(remaining===1)key=kind==='lose'&&!selected?'selectLoss':kind+(selected?'More':'One');
    return word(key,lang,{count:remaining});
  }
  function decision({room,you,lang='en'}){
@@ -251,14 +253,16 @@
    if(!mine)return {title,message:t('waitingForChoice',{player:actors.map(name).join(', ')}),mine,controls:''};
    const selected=you.selectedSlots?.length||0;
    let message='',controls='';
-   const button=(key,value,label)=>`<button class="small" type="button" data-${key}="${value}">${esc(label)}</button>`;
+   const button=(key,value,label,{primary=false,disabled=false}={})=>
+     `<button class="small${primary&&!disabled?' primary':''}" type="button" data-${key}="${value}"${disabled?' disabled':''}>${esc(label)}</button>`;
    if(q.kind==='deckChoice'){
      message=t('chooseDeck')+(q.count>1?` · ${q.pick}/${q.count}`:'');
      controls=q.options.map(f=>button('deck',f,t(f)+' · '+room.factionPiles.draw[f])).join('');
    }
    if(q.kind==='payment'){
      message=t('payment',{count:q.amount});
-     controls=button('payment','yes',q.action==='curse'?t('payBank'):t('payOpponent',{player:name(q.claimantId)}))+button('payment','no',t('takeLoss'));
+     const pay=q.action==='curse'?t('payBank'):t('payOpponent',{player:name(q.claimantId)});
+     controls=button('payment','yes',pay,{primary:true,disabled:!(you.coins>=q.amount)})+button('payment','no',t('takeLoss'));
    }
    if(q.kind==='gossip')message=influenceChoice('gossip',q.count,selected,lang);
    if(q.kind==='renounce')message=t(room.rules.privateRenounce?'summerRenounce':'renounceChoice');
@@ -269,7 +273,8 @@
      controls=`<div class="private-draw">${(you.privateDraw||[]).map((role,i)=>{
         const index=i+you.influences.length,chosen=you.selectedSlots?.includes(index);
         const card=cards.revealed({role,name:i18n.role(role,lang),classes:chosen?['card-chosen']:[],
-          select:inspect||chosen?null:{type:'choose',index,label:t('pickDiscard')},tooltip:roleHint(room,role,lang)});
+          status:chosen?t('deselectInfluence'):'',
+          select:inspect?null:{type:'choose',index,label:t(chosen?'deselectInfluence':'pickDiscard')},tooltip:roleHint(room,role,lang)});
         if(!pair)return card;
         const deck=room.revealFactions?room.roles[role].factionId:null;
         return `<div class="inspection-card" data-draw-order="${i+1}"><span class="draw-number">${esc(t(i?'drawnSecond':'drawnFirst'))}</span>${card}${deck?`<small>${esc(t(deck))}</small>`:''}</div>`;

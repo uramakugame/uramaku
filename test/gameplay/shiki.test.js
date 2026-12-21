@@ -24,7 +24,7 @@ function counter(r,p,role){ok(g.chooseCounter(r,p.id,role));pass(r);}
 
 for(const shiki of [false,true])for(const seats of [2,3,4,5,6]){
   const [r,a,b]=game(1,{riot:true,shiki,seats});
-  assert.equal(r.totalCoins,seats*(shiki?7:5));
+  assert.equal(r.totalCoins,seats*(shiki?6:5));
   assert.equal(r.economyWinThreshold,Math.min(14,6+2*seats)+(shiki?2:0));
   assert.equal(r.deck.length,(shiki?24:18)-seats*(shiki?3:2));
   assert.equal(a.coins,shiki?4:2);
@@ -80,8 +80,19 @@ for(const shiki of [false,true])for(const seats of [2,3,4,5,6]){
   declare(r,'intrigue',b);ok(g.declineCounter(r,b.id));
   assert(!g.chooseCounter(r,b.id,'concealAll').ok);
   ok(g.chooseCounter(r,b.id,'keepTwo'));
+  const balances=[a.coins,b.coins];
   ok(g.revealIntrigue(r,b.id,2));assert(!g.revealIntrigue(r,b.id,2).ok);
-  ok(g.revealIntrigue(r,b.id,0));
+  assert(!g.revealIntrigue(r,c.id,2,true).ok);
+  assert(!g.revealIntrigue(r,b.id,1,true).ok);
+  assert.deepEqual(g.privateState(r,b.id).selectedSlots,[2]);
+  assert.equal(g.publicState(r).pending.hidden,undefined);
+  ok(g.revealIntrigue(r,b.id,2,true));
+  assert.deepEqual(g.privateState(r,b.id).selectedSlots,[]);
+  assert.equal(a.lastInvestigation,null);
+  assert(!g.revealIntrigue(r,b.id,2,true).ok);
+  ok(g.revealIntrigue(r,b.id,0));ok(g.revealIntrigue(r,b.id,2));
+  assert(!g.revealIntrigue(r,b.id,2,true).ok);
+  assert.deepEqual([a.coins,b.coins],balances);
   assert.deepEqual(a.lastInvestigation.indices,[1]);
   assert.equal(a.coins,6);
   assert.equal(c.lastInvestigation,null);
@@ -95,7 +106,13 @@ for(const shiki of [false,true])for(const seats of [2,3,4,5,6]){
   assert.equal(a.lastInvestigation,null);
   assert.equal(g.publicState(r).pending.chosen,undefined);
   assert.deepEqual(g.privateState(r,c.id).selectedSlots,[]);
-  ok(g.chooseCard(r,b.id,0));ok(g.chooseCard(r,a.id,1));
+  ok(g.chooseCard(r,a.id,2,true));
+  assert.deepEqual(g.privateState(r,a.id).selectedSlots,[]);
+  assert.deepEqual(g.privateState(r,b.id).selectedSlots,[2]);
+  ok(g.chooseCard(r,b.id,0));
+  assert(!g.chooseCard(r,b.id,0,true).ok);
+  assert.equal(a.lastInvestigation,null);
+  ok(g.chooseCard(r,a.id,2));ok(g.chooseCard(r,a.id,1));
   assert.deepEqual(b.lastInvestigation.indices,[1,2]);
   assert.deepEqual(a.lastInvestigation.indices,[0,2]);
   assert.equal(c.lastInvestigation,null);
@@ -188,6 +205,15 @@ for(const role of ['shrineMaiden','abbot',null])for(const round of [1,2]){
   pass(r);
   ok(g.chooseCounter(r,b.id,'swordsman'));assert.equal(b.coins,0);
   ok(g.challenge(r,a.id));assert.equal(r.pending.lossCount,2);
+  ok(g.loseInfluence(r,b.id,0));
+  assert.equal(b.influences.length,3);
+  assert.equal(r.revealedCards.length,0);
+  assert.deepEqual(g.privateState(r,b.id).selectedSlots,[0]);
+  assert.deepEqual(g.privateState(r,a.id).selectedSlots,[]);
+  assert.equal(g.publicState(r).pending.chosen,undefined);
+  assert(!g.loseInfluence(r,a.id,0,true).ok);
+  ok(g.loseInfluence(r,b.id,0,true));
+  assert.deepEqual(g.privateState(r,b.id).selectedSlots,[]);
   ok(g.loseInfluence(r,b.id,2));ok(g.loseInfluence(r,b.id,1));
   assert.equal(b.influences.length,1);
   assert.equal(r.revealedCards.length,2);
@@ -195,7 +221,7 @@ for(const role of ['shrineMaiden','abbot',null])for(const round of [1,2]){
 }
 for(const round of [3,4]){
   const [r,a,b,c]=game(round,{riot:true});
-  r.treasuryCoins=0;a.coins=b.coins=c.coins=7;
+  r.treasuryCoins=0;a.coins=b.coins=c.coins=6;
   if(round===3){
     ok(g.performAction(r,a.id,'overthrow',b.id));
     assert.equal(r.treasuryCoins,4);
@@ -204,9 +230,9 @@ for(const round of [3,4]){
     assert.equal(b.influences.length,2);
   }else{
     ok(g.performAction(r,a.id,'loot',b.id));
-    assert.equal(a.coins,9);assert.equal(b.coins,5);
+    assert.equal(a.coins,8);assert.equal(b.coins,4);
     ok(g.performAction(r,b.id,'divinate'));pass(r);
-    assert.equal(r.pending.kind,'inspect');assert.equal(b.coins,5);
+    assert.equal(r.pending.kind,'inspect');assert.equal(b.coins,4);
     ok(g.returnInspection(r,b.id));
   }
   assert(g.treasuryInvariant(r));

@@ -22,3 +22,79 @@ for(const lang of ['en','jp']){
  const preview=harness(lang);preview.click('#startTutorial');preview.value("while(tutorial.step.id!=='first-tax')handle(tutorial.step.input)");const before=preview.state();preview.click('[data-reaction-toggle]');preview.click('[data-reaction="suspicious"]');assert.equal(preview.document.body.querySelector('.player-reaction-bubble').textContent,preview.window.URAMAKU_I18N.get('reactionSuspicious',lang));assert.deepEqual(preview.state(),before);preview.click('#backStep');assert(!preview.document.body.querySelector('.player-reaction-bubble'));
 }
 console.log('Six bilingual preset controls/bubbles, server-confirmed display, exact expiry/cooldown, one bubble per player, responsive anchoring, spectator receive-only behavior, language/rerender survival, Escape, navigation and shared tutorial preview passed.');
+
+// Use measured bounds, including the leftward rotation, with the host and
+// other players on opposite sides of the board. A loss keeps the same anchor.
+for(const size of [2,3]){
+ const h=harness('en'),room={code:'SHOW',matchNumber:1,status:'playing',players:[{id:'a'},{id:'b'}]};
+ const container=h.document.createElement('main');h.document.body.appendChild(container);
+ const seat=h.document.createElement('div');seat.id='liveBoard';container.appendChild(seat);
+ const session=h.window.URAMAKU_PLAYER_REACTIONS.install({container,getRoom:()=>room,getYou:()=>({id:'a'}),getLanguage:()=>'en',clock:()=>1});
+ const box=(left,top,width,height)=>()=>({left,top,width,height,right:left+width,bottom:top+height});
+ for(let lost=0;lost<size;lost++){
+  const x=size===2?510:420;
+  seat.innerHTML='<div class="stage"><div class="prompt"></div><article data-seat="a"><div class="own-hand"><div class="cards">'+
+   '<button></button>'.repeat(size-lost)+'<div class="lost"></div>'.repeat(lost)+'</div></div><div class="identity"></div></article><article data-seat="b"></article></div>';
+  const cards=seat.querySelector('.cards');
+  cards.getBoundingClientRect=box(x,500,size*120,170);
+  cards.children[0].getBoundingClientRect=box(x-10,496,126,174);
+  h.window.innerWidth=1300;
+  session.receive({playerId:'a',reaction:'bold',expiresAt:5000,roomCode:'SHOW'});
+  const bubble=h.document.querySelector('.player-reaction-bubble');
+  for(const season of ['spring','summer','fall','winter',null]){
+   room.season=season;room.seasons=!!season;session.sync();
+   assert.equal(bubble.getAttribute('data-season')||null,season);
+   assert(parseFloat(bubble.style.left)+parseFloat(bubble.style.width)<x-10);
+   assert(bubble.classList.contains('bubble-left'));
+  }
+  h.window.innerWidth=375;cards.getBoundingClientRect=box(42,510,291,150);
+  cards.children[0].getBoundingClientRect=box(34,504,102,155);
+  seat.querySelector('.prompt').getBoundingClientRect=box(15,220,345,115);
+  session.sync();assert(bubble.classList.contains('bubble-compact'));
+  assert(parseFloat(bubble.style.top)+bubble.offsetHeight<=504);
+  seat.querySelector('.prompt').getBoundingClientRect=box(15,240,345,260);
+  seat.querySelector('.identity').getBoundingClientRect=box(114,672,147,26);
+  session.sync();
+  assert(parseFloat(bubble.style.top)>=660);
+  assert(parseFloat(bubble.style.left)+parseFloat(bubble.style.width)<=114);
+  cards.getBoundingClientRect=box(117,510,158,150);
+  cards.children[0].getBoundingClientRect=box(108,504,82,155);
+  session.sync();
+  assert(bubble.classList.contains('bubble-left'));
+  assert(parseFloat(bubble.style.left)+parseFloat(bubble.style.width)<108);
+ }
+ session.reset();
+}
+
+// A new live snapshot can arrive while the old season's outcome is still
+// visible. Exercise both an existing bubble and a new one during that pause.
+const game=require('../../shared/game'),browser=require('../helpers/browser-room-harness');
+const pace=require('../../shared/solo-pace');
+for(const round of [1,2,3,4]){
+ const r=game.createGame('TEST',{id:'a',name:'You'});
+ r.players.push({id:'b',name:'Mei',bot:true});
+ assert(game.configureShiki(r,'a',{enabled:true}).ok);
+ game.startGame(r,{shuffleSeats:false});
+ r.roundNumber=round;
+ assert(game.performAction(r,'a','earn').ok);
+ const h=browser('en',false,true),timers=new Map();
+ h.context.setTimeout=(fn,ms)=>{timers.set(ms,fn);return ms;};
+ h.context.clearTimeout=ms=>timers.delete(ms);
+ h.value("roomCode='TEST'");
+ const paint=()=>h.handlers.state({room:game.publicState(r),you:game.privateState(r,'a')});
+ const react=playerId=>h.handlers.reaction({roomCode:'TEST',playerId,reaction:'bold',expiresAt:Date.now()+3800});
+ function check(season){
+  assert.equal(h.app.querySelector('.stage').getAttribute('data-season'),season);
+  const bubbles=h.document.querySelectorAll('[data-player-reaction]');
+  assert.equal(bubbles.length,2);
+  for(const bubble of bubbles)assert.equal(bubble.getAttribute('data-season'),season);
+ }
+ paint();react('a');
+ const before=game.publicState(r).season;
+ assert(game.performAction(r,'b','earn').ok);
+ const after=game.publicState(r).season;
+ assert.notEqual(before,after);
+ paint();react('b');check(before);
+ timers.get(pace.handoff)();check(after);
+}
+console.log('Both live reaction bubbles follow the visible table across all four season changes.');

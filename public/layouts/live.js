@@ -18,7 +18,9 @@
     if(decision){
       const lang=i18n.getLanguage();
       const {cause,action}=views.lossCause(decision,decision.lossCount,lang);
-      return {headline:!cause&&action||i18n.get('takeLoss',lang),
+      const headline=decision.lossCount>1?i18n.get('takeMultipleLoss',lang,{count:decision.lossCount}):
+        !cause&&action||i18n.get('takeLoss',lang);
+      return {headline,
         message:i18n.get(cause?'challengeChooseLoss':'lossChoosing',lang,{player:name(decision.loserId),cause})};
     }
     if(!q)return {headline:player+' is choosing an action',message:!you.id?'You’re watching this match.':!you.alive?'You’re out. You can keep watching the match.':''};
@@ -70,22 +72,18 @@
     if(cmd==='deck'&&kind==='deckChoice')return ['chooseDeck',{faction:value}];
     if(cmd==='inspect'&&kind==='inspect')return ['returnInspection',{reverse:value==='reverse'}];
     if(cmd==='payment'&&kind==='payment')return ['choosePayment',{pay:value==='yes'}];
-    if(cmd==='card'&&board.canPick(v,Number(value))){
-      const cardIndex=Number(value);
-      if(kind==='summon')return ['summonChoice',{choice:'replace',cardIndex}];
-      return [{lose:'loseInfluence',information:'intrigueReveal'}[kind]||'chooseCard',{cardIndex}];
-    }
+    if(cmd==='card')return board.cardCommand(v,Number(value));
     return null;
   }
 
   function create({app,send,toolbar,bindToolbar,syncReactions,clock}){
     const motion=root.URAMAKU_STUDY_MOTION;
-    let preview,bar,view,request,timer,warned,choice={},readOnly=false;
+    let preview,stylesReady,bar,view,request,timer,warned,choice={},readOnly=false;
     function clear(){
       if(!preview)return;
       clearTimeout(timer);
       motion.clear(preview);
-      preview=bar=view=request=warned=null;choice={};
+      preview=stylesReady=bar=view=request=warned=null;choice={};
       const sound=app.querySelector('#uramakuSoundControls');
       if(sound)app.ownerDocument.body.appendChild(sound);
       app.classList.remove('live-match');
@@ -103,6 +101,13 @@
       scope.innerHTML='<link rel="stylesheet" href="/css/source/10-turn-feedback.css">'+
         '<link rel="stylesheet" href="/layouts/layouts.css"><link rel="stylesheet" href="/css/season-table.css"><div id="preview"></div>';
       preview=scope.querySelector('#preview');
+      // Shadow stylesheets don't block paint. Keep the board empty until the
+      // deck and every card slot can be measured at their actual sizes.
+      const pending=[...scope.querySelectorAll('link[rel="stylesheet"]')].filter(link=>link.sheet===null);
+      if(pending.length)stylesReady=Promise.all(pending.map(link=>new Promise(resolve=>{
+        // A failed stylesheet must not hold the match's presentation queue.
+        link.onload=link.onerror=resolve;
+      })));
       preview.addEventListener('keydown',event=>{
         if(!event.defaultPrevented&&event.key==='Escape'&&(view?.drawer||view?.action)){event.preventDefault();run('back');}
       });
@@ -157,8 +162,17 @@
       preview.inert=true;
       if(!send(...packet)){request=null;preview.inert=false;}
     }
-    function present({room,you,previous,previousYou,current,complete,review}){
+    function present(frame){
       mount();
+      if(!stylesReady)return showFrame(frame);
+      const target=preview;
+      stylesReady.then(()=>{
+        if(preview!==target)return;
+        stylesReady=null;
+        if(frame.current())showFrame(frame);
+      });
+    }
+    function showFrame({room,you,previous,previousYou,current,complete,review}){
       readOnly=!!review?.readOnly;
       if(review?.rewind){choice={};request=null;}
       const opening=previous?.status==='lobby';
@@ -191,7 +205,7 @@
       if(opening){
         // The lobby's deck is empty and its seats may still be in join order.
         const before={...room,players:room.players.map(p=>({...p,influenceCount:0})),
-          drawPile:{count:room.cast.length*3},revealedCards:[],cardMoves:[],cardMoveNumber:0,pending:null};
+          drawPile:{count:room.cast.length*game.ROLE_COPIES},revealedCards:[],cardMoves:[],cardMoveNumber:0,pending:null};
         old={room:before,you:previousYou||next.you,kind:'ready'};
         cmd='deal';
       }else if(!old)cmd='reset';
@@ -211,6 +225,7 @@
       }
       const response=old&&old.kind!==next.kind&&feedback.decisionKey(room,next.you);
       if(review&&previous?.presentationPhase==='action')cmd='income';
+      const pace=!review&&room.players.some(p=>p.bot)?root.URAMAKU_SOLO_PACE:null;
       const interim=!review&&old&&!opening&&motion.handoff(old.room,old.you,next,outcome);
       if(motion.playAnnouncements(preview,old,interim||next,cmd,paint,prior=>{
         if(!current()||!preview)return;
@@ -218,7 +233,7 @@
         paint(next);
         motion.show(preview,prior,next,interim?'income':'sync');
         complete();
-      }))return;
+      },pace))return;
       if(response)root.UramakuAudio?.play('response');
       if(interim){
         if(outcome?.title)interim.headline=outcome.title;
@@ -226,7 +241,7 @@
         motion.pause(preview,()=>{
           if(!current()||!preview)return;
           paint(next);motion.show(preview,interim,next,'income');complete();
-        });
+        },pace?.handoff);
       }else{
         paint(next);motion.show(preview,old,next,cmd,value,source,complete);
         if(!motion.busy())complete();

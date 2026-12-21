@@ -16,7 +16,7 @@
   }
   function revealed({role,name,status='',classes=[],tooltip=null,select=null,dataRole=null,slot=null,revealIndex=null,extraHtml=''}){
     const selection=selectionStyles[select?.type];
-    const selectionAttr=selection?`${selection.attribute}="${Number(select.index)}" tabindex="0" role="button"`:'';
+    const selectionAttr=selection?`${selection.attribute}="${Number(select.index)}" tabindex="0" role="button"${classes.includes('card-chosen')?' aria-pressed="true"':''}`:'';
     const label=select?`${select.label}: ${name}`:(tooltip||`${name} role abilities`);
     const tooltipAttr=!select&&tooltip?`data-tooltip="${esc(tooltip)}"`:'';
     const dataRoleAttr=dataRole?`data-role="${esc(dataRole)}"`:'';

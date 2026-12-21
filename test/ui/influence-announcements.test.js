@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const game=require('../../shared/game');
-const {snapshot}=require('../../public/layouts/live');
+const {snapshot,command}=require('../../public/layouts/live');
 const {announcementFrames,render}=require('../../public/layouts/views');
 const {latestOutcome}=require('../../public/js/components/game-panels');
 const roomHarness=require('../helpers/browser-room-harness');
@@ -66,6 +66,40 @@ for(const [action,label] of Object.entries({assassinate:'Assassinate',hireBlade:
     assert(game.treasuryInvariant(r));
   }
 }
+// A private two-card choice stays reversible until the second distinct pick.
+// Check every ordering, including the index shift when slot zero goes first.
+for(const first of [0,1,2])for(const second of [0,1,2]){
+  if(first===second)continue;
+  const r=table({shiki:true});
+  const hand=['lord','magistrate','kingpin'];
+  r.players[0].influences=['assassin','lord','abbot'];
+  r.players[1].influences=hand.slice();
+  assert(game.performAction(r,'sora','assassinate','mei').ok);
+  assert(game.challenge(r,'mei').ok);
+  const before=read(r);
+  const pick=(i,undo=false)=>{
+    const [event,data]=command(read(r,'mei'),'card',i);
+    assert.equal(event,'loseInfluence');
+    assert.equal(!!data.deselect,undo);
+    assert(game.commands[event](r,'mei',data).ok);
+  };
+  assert.match(render(read(r,'mei'),'table'),/Choose 2 influences to lose/);
+  pick(first);
+  assert.match(render(read(r,'mei'),'table'),/Choose 1 more influence to lose/);
+  assert.deepEqual(announcementFrames(before,read(r)),[]);
+  pick(first,true);
+  assert.deepEqual(r.players[1].influences,hand);
+  assert.deepEqual(announcementFrames(before,read(r)),[]);
+  pick(first);pick(second);
+  assert.deepEqual(r.players[1].influences,[hand[3-first-second]]);
+  assert.deepEqual(r.revealedCards.map(c=>c.role),[hand[first],hand[second]]);
+  const log=r.log.find(s=>s.includes('loses two influences'));
+  assert.match(require('../../shared/i18n').translate(log,'jp'),/影響力を2枚/);
+  const frames=announcementFrames(before,read(r));
+  assert.equal(frames.length,1);
+  assert.match(frames[0].message,/1 influence.*1 to Assassinate/);
+  assert(!game.loseInfluence(r,'mei',first,true).ok);
+}
 // An unchallenged counter can remove the active player's last influence.
 for(const [role,action,reason,coins] of [['swordsman','assassinate','Retaliate',5],
   ['magistrate','extort','Enforce',1],['magistrate','extort','Enforce',5]]){
@@ -121,7 +155,7 @@ for(const [role,action,coins,held,details] of [
   assert.equal(frames[2].room.players[1].alive,true);
   assert.equal(frames[3].message,'You lost 1 influence to Contract.');
 }
-// The two choices in Shiki pay separate costs. No repeat challenge or elimination.
+// The two losses stay private until both picks are final. Announce each cause once.
 {
   const r=table({shiki:true});
   r.players[0].influences=['assassin','lord','magistrate'];
@@ -132,11 +166,11 @@ for(const [role,action,coins,held,details] of [
   assert.deepEqual(announcementFrames(start,first).map(f=>f.announcement),['challenge','proof']);
   assert(game.loseInfluence(r,'mei',0).ok);
   const second=read(r);
-  assert.equal(second.headline,'Assassinate');
-  assert.equal(announcementFrames(first,second)[0].message,'Mei lost 1 influence for a failed challenge.');
+  assert.equal(second.headline,'Lose 2 influences');
+  assert.deepEqual(announcementFrames(first,second),[]);
   assert(game.loseInfluence(r,'mei',1).ok);
   const frames=announcementFrames(second,read(r));
-  assert.deepEqual(frames.map(f=>f.message),['Mei lost 1 influence to Assassinate.']);
+  assert.deepEqual(frames.map(f=>f.message),['Mei lost 1 influence for a failed challenge and 1 to Assassinate.']);
   assert.equal(frames[0].headline,'Influence lost');
 }
 {

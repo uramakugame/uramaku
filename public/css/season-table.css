@@ -37,6 +37,16 @@ body {transition:--sky .95s,--dusk 1s,--sun 1s,--petal .9s}
 [data-season=fall] {--dusk:#2c1719;--sky:#93432d;--sun:#ffbd6a;--petal:#ff9554}
 [data-season=winter] {--dusk:#101c30;--sky:#3d5872;--sun:#b3e1ff;--petal:#e5f7ff}
 
+/* Dialogs and reaction bubbles are mounted outside the table's shadow root. */
+:is(.rules-reference-modal,.victory-backdrop,.player-reaction-bubble)[data-season] {
+  --season-paper:color-mix(in srgb,var(--petal) 20%,white);
+  --season-muted:color-mix(in srgb,var(--season-paper) 82%,var(--sky));
+  --season-rim:color-mix(in srgb,var(--sun) 48%,transparent);
+  --season-panel:radial-gradient(ellipse at right top,transparent,var(--dusk) 80%),
+    repeating-linear-gradient(15deg,#ffffff07 0 1px,transparent 1px 4px),
+    color-mix(in srgb,var(--sky) 65%,var(--dusk));
+}
+
 /* Live matches pick up the season in the space around the board. The same
    palette lights the two studies, with a separate foreground for each. */
 body[data-season] {
@@ -61,6 +71,21 @@ body[data-season] .game-shell .table-match-info .table-season{background:var(--d
   border-color:var(--rule);
 }
 .table.seasonal .ring:before,.table.seasonal .ring:after {background:var(--dusk);border-color:var(--sun)}
+.table.seasonal .own-hand [data-reaction-toggle] {
+  color:var(--accent);background:var(--deep);
+  border-color:color-mix(in srgb,var(--accent) 70%,transparent);
+  box-shadow:0 3px 10px #0003,0 0 0 3px color-mix(in srgb,var(--sky) 42%,var(--deep));
+}
+.table.seasonal .reaction-menu:not([hidden]) {
+  color:var(--ink);border-color:color-mix(in srgb,var(--accent) 50%,transparent);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--sky) 65%,var(--deep)),var(--deep));
+  box-shadow:0 16px 38px #0006;
+}
+.table.seasonal .reaction-menu button {background:var(--wash);border-color:var(--rule)}
+.table.seasonal .reaction-tools button:is(:hover,:focus-visible,[aria-expanded=true]) {
+  color:var(--deep);background:var(--accent);
+}
+.table.seasonal .reaction-tools button:focus-visible {outline-color:var(--petal)}
 .hand.seasonal .foreground:before {
   background:linear-gradient(155deg,color-mix(in srgb,var(--sun) 39%,transparent),transparent 76%);
   box-shadow:0 0 0 1px var(--rule),0 0 0 11px #ffedd010,0 0 0 12px var(--rule),0 0 0 21px #ffedd004,0 0 0 22px var(--rule);

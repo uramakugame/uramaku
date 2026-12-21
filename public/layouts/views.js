@@ -37,31 +37,33 @@
     const {room}=v;
     const modes=[room.shiki?'Shiki':'',room.seasons?'Seasons':'',room.revealFactions?'Factions':'',room.treasuryMode?'Riot':''].filter(Boolean);
     const pile=(id,label,count)=>`<span class="pile" data-pile="${id}" aria-label="${label}, ${count} influence${count===1?'':'s'} remaining">
-      <img src="/assets/card-backs/${id}.png" alt=""><span>${label}</span> <b>${count}</b></span>`;
+      <img src="/assets/card-backs/${id}.png" width="21" height="28" alt=""><span>${label}</span> <b>${count}</b></span>`;
     const stacks=room.factionPiles?['order','underworld'].map(f=>pile(f,i18n.get(f,'en'),room.factionPiles.draw[f])).join(''):
       pile('standard','Deck',room.drawPile.count);
     const coins=room.treasuryMode?`<div class="bank ${room.riot?'chaos':''}"><span>${i18n.get(room.riot?'riot':'treasury','en')}</span>
         ${coin(room.treasuryCoins)}<small>${game.wealthShortfall(room)?i18n.get('eliminationOnly','en'):'Win at '+(room.economyWinThreshold??'—')}</small></div>`:'';
     return `<header class="mast">
       <h1>Uramaku</h1>
-      <div class="mode">${modes.join(' + ')||'Classic'} <span>·</span> ${v.count} players</div>
-      <div class="round">${room.season?`<b class="season-name">${i18n.get(room.season,'en')}</b>`:''}
-        ${room.pending?.purpose==='draft'||v.kind==='ready'?'Opening draw':`Round <b>${room.roundNumber}</b><span>Turn <b>${room.turnNumber}</b></span>`}</div>
-      ${coins}<div class="decks">${stacks}<span class="spent" title="Discard pile" aria-label="Discard pile, ${room.discardPile.count} influence${room.discardPile.count===1?'':'s'}"><i aria-hidden="true"></i>${room.discardPile.count}</span></div>
+      <div class="match-details">
+        <div class="round">${room.season?`<b class="season-name">${i18n.get(room.season,'en')}</b>`:''}
+          ${room.pending?.purpose==='draft'||v.kind==='ready'?'Opening draw':`Round <b>${room.roundNumber}</b><span>Turn <b>${room.turnNumber}</b></span>`}</div>
+        ${coins}<div class="decks">${stacks}<span class="spent" title="Discard pile" aria-label="Discard pile, ${room.discardPile.count} influence${room.discardPile.count===1?'':'s'}"><i aria-hidden="true"></i>${room.discardPile.count}</span></div>
+      </div>
+      <div class="mode">${modes.join(' + ')||'Classic'} <span>· ${v.count} players</span></div>
     </header>`;
   }
   function face(v,id,i){
     const role=game.ROLES[id];
-    const choice={lose:'Lose',summon:'Replace',gossip:'Show',information:'Hide',winterSummon:'Discard',renounce:'Discard'}[v.kind];
-    const select=v.chooseCard;
-    if(v.you.selectedSlots.includes(i))return `<div class="selected-card">${roleCard(id,i,'Selected')}</div>`;
+    const select=v.chooseCard,chosen=select&&v.you.selectedSlots.includes(i);
+    const choice=chosen?i18n.get('deselectInfluence',i18n.getLanguage()):
+      {lose:'Lose',summon:'Replace',gossip:'Show',information:'Hide',winterSummon:'Discard',renounce:'Discard'}[v.kind];
     const caption=select?choice:v.layout==='hand'?role.action+' · '+role.counter:'';
     const art=roleCard(id,i,caption);
     if(select&&!board.canPick(v,i))return art;
     if(!select&&v.kind!=='turn')return art;
     const reason=select?'':feedback.unavailableReason(v.room,v.you,role.actionId,'en');
     const label=reason?role.name+' · '+reason:(select?choice+' '+role.name:role.name+' · '+role.action+' / '+role.counter);
-    return `<button class="face ${select?'pick':''} ${v.action===role.actionId?'marked':''}" data-do="${select?'card':'action'}"
+    return `<button class="face ${chosen?'selected-card':select?'pick':''} ${v.action===role.actionId?'marked':''}" data-do="${select?'card':'action'}"${chosen?' aria-pressed="true"':''}
       aria-label="${escape(label)}" data-value="${select?i:role.actionId}">${art}</button>`;
   }
   function seat(v,p,index){
@@ -135,9 +137,9 @@
     const top=`<div class="kicker">${turn}${timer}</div>`;
     if(v.announcement){
       const text='<div role="status"><h2>'+escape(v.headline)+'</h2>'+(v.message?'<p>'+escape(v.message)+'</p>':'')+'</div>';
-      if(!v.proofRole)return top+text;
-      const card=cards.revealed({role:v.proofRole,name:i18n.role(v.proofRole,v.announcementLanguage)});
-      return top+`<div class="drawn" data-proof>${card}${text}</div>`;
+      if(!v.revealRole)return top+text;
+      const card=cards.revealed({role:v.revealRole,name:i18n.role(v.revealRole,v.announcementLanguage)});
+      return top+`<div class="drawn" data-reveal="${v.announcement}">${card}${text}</div>`;
     }
     if(kind==='finished')return '<div class="kicker">Match complete</div>'+title(escape(v.headline),escape(v.message||''));
     // When the same action still needs a private choice, show the payout
@@ -151,7 +153,7 @@
       room.revealFactions?'Choose Order or Veil on each pass.':'Everyone draws '+room.handSize+' influences, one per pass.')+
       '<div class="buttons">'+cmd('deal','Start deal','','primary')+'</div>';
     if(['deckChoice','payment','inspect','winterSummon','renounce','gossip'].includes(kind)){
-      const part=panels.decision({room,you});
+      const part=panels.decision({room,you,lang:i18n.getLanguage()});
       const draft=room.pending.purpose==='draft';
       return (draft?`<div class="kicker">Pass ${you.influences.length+1} of ${room.handSize}</div>`:top)+
         title(result||part.title,part.message)+(part.controls?`<div class="decision-buttons">${part.controls}</div>`:'');
@@ -182,14 +184,15 @@
     if(kind==='purgeIntro')return top+title('Mei uses Purge on you')+
       '<div class="buttons">'+cmd('continue','Continue','','primary')+'</div>';
     if(kind==='lose'){
-      const loss=v.live&&game.lossDecision(room,you.id);
+      const loss=game.lossDecision(room,you.id);
+      if(loss?.lossCount>1)return top+title(panels.influenceChoice('lose',loss.lossCount,you.selectedSlots.length,i18n.getLanguage()),escape(loss.reason||''));
       const reason=loss?.lossCount===1?lossCause(loss,loss.lossCount).action||loss.reason:loss?.reason;
       return top+title('Lose an influence',(reason?escape(reason)+' · ':'')+'Select one of your influences to turn face up permanently.');
     }
     if(kind==='summon')return top+`<div class="drawn">${roleCard(you.summonDrawnRole,2)}
       <div>${title('Summon','Select an influence in your hand to replace.') }${cmd('discard','Discard draw')}</div></div>`;
     if(kind==='information'){
-      if(v.chooseCard)return top+title(result||'Intrigue',panels.influenceChoice('hide',room.pending.hideCount||1,you.selectedSlots.length));
+      if(v.chooseCard)return top+title(result||'Intrigue',panels.influenceChoice('hide',room.pending.hideCount||1,you.selectedSlots.length,i18n.getLanguage()));
       const task=v.lessonId==='springIntrigue'?'Hide 2 influences':'Intrigue';
       return top+title(task,escape(room.pending.claimantName)+' wants to see your influences. Pay 1 coin for each influence you hide.')+panels.information({room,you});
     }
@@ -224,6 +227,8 @@
   function render(view,layout){
     const v={...view,layout};
     const players=v.room.players;
+    // Hand size controls the cards. The roles still in play determine the action layout.
+    const expanded=game.rolesInPlay(v.room).length>game.BASE_ROLES.length;
     const offset=Math.max(0,players.findIndex(p=>p.id===v.you.id));
     const [me,...others]=[...players.slice(offset),...players.slice(0,offset)].map((p,i)=>seat(v,p,i));
     const redundant=layout==='table'&&v.kind==='inspect'&&!v.room.revealFactions;
@@ -245,7 +250,7 @@
       body=`<div class="opponents">${others.join('')}</div><div class="foreground">${me}${prompt}</div>`;
     }
     const weather=v.room.season?'<div class="weather" aria-hidden="true">'+'<i></i>'.repeat(12)+'</div>':'';
-    return `<div class="canvas"><section class="stage ${layout} n${v.count} ${v.room.handSize===3?'fit':''} ${v.room.shiki?'expanded':''} ${v.room.seasons?'seasonal':''} ${v.chooseCard?'choose':''}"
+    return `<div class="canvas"><section class="stage ${layout} n${v.count} ${v.room.handSize===3?'fit':''} ${expanded?'expanded':''} ${v.room.seasons?'seasonal':''} ${v.chooseCard?'choose':''}"
       aria-label="${designs[layout].name}" data-season="${v.room.season||''}">${weather}${masthead(v)}${body}</section></div>`;
   }
   function compare(view){
@@ -298,19 +303,24 @@
     // verdict, loss or victory takes its place. Never cover a private choice.
     const coins=panels.newCoinOutcome(before,room,lang);
     const result=coins&&!room.pending&&(coins.payment||room.status==='finished'||losses.size||room.challengeLosses?.length);
-    if(!fresh&&!losses.size&&!result)return [];
+    // A Faction deck choice can separate declaring Renounce from the
+    // exchange. Only the completed public move identifies a discard, even
+    // if the next turn has already advanced the season.
+    const discard=room.cardMoveNumber>before.cardMoveNumber&&room.cardMoves.findLast(move=>
+      move.number>before.cardMoveNumber&&move.reason==='renounce'&&move.shownRole);
+    if(!fresh&&!losses.size&&!result&&!discard)return [];
     const finalProof=fresh&&event.proved&&room.status==='finished'&&room.winType==='elimination'&&losses.has(event.challengerId);
     // A final transfer (e.g. Extort) settles with the loss, before victory.
     const showWithLoss=finalProof&&result;
     const t=(key,params)=>i18n.get(key,lang,params);
     const name=id=>id===you.id?(lang==='jp'?'あなた':'You'):room.players.find(p=>p.id===id)?.name;
     const frames=[];
-    function add(base,announcement,headline,message,duration){
+    function add(base,announcement,headline,message,duration,revealRole){
       // A payment or loss may already contain the next turn or the winner.
       // Keep the acting seat until every announcement for this turn has played.
       frames.push({...base,room:{...base.room,turnPlayerId:before.turnPlayerId,pending:null,challengeLosses:[]},
         kind:'waiting',action:null,drawer:false,eligible:[],target:null,chooseCard:false,
-        announcement,announcementLanguage:lang,headline,message,duration});
+        announcement,announcementLanguage:lang,headline,message,duration,revealRole});
     }
     if(fresh){
       const own=event.claimantId===you.id;
@@ -331,12 +341,10 @@
       }
       // The final opponent owes their last influence. There is no exchange
       // animation, so show the public role without exposing a hand position.
-      if(finalProof&&proof===old){
-        proof={...old,proofRole:event.role};
-      }
+      const revealRole=finalProof&&proof===old?event.role:null;
       add(proof,event.proved?'proof':'bluff',t(event.proved?'challengeTrue':'challengeFalse'),
         t(event.proved?(own?'challengeRevealYou':'challengeReveal'):'challengeBluff',
-          {player:name(event.claimantId),role:i18n.role(event.role,lang)}),1500);
+          {player:name(event.claimantId),role:i18n.role(event.role,lang)}),1500,revealRole);
     }
     const pending=new Set(losses.keys());
     let revealed=before.revealedCards.length;
@@ -358,6 +366,11 @@
         lossMessage(cards,player,own,out,game.lossDecision(before,id),lang);
       if(showWithLoss&&id===event.challengerId)add(base,'loss',headline,message+' '+coins.title,2500);
       else add(base,'loss',headline,message,cards.length>1?2000:1500);
+    }
+    if(discard){
+      const message=t(discard.playerId===you.id?'discardRevealYou':'discardReveal',
+        {player:name(discard.playerId),role:i18n.role(discard.shownRole,lang)});
+      add(next,'renounce',i18n.action('renounce',lang),message,1500,discard.shownRole);
     }
     if(result&&!showWithLoss)add(next,coins.payment?'payment':'coins',coins.title,coins.detail,1500);
     return frames;

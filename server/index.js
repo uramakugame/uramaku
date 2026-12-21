@@ -25,6 +25,8 @@ const rooms=new Map();
 const socketsByPlayer=new Map();
 const decisionTimers=new Map();
 const bots=require('./bots');
+const reactions=require('./reactions');
+const reactionTables=new WeakMap();
 const botTimers=new Map();
 const store=new RoomStore(runtime.filename,{onTransaction:(ms,ok)=>{metricRuntime.recordTransaction(ms,ok);telemetry?.recordTransaction(ms,ok);}});
 const transitions=new RoomTransitions(store,rooms);
@@ -124,17 +126,19 @@ function cancelBot(code){
 // decision, disconnect, rematch or expired claim invalidates the old timer.
 function syncBots(room,retries=0){
   const {code,revision}=room,id=bots.actor(room);
-  if(shuttingDown||!id)return cancelBot(code);
+  if(shuttingDown||!room.players.some(p=>p.bot))return cancelBot(code);
   if(botTimers.get(code)?.revision===revision)return;
   cancelBot(code);
-  const delay=room.pending||room.challengeLosses?.length?550:1750;
+  // Observe even when only a human can act, so previous events are not replayed.
+  const delay=bots.delay(room);
+  if(!id)return;
   const timer=setTimeout(()=>{
     if(botTimers.get(code)?.timer!==timer)return;
     botTimers.delete(code);
     if(shuttingDown||rooms.get(code)!==room||room.revision!==revision)return;
     try{
       if(expireRoom(code))return;
-      const result=transitions.run(code,null,'bot',{},next=>bots.step(next,id));
+      const result=transitions.run(code,null,'bot',{},next=>bots.step(next,id,bots.tableFor(room)));
       if(result.ok)return emitRoom(code);
     }catch{console.error('Bot decision could not be saved.');}
     if(retries<2)syncBots(room,retries+1);
@@ -150,8 +154,17 @@ function emitRoom(code){
   const publicRoom=game.publicState(room),serverNow=Date.now();
   publicRoom.shikiAvailable=runtime.shikiEnabled||!!room.shiki;
   for(const p of [...room.players,...(room.spectators||[])]){
+    if(p.bot){
+      if(room.status==='playing')bots.tableFor(room).observe(publicRoom,game.privateState(room,p.id));
+      continue;
+    }
     const socket=socketsByPlayer.get(p.id);
     if(socket&&socket.data.room===code&&socket.data.playerId===p.id)socket.emit('state',{room:publicRoom,you:game.privateState(room,p.id),serverNow});
+  }
+  if(publicRoom.players.some(p=>p.bot)&&['playing','finished'].includes(publicRoom.status)){
+    if(!reactionTables.has(room))reactionTables.set(room,reactions.createBotReactions());
+    const reaction=reactionTables.get(room)(publicRoom,serverNow);
+    if(reaction)reactions.broadcast(socketsByPlayer,room,reaction.playerId,reaction.reaction,serverNow);
   }
 }
 function cleanupRoom(code,now=Date.now()){
@@ -347,12 +360,8 @@ io.on('connection',socket=>{
     const code=socket.data.room,id=socket.data.playerId,room=rooms.get(code);
     if(!room||socketsByPlayer.get(id)!==socket||!room.players.some(p=>p.id===id)||!['playing','finished'].includes(room.status))return reply(socket,cb,{ok:false,error:'Only players in a match can react.'});
     if(data.expectedMatch!==undefined&&data.expectedMatch!==(room.matchNumber||1))return reply(socket,cb,{ok:false,error:'This request belongs to a previous match.'});
-    const now=Date.now(),event={roomCode:code,matchNumber:room.matchNumber||1,playerId:id,reaction:data.reaction,expiresAt:now+require('../shared/reactions').duration};
     reply(socket,cb,{ok:true});
-    for(const person of [...room.players,...room.spectators]){
-      const recipient=socketsByPlayer.get(person.id);
-      if(recipient?.data.room===code)recipient.emit('reaction',event);
-    }
+    reactions.broadcast(socketsByPlayer,room,id,data.reaction,Date.now());
   });
   on('setRevealFactions',(data,cb)=>run(socket,'setRevealFactions',data,(room,id)=>{const valid=ownerSettings(room,id);if(valid.ok)room.revealFactions=data.enabled;return valid;},cb));
   on('setShiki',(data,cb)=>{

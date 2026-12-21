@@ -11,6 +11,7 @@ module.exports=function roomHarness(lang='en',languageToggleEnabled=true,live=fa
  h.window.history={replaceState(a,b,url){h.window.location.search=url;}};
  h.window.fetch=async()=>({json:async()=>({shiki:true})});
  const ctx=vm.createContext({window:h.window,document:h.document,io:opts=>{socket.options=opts;return socket;},URLSearchParams,console,UramakuAudio:h.window.UramakuAudio,performance:{now:()=>0},sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},setTimeout(){},clearTimeout(){},ResizeObserver:undefined,navigator:{clipboard:{writeText:async()=>{}}}});
+ if(live)h.window.URAMAKU_SOLO_PACE=require('../../shared/solo-pace');
  if(live)for(const name of ['board','views','motion','live']){
    const file='public/layouts/'+name+'.js';
    vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../..',file),'utf8'),ctx,{filename:file});

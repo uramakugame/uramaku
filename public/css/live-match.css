@@ -58,6 +58,15 @@ dialog.victory-backdrop::backdrop {background:transparent}
 .victory-actions button.primary {background:#f0c980;color:#192521;border-color:transparent}
 .victory-actions button:enabled:hover {background:#fff5e3;color:#162e29}
 .victory-actions button:focus-visible {outline:2px solid #f0c980;outline-offset:3px}
+dialog.victory-backdrop[data-season] {color:var(--season-paper);background:color-mix(in srgb,var(--dusk) 58%,transparent)}
+.victory-backdrop[data-season] .victory-panel {background:var(--season-panel);border-color:var(--season-rim)}
+.victory-backdrop[data-season] #victoryHeading,.victory-backdrop[data-season] .victory-actions button {color:var(--season-paper)}
+.victory-backdrop[data-season] .result-label::before,.victory-backdrop[data-season] .result-label::after {background:var(--season-rim)}
+.victory-backdrop[data-season] p {color:var(--season-muted)}
+.victory-backdrop[data-season] :is(.result-label,.win-condition) {color:var(--sun)}
+.victory-backdrop[data-season] .victory-actions button.primary {background:var(--sun);color:var(--dusk)}
+.victory-backdrop[data-season] .victory-actions button:enabled:hover {background:var(--season-paper);color:var(--dusk)}
+.victory-backdrop[data-season] .victory-actions button:focus-visible {outline-color:var(--petal)}
 @media(prefers-reduced-motion:no-preference){
   .victory-panel {animation:match-dialog-in .23s ease-out}
   @keyframes match-dialog-in {from{opacity:0;transform:translateY(9px)}}
@@ -86,3 +95,12 @@ dialog.victory-backdrop::backdrop {background:transparent}
   font:600 14px/1.35 system-ui,sans-serif;border-radius:12px
 }
 .live-match~.player-reaction-bubble:after {background:#142e2a;border-color:#dfbe80}
+.player-reaction-bubble[data-season],.player-reaction-bubble[data-season]::after {
+  background:var(--dusk);color:var(--season-paper);border-color:var(--sun)
+}
+.player-reaction-bubble[data-season] {box-shadow:0 6px 20px #0005}
+.player-reaction-bubble.bubble-left::after {
+  left:auto;right:-7px;top:calc(50% - 6px);bottom:auto;transform:rotate(-45deg)
+}
+.live-match~.player-reaction-bubble.bubble-compact {padding:4px 6px;font-size:12px;line-height:1.2}
+.player-reaction-bubble.bubble-compact::after {display:none}

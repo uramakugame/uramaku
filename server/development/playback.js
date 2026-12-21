@@ -40,13 +40,14 @@
     room.treasuryMode=!preset&&riot;
     room.challengeTimerEnabled=false;
     const [,mei,akira,sora]=room.players;
-    const history=[];
+    const history=[],table=bots.createTable();
     let cursor=0;
     const frame=()=>history[cursor];
     const atEnd=()=>cursor===history.length-1;
     const read=()=>structuredClone({room:game.publicState(room),you:game.privateState(room,host.id)});
     function record(label){
       const before=history.at(-1),next=read();
+      for(const p of room.players)table.observe(next.room,game.privateState(room,p.id));
       if(before&&before.room.turnNumber){
         const frames=feedback.timeline(before.room,next.room,before.you,next.you);
         if(frames[1]?.turn){
@@ -102,7 +103,7 @@
       if(!seat)return {ok:false,error:'No player can act.'};
       const q=room.pending;
       const scripted=example==='enforce'&&actor===sora.id&&q?.counterRole==='magistrate'&&q.kind==='counterClaim';
-      const [method,...args]=scripted?['challenge']:bots.decide(game.publicState(room),game.privateState(room,actor));
+      const [method,...args]=scripted?['challenge']:table.decide(game.publicState(room),game.privateState(room,actor));
       const result=game[method](room,actor,...args);
       const label=method==='passChallenge'&&room.pending===q&&q.stage==='challenge'?seat.name+' passed.':
         method==='chooseDeck'&&q.purpose==='draft'?seat.name+' drew from '+(args[0]==='order'?'Order':'Veil')+'.':null;

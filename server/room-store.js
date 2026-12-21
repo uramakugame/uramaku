@@ -36,7 +36,11 @@ function validate(room){
   for(const role of [...(room.pending?.drawnRoles||[]),...room.deck,...room.discard,...room.players.flatMap(p=>p.influences)])if(!Object.hasOwn(ROLES,role))throw Error('Unknown saved role');
   if(!Number.isInteger(room.turn)||!Number.isInteger(room.turnNumber)||!room.log.every(line=>typeof line==='string'))throw Error('Invalid saved turn');
   const economy=startingEconomy(room);
-  const legacyMatch=room.status!=='lobby'&&room.startingCoins===undefined&&previousShikiSupply(room);
+  // A previously dealt three-influence game can still have the former
+  // nine-coin supply. Never resize a live treasury or accept a mismatched total.
+  const oldNine=room.handSize===3&&room.treasuryCoinsPerPlayer===9&&
+    (!room.treasuryMode||room.totalCoins===9*room.players.length);
+  const legacyMatch=room.status!=='lobby'&&previousShikiSupply(room)&&(room.startingCoins===undefined||oldNine);
   if(room.treasuryCoinsPerPlayer!==undefined&&!economy.supplies.includes(room.treasuryCoinsPerPlayer)&&!legacyMatch)throw Error('Invalid saved Treasury coin supply');
   if(room.startingCoins!==undefined&&room.startingCoins!==economy.coins)throw Error('Invalid saved starting coins');
   if(room.challengeLosses!==undefined&&(!Array.isArray(room.challengeLosses)||room.challengeLosses.some(q=>q.kind!=='lose'||q.parallel!==true||!room.players.some(p=>p.id===q.loserId&&p.alive)||!Number.isInteger(q.lossCount)||q.lossCount<1)))throw Error('Invalid saved challenge penalties');

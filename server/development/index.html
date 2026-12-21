@@ -4,53 +4,47 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>URAMAKU · Bot table</title>
-  <link rel="stylesheet" href="/css/game.css">
+  <title>URAMAKU · Scene tester</title>
+  <link rel="stylesheet" href="/css/source/10-turn-feedback.css">
+  <link rel="stylesheet" href="/layouts/layouts.css">
   <link rel="stylesheet" href="/css/season-table.css">
-  <link rel="stylesheet" href="/css/live-match.css">
-  <link rel="stylesheet" href="/layouts/review.css">
-  <link rel="preload" as="style" href="/layouts/layouts.css">
+  <link rel="preload" as="image" href="/assets/card-backs/standard.png">
 </head>
 <body>
-  <div id="app"><div class="loading">Loading bot table…</div></div>
-  <div id="reviewControls" hidden>
-    <div class="transport" role="group" aria-label="Match playback">
-      <button id="backStep" type="button">Back</button>
-      <button id="autoPlay" type="button" aria-pressed="false">Auto</button>
-      <button id="nextStep" type="button">Next</button>
+  <header id="tools">
+    <nav aria-label="View a layout">
+      <button data-view="table">Table</button>
+      <button data-view="hand">Hand</button>
+      <button data-view="compare">Compare</button>
+    </nav>
+    <div class="settings" id="modes" role="group" aria-label="Combine game modes">
+      <button data-mode="shiki" hidden title="Shiki expansion · 3 influences and 2 starting coins">Shiki</button>
+      <button data-mode="classic" title="Clear optional modes and keep your chosen deck">Classic</button>
+      <button data-mode="seasons" hidden>Seasons</button>
+      <button data-mode="factions">Factions</button>
+      <button data-mode="riot">Riot</button>
+      <select id="season" aria-label="Preview season" hidden></select>
     </div>
-    <div id="stepStatus" aria-live="polite" aria-atomic="true">
-      <b id="stepCount"></b><span id="stepLabel"></span>
+    <div class="settings" id="examples">
+      <label><span>Scene</span><select aria-label="Example turn" id="scene"></select></label>
+      <label><span>Players</span><select aria-label="Number of players" id="count">
+        <option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option>
+      </select></label>
+      <button id="reset" title="Restart this example" aria-label="Restart this example">↻</button>
     </div>
-    <div class="live-tools-end">
-      <button id="watchSeat" type="button" aria-pressed="false">Watch bots</button>
-      <button id="matchRules" type="button">How to Play</button>
-      <button id="newMatch" type="button">New game</button>
-    </div>
-  </div>
-  <dialog id="setup" aria-labelledby="setupTitle">
-    <header><h2 id="setupTitle">Bot table</h2><button id="closeSetup" aria-label="Close">×</button></header>
-    <p>Play as Ren against Mei, Akira and Sora. Starting a new game clears this replay.</p>
-    <form action="/layouts/" method="get">
-      <fieldset>
-        <legend>Optional modes</legend>
-        <label hidden id="shikiOption"><input name="shiki" id="shiki" type="checkbox" value="1">Shiki</label>
-        <label hidden id="seasonsOption"><input name="seasons" id="seasons" type="checkbox" value="1">Seasons</label>
-        <label><input name="factions" id="factions" type="checkbox" value="1">Factions</label>
-        <label><input name="riot" id="riot" type="checkbox" value="1">Riot</label>
-      </fieldset>
-      <button type="submit">Deal a new game</button>
-    </form>
-    <h3>Jump to a decision</h3>
-    <a href="?example=proof">Mei proves Lord <span>Factions · Replacement draw</span></a>
-    <a href="?example=enforce">Sora challenges Enforce <span>Factions · Last influence</span></a>
-    <a class="exit" href="/">Return to lobby</a>
-  </dialog>
-  <noscript>Turn on JavaScript to play against bots.</noscript>
+  </header>
+  <main id="preview" aria-label="Interactive layout study"></main>
+  <footer>
+    <span id="note" role="status">Loading preview…</span>
+    <button data-view="gallery" title="Open the earlier Gallery layout">Gallery</button>
+    <a href="/layouts/bots.html">Bot replay</a>
+    <a href="/">Play URAMAKU</a>
+    <div class="sound-controls" id="uramakuSoundControls"></div>
+  </footer>
+  <noscript>Turn on JavaScript to try a sample turn.</noscript>
   <script src="/shared/i18n.js"></script>
   <script src="/shared/roles.js"></script>
   <script src="/shared/game.js"></script>
-  <script src="/shared/bots.js"></script>
   <script src="/js/config/action-assets.js"></script>
   <script src="/js/audio.js"></script>
   <script src="/js/components/game-feedback.js"></script>
@@ -58,12 +52,10 @@
   <script src="/js/components/card-flip.js"></script>
   <script src="/js/components/card-motion.js"></script>
   <script src="/js/components/game-panels.js"></script>
-  <script src="/js/components/guide.js"></script>
   <script src="/layouts/board.js"></script>
+  <script src="/layouts/scenes.js"></script>
   <script src="/layouts/views.js"></script>
   <script src="/layouts/motion.js"></script>
-  <script src="/layouts/live.js"></script>
-  <script src="/layouts/playback.js"></script>
-  <script src="/layouts/review.js"></script>
+  <script src="/layouts/controls.js"></script>
 </body>
 </html>

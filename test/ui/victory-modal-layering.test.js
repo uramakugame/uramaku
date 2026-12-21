@@ -43,3 +43,25 @@ for(const lang of ['en','jp']){
 }
 for(const key of ['playAgain','rematchWait'])assert.notEqual(i18n.get(key,'en'),i18n.get(key,'jp'));
 console.log('EN/JP owner-only Play again, dialog/board access, pending-click prevention, retry, synchronized clean lobby, new deal and stale-result rejection passed.');
+
+// Victory by wealth leaves both hands in play. Spectators should see
+// the result without gaining a view of either hand.
+{
+ const player=id=>({id,name:id,ready:true,connected:true,influences:[]});
+ const r=g.createGame('WIN1',player('host'));
+ r.players.push(player('guest'));
+ r.treasuryMode=true;
+ g.startGame(r,{shuffleSeats:false});
+ r.treasuryCoins=0;
+ r.players[0].coins=9;
+ r.players[1].coins=1;
+ assert(g.performAction(r,'host','loot','guest').ok);
+ const state=g.publicState(r);
+ assert.equal(state.winType,'economy');
+ assert.equal(state.revealedCards.length,0);
+ assert(state.players.every(p=>p.alive&&!p.influences));
+ const h=roomHarness('en',false,true);
+ h.value("roomCode='WIN1'");
+ h.handlers.state({room:state,you:null});
+ for(const id of ['host','guest'])assert.equal(h.app.querySelectorAll('[data-seat="'+id+'"] .hidden-role-card').length,2);
+}
