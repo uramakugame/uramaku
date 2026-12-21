@@ -165,11 +165,6 @@ img[src*="/assets/portraits/magistrate.jpg"]{object-position:47% 24%!important}
 
 .rule-japanese-effect{display:block;margin-top:5px;color:#685748;font-size:.84em;line-height:1.4;white-space:normal}
 
-/* Optional audio, independent of the game UI re-render cycle. */
-.sound-toggle{position:fixed;bottom:16px;right:16px;z-index:1000;background:#302b2b;color:#f0e2c4;border:1px solid #9a7a4d;border-radius:18px;padding:7px 12px;font-size:12px;cursor:pointer;box-shadow:0 2px 8px #0004}
-.sound-toggle:hover{background:#44352d}
-.sound-toggle:focus-visible{outline:3px solid #cda76d;outline-offset:2px}
-
 .howto-modal{max-width:640px}.howto-steps{padding-left:23px;margin:18px 0;display:grid;gap:12px;line-height:1.5}.howto-steps li{padding-left:4px}.howto-steps strong{color:#795327}.howto-note{font-size:13px;line-height:1.5;background:#f4e9d5;padding:10px 12px;border-radius:6px;margin:10px 0}
 
 /* Non-blocking, draggable and resizable rules reference. */
@@ -1744,16 +1739,52 @@ img[src*="/assets/portraits/"]{object-position:50% 20%!important}
  .game-shell .game-layout .action-flow:has(>.flow-status),
  .game-shell .game-layout:has(.flow-status) .game-room-code{height:var(--turn-panel-height);max-height:var(--turn-panel-height);overflow-y:auto}
 }
-.sound-controls{position:fixed;bottom:12px;right:12px;z-index:1000;display:flex;gap:4px;align-items:center}
-.sound-controls .sound-toggle{position:static;font-size:11px;padding:6px 9px}
-.sound-settings-button{font-size:11px;padding:6px 9px;min-height:30px;background:#302b2b;color:#f0e2c4;border:1px solid #9a7a4d;border-radius:16px;cursor:pointer}
-.sound-settings-panel{position:absolute;right:0;bottom:42px;width:min(300px,calc(100vw - 24px));padding:14px;background:#f1e3cc;color:#34251c;border:1px solid #a38562;box-shadow:0 6px 24px #21130a55;max-height:calc(100dvh - 70px);overflow:auto}
-.sound-settings-panel[hidden]{display:none}
-.sound-panel-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:12px}
-.sound-panel-heading button{padding:1px 8px;font-size:20px}
-.sound-volume-row{display:grid;grid-template-columns:1fr auto;gap:4px;margin:10px 0;font-size:13px}
-.sound-volume-row input{grid-column:1/-1;width:100%;accent-color:#9d6634}
-.sound-warning-row{display:flex;gap:7px;align-items:center;font-size:12px;margin:12px 0}
+/* Shared lobby, match and tutorial sound controls. */
+.sound-controls {
+  --sound-gold:#f0cb87;--sound-text:#fbf1dd;--sound-edge:#f6dfad40;
+  position:fixed;bottom:12px;right:12px;z-index:1000;display:flex;align-items:center;gap:6px;
+  font:500 12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:var(--sound-text)
+}
+.sound-controls button {
+  cursor:pointer;font:inherit;white-space:nowrap;box-shadow:none;color:inherit;
+  border:1px solid var(--sound-edge);border-radius:7px;background:#193831;padding:6px 10px;min-height:32px
+}
+.sound-controls button:enabled:hover,.sound-controls button[aria-expanded=true] {
+  background:#315448;border-color:var(--sound-gold);color:var(--sound-text)
+}
+.sound-controls :focus-visible {outline:2px solid var(--sound-gold);outline-offset:3px}
+.sound-controls .sound-settings-panel {
+  position:absolute;right:0;bottom:calc(100% + 10px);margin:0;width:min(312px,calc(100vw - 24px));
+  max-height:calc(100dvh - 74px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;
+  padding:18px;text-align:left;color:var(--sound-text);color-scheme:dark;
+  background:radial-gradient(ellipse at right top,#285047,#102925 68%);
+  box-shadow:0 16px 42px #0006;border:1px solid #f4d29366;border-radius:14px;
+  font:400 14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif
+}
+.sound-settings-panel[hidden] {display:none}
+:is(#matchBar,.practice-tools) .sound-controls {position:relative;inset:auto;z-index:5}
+:is(#matchBar,.practice-tools) .sound-settings-panel {top:calc(100% + 10px);bottom:auto}
+.sound-panel-heading {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding-bottom:12px;border-bottom:1px solid var(--sound-edge)
+}
+.sound-panel-heading strong {font:400 23px/1.15 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+.sound-panel-heading button {
+  padding:0;width:32px;flex:none;border-radius:50%;background:transparent;color:var(--sound-gold);font:400 22px/1 system-ui,sans-serif
+}
+.sound-volume-row {display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px;margin-top:15px}
+.sound-volume-row output {color:var(--sound-gold);font:600 13px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.sound-settings-panel input {padding:0;margin:0;border:0;background:transparent;accent-color:var(--sound-gold);cursor:pointer}
+.sound-volume-row input {grid-column:1/-1;width:100%;height:22px}
+.sound-warning-row {display:flex;gap:9px;align-items:center;cursor:pointer;font-size:13px;margin:14px 0 18px}
+.sound-warning-row input {width:16px;height:16px}
+.sound-settings-panel #testGameSound {
+  width:100%;background:#f1c982;color:#142921;border-color:transparent;font-weight:600;min-height:38px
+}
+.sound-settings-panel #testGameSound:hover {background:#ffdc9f}
+@media(max-width:420px){
+  .sound-controls>button {font-size:11px;padding-inline:7px}
+}
 @media(prefers-reduced-motion:reduce){.challenge-progress>span{transition:none}.feedback-token{display:none}}
 
 .game-shell .game-layout .action-flow .game-decision-panel{max-height:calc(var(--turn-panel-height) - 24px)!important}

@@ -453,12 +453,7 @@ footer a:hover {text-decoration:underline}
 #tools select[hidden],#tools button[hidden] {display:none}
 #note {margin-right:auto;line-height:1.3}
 footer [data-view] {color:#b3b9bf}
-footer .sound-controls {position:relative;bottom:auto;right:auto;display:flex;gap:7px;flex-shrink:0}
-footer .sound-controls>.sound-toggle,footer .sound-controls>.sound-settings-button {min-height:26px;border:1px solid #ffffff24;background:#22252a;
-  color:#ede6dd;font-size:12px;padding:4px 8px;border-radius:5px}
-.sound-settings-panel {bottom:35px;text-align:left}
-.sound-settings-panel button {color:inherit}
-.sound-settings-panel .sound-test {border:1px solid #ac906c;padding:8px;border-radius:4px}
+footer .sound-controls {position:relative;inset:auto;flex-shrink:0}
 .round {gap:10px}
 .season-name {color:var(--accent)!important;font:600 1.3em var(--serif);margin-right:4px}
 .decks {gap:18px}

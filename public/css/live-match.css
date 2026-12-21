@@ -18,9 +18,19 @@
 #liveTools #matchCode {letter-spacing:.15em;border-color:#ffffff30;font-weight:700}
 #liveTools :is(#matchCode,.solo-label) {color:#efd39a}
 #liveTools button:disabled {opacity:.6;cursor:default}
-#liveNotice {padding:9px 20px;text-align:center;background:#502b21;color:#fff6df;font:14px/1.35 system-ui,sans-serif}
-#matchBar .sound-controls {inset:auto;position:relative;z-index:5}
-#matchBar .sound-settings-panel {top:42px;bottom:auto}
+/* An expired decision must not resize the board or intercept the next input. */
+#liveNotice,.game-shell>.notice {
+  position:fixed;z-index:90;top:calc(var(--live-tools,0px) + 10px + env(safe-area-inset-top,0px));right:clamp(12px,2.6vw,40px);
+  max-width:min(360px,calc(100vw - 24px));margin:0;padding:8px 13px;pointer-events:none;overflow-wrap:anywhere;
+  background:#102925f5;color:#fbf1dd;border:1px solid #f4d29352;border-radius:9px;
+  box-shadow:0 4px 14px #05151240;font:400 13px/1.4 system-ui,sans-serif
+}
+@media(prefers-reduced-motion:no-preference) {
+  #liveNotice:not([hidden]) {animation:notice-in .15s ease-out}
+}
+@media(prefers-reduced-motion:reduce) {
+  .game-shell>.notice {animation:none}
+}
 #liveTools #matchExit {order:1;min-height:36px;border-color:#d48d725e;color:#ffcbb3;background:#482d27;white-space:nowrap}
 #liveTools #matchExit:enabled:hover {background:#62352c;border-color:#ebad91}
 @media(max-width:860px) {

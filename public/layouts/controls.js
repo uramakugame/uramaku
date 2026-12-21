@@ -30,7 +30,6 @@
     menu.innerHTML=lessons.menu(course);
     menu.hidden=false;
     for(const button of menu.querySelectorAll('[data-lesson]'))button.onclick=()=>reset(button.dataset.lesson);
-    el('note').textContent='Choose Table or Hand. You can switch at any time.';
     window.history.replaceState(null,'','?layout='+view);
     updateTabs();
     if(focus){menu.querySelector('h1').focus({preventScroll:true});window.scrollTo?.(0,0);}
@@ -71,6 +70,10 @@
       season.hidden=!modes.seasons;
       if(current)season.value=current;
       season.disabled=data.kind==='ready'||data.room.pending?.purpose==='draft';
+      const watch=data.observing&&['claim','counterClaim'].includes(data.kind);
+      el('note').textContent=watch?'Pass to watch Mei discard and draw. Challenge to see her prove the claim first.':
+        notes[current]||(data.room.riot?'Riot · Loot and Overthrow replace Earn and Purge until coins return to the treasury.':
+        'Practice with scripted opponents. Combine modes or switch layouts at any step.');
     }
     updateTabs();
     for(const button of modeButtons){
@@ -82,9 +85,6 @@
       button.setAttribute('aria-pressed',String(key==='classic'?!selected.some(id=>id!=='shiki'):!!modes[key]));
     }
     const comparing=view==='compare';
-    const watch=data.observing&&['claim','counterClaim'].includes(data.kind);
-    el('note').textContent=watch?'Pass to watch Mei discard and draw. Challenge to see her prove the claim first.':lessons?lesson.group+' · '+(course.indexOf(lesson)+1)+' of '+course.length:notes[current]||(data.room.riot?'Riot · Loot and Overthrow replace Earn and Purge until coins return to the treasury.':
-      'Practice with scripted opponents. Combine modes or switch layouts at any step.');
     preview.innerHTML=comparing?compare(data):render(data,view);
     if(comparing){
       for(const frame of preview.querySelectorAll('.frame')){

@@ -14,22 +14,19 @@
   <link rel="preload" as="image" href="/assets/card-backs/standard.png">
 </head>
 <body>
-  <header id="tools" class="practice-tools">
+  <header class="practice-tools">
     <a href="/index.html?fromTutorial=1">← Lobby</a>
-    <div class="settings" id="practiceNav" hidden>
+    <div id="practiceNav" hidden>
       <button id="allLessons">All tutorials</button>
       <select id="scene" aria-label="Tutorial"></select>
       <button id="reset" aria-label="Replay tutorial" title="Replay tutorial">↻</button>
     </div>
+    <div class="sound-controls" id="uramakuSoundControls"></div>
   </header>
   <main>
     <section id="lessonLibrary" aria-label="Choose a tutorial">Loading tutorials…</section>
     <section id="preview" aria-label="Practice table" hidden></section>
   </main>
-  <footer>
-    <span id="note">Practice at your own pace.</span>
-    <div class="sound-controls" id="uramakuSoundControls"></div>
-  </footer>
   <noscript>Turn on JavaScript to try a tutorial.</noscript>
   <script src="/shared/i18n.js"></script>
   <script src="/shared/roles.js"></script>

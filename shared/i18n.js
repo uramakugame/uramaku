@@ -411,6 +411,7 @@
    counterQuestion:{en:'Do you wish to counter?',jp:'カウンターしますか？'},allowAction:{en:'Allow action',jp:'行動を認める'},
    revealAll:{en:'Reveal All Influences',jp:'すべての影響力を見せる'},payHideOne:{en:'Pay 1 Coin | Hide 1 Influence',jp:'1コイン支払う | 1枚隠す'},payHideAll:{en:'Pay 2 Coins | Hide All Influences',jp:'2コイン支払う | すべて隠す'},
    tutorialStart:{en:'Start tutorial',jp:'チュートリアルを始める'},tutorialContinue:{en:'Continue',jp:'次へ'},tutorialBack:{en:'Back',jp:'戻る'},tutorialRestart:{en:'Restart',jp:'最初から'},tutorialLobby:{en:'Back to lobby',jp:'ロビーへ戻る'},
+   tutorialDeck:{en:'The Classic deck has {types} types of influence, with {copies} copies of each. You start with 2 hidden influences. Lose both and you’re out.',jp:'クラシックの山札には{types}種類の影響力カードが各{copies}枚ずつ入っています。手札は裏向きの2枚で始まり、両方を失うと脱落です。'},
    tutorialFollow:{en:'Follow the highlighted instruction for this lesson.',jp:'この場面で強調されている操作を行ってください。'},tutorialTarget:{en:'Select {player}’s highlighted seat on the board.',jp:'盤面で強調されている{player}のプレイヤーカードを選んでください。'},
    tutorialMatch:{en:'Guided match · Classic',jp:'ガイド付き対戦 · クラシック'},tutorialSeats:{en:'You → Mei → Akira → Sora',jp:'あなた → メイ → アキラ → ソラ'},
    tutorialLessonProgress:{en:'Lesson {current} / {total}',jp:'レッスン {current} / {total}'},tutorialRound:{en:'Round {round}',jp:'ラウンド {round}'},tutorialYourResponse:{en:'Your response',jp:'あなたの選択'},

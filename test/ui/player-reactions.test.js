@@ -34,34 +34,36 @@ for(const size of [2,3]){
  for(let lost=0;lost<size;lost++){
   const x=size===2?510:420;
   seat.innerHTML='<div class="stage"><div class="prompt"></div><article data-seat="a"><div class="own-hand"><div class="cards">'+
-   '<button></button>'.repeat(size-lost)+'<div class="lost"></div>'.repeat(lost)+'</div></div><div class="identity"></div></article><article data-seat="b"></article></div>';
-  const cards=seat.querySelector('.cards');
+   '<button></button>'.repeat(size-lost)+'<div class="lost"></div>'.repeat(lost)+'</div><button data-reaction-toggle></button></div><div class="identity"></div></article><article data-seat="b"></article></div>';
+  const cards=seat.querySelector('.cards'),toggle=seat.querySelector('[data-reaction-toggle]');
+  toggle.getBoundingClientRect=box(x+size*120+9,494,40,40);
   cards.getBoundingClientRect=box(x,500,size*120,170);
   cards.children[0].getBoundingClientRect=box(x-10,496,126,174);
   h.window.innerWidth=1300;
   session.receive({playerId:'a',reaction:'bold',expiresAt:5000,roomCode:'SHOW'});
   const bubble=h.document.querySelector('.player-reaction-bubble');
+  Object.defineProperty(bubble,'offsetHeight',{configurable:true,get:()=>bubble.classList.contains('bubble-compact')?28:36});
+  function aligned(){
+   const button=toggle.getBoundingClientRect();
+   assert.equal(parseFloat(bubble.style.top)+bubble.offsetHeight/2,button.top+button.height/2);
+  }
   for(const season of ['spring','summer','fall','winter',null]){
    room.season=season;room.seasons=!!season;session.sync();
    assert.equal(bubble.getAttribute('data-season')||null,season);
    assert(parseFloat(bubble.style.left)+parseFloat(bubble.style.width)<x-10);
-   assert(bubble.classList.contains('bubble-left'));
+   assert(bubble.classList.contains('bubble-left'));aligned();
   }
   h.window.innerWidth=375;cards.getBoundingClientRect=box(42,510,291,150);
   cards.children[0].getBoundingClientRect=box(34,504,102,155);
-  seat.querySelector('.prompt').getBoundingClientRect=box(15,220,345,115);
-  session.sync();assert(bubble.classList.contains('bubble-compact'));
-  assert(parseFloat(bubble.style.top)+bubble.offsetHeight<=504);
-  seat.querySelector('.prompt').getBoundingClientRect=box(15,240,345,260);
-  seat.querySelector('.identity').getBoundingClientRect=box(114,672,147,26);
-  session.sync();
-  assert(parseFloat(bubble.style.top)>=660);
-  assert(parseFloat(bubble.style.left)+parseFloat(bubble.style.width)<=114);
+  toggle.getBoundingClientRect=box(326,504,36,36);
+  session.sync();assert(bubble.classList.contains('bubble-compact'));aligned();
+  assert(parseFloat(bubble.style.left)>=0&&parseFloat(bubble.style.left)<34);
+  assert(parseFloat(bubble.style.left)+parseFloat(bubble.style.width)<136);
   cards.getBoundingClientRect=box(117,510,158,150);
   cards.children[0].getBoundingClientRect=box(108,504,82,155);
   session.sync();
   assert(bubble.classList.contains('bubble-left'));
-  assert(parseFloat(bubble.style.left)+parseFloat(bubble.style.width)<108);
+  assert(parseFloat(bubble.style.left)+parseFloat(bubble.style.width)<108);aligned();
  }
  session.reset();
 }
