@@ -65,3 +65,36 @@ for(const size of [2,3]){
  }
  session.reset();
 }
+
+// A new live snapshot can arrive while the old season's outcome is still
+// visible. Exercise both an existing bubble and a new one during that pause.
+const game=require('../../shared/game'),browser=require('../helpers/browser-room-harness');
+const pace=require('../../shared/solo-pace');
+for(const round of [1,2,3,4]){
+ const r=game.createGame('TEST',{id:'a',name:'You'});
+ r.players.push({id:'b',name:'Mei',bot:true});
+ assert(game.configureShiki(r,'a',{enabled:true}).ok);
+ game.startGame(r,{shuffleSeats:false});
+ r.roundNumber=round;
+ assert(game.performAction(r,'a','earn').ok);
+ const h=browser('en',false,true),timers=new Map();
+ h.context.setTimeout=(fn,ms)=>{timers.set(ms,fn);return ms;};
+ h.context.clearTimeout=ms=>timers.delete(ms);
+ h.value("roomCode='TEST'");
+ const paint=()=>h.handlers.state({room:game.publicState(r),you:game.privateState(r,'a')});
+ const react=playerId=>h.handlers.reaction({roomCode:'TEST',playerId,reaction:'bold',expiresAt:Date.now()+3800});
+ function check(season){
+  assert.equal(h.app.querySelector('.stage').getAttribute('data-season'),season);
+  const bubbles=h.document.querySelectorAll('[data-player-reaction]');
+  assert.equal(bubbles.length,2);
+  for(const bubble of bubbles)assert.equal(bubble.getAttribute('data-season'),season);
+ }
+ paint();react('a');
+ const before=game.publicState(r).season;
+ assert(game.performAction(r,'b','earn').ok);
+ const after=game.publicState(r).season;
+ assert.notEqual(before,after);
+ paint();react('b');check(before);
+ timers.get(pace.handoff)();check(after);
+}
+console.log('Both live reaction bubbles follow the visible table across all four season changes.');

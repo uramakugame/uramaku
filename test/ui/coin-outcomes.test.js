@@ -172,4 +172,21 @@ for(const [action,expected] of [['divinate','Ren gains 1 coin from Divine.'],['i
   assert(render(read(r),'table').includes('Ren gains 0 coins from Divine.'));
   assert(game.treasuryInvariant(r));
 }
+// The live solo table holds each result for the same time as the server.
+{
+  const pace=require('../../shared/solo-pace');
+  const r=table();
+  r.players[0].bot=r.players[1].bot=true;
+  r.players[1].influences=['assassin'];
+  const h=live(r);
+  ok(game.performAction(r,'a','earn'));h.send();
+  assert.match(h.title(),/Ren gains 1 coin/);
+  h.fire(pace.handoff);assert.match(h.title(),/Mei is choosing/);
+  ok(game.performAction(r,'b','tax'));h.send();
+  ok(game.challenge(r,'a'));h.send();
+  assert.equal(h.title(),'Challenge');
+  h.fire(pace.challenge);assert.match(h.title(),/Bluff caught/);
+  h.fire(pace.bluff);assert.match(h.title(),/Mei is eliminated/);
+  h.fire(pace.loss);assert.match(h.title(),/Your turn/);
+}
 console.log('Exact payouts, payments, challenge-free influence loss, seasonal costs, treasury limits, victory and duplicate snapshots passed.');

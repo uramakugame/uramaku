@@ -39,7 +39,7 @@ This queue is entirely in the browser. The authoritative server, SQLite commits,
 
 ## Current rules and compatibility scope
 
-Treasury wealth victory is **10 / 12 / 14 coins for 2 / 3 / 4+ starting players**. Supply choices remain 5/6/7 per starting player, default 6; each initial 1 coin is included. The wealth goal stays fixed after eliminations.
+For 2 / 3 / 4+ starting players, Riot wealth targets are **10 / 12 / 14** with two influences and **12 / 14 / 16** with three. The [supply options](treasury-mode.md) include starting coins. The wealth goal stays fixed after eliminations.
 
 Removed the old `responseVersion` rules fork, startup settings migration, saved-7-coin fallback, alternate response-ID acceptance and obsolete two-step Summon Keep phase. Regular persistence, anonymous reconnection, command receipts and aggregate metrics remain. A rule-changing deployment can require restarting a match; it has no special mid-deployment recovery path.
 

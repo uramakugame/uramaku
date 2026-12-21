@@ -173,7 +173,7 @@
    noteSummon:{en:'Summon draws {count} influences. Discard any {count}.',jp:'召喚では{count}枚引き、好きな{count}枚を捨てます。'},
    springIncome:{en:'Take 2 coins from the treasury at the beginning of your turn.',jp:'自分のターン開始時に宝庫から2コインを得る。'},
    summerBlock:{en:'Block Curse. Discard 1 hidden influence privately and draw a replacement.',jp:'呪詛を阻止する。手札を1枚非公開で捨て、代わりに1枚引く。'},
-   invalidThreeSupply:{en:'Treasury coin supply must be 7, 8 or 9 coins per player.',jp:'宝庫のコイン総数は1人あたり7・8・9のいずれかにしてください。'},
+   invalidThreeSupply:{en:'Treasury coin supply must be 6, 7 or 8 coins per player.',jp:'宝庫のコイン総数は1人あたり6・7・8のいずれかにしてください。'},
    invalidLook:{en:'Choose one of your own influences.',jp:'自分の影響力カードを1枚選んでください。'},
    invalidAfford:{en:'You cannot afford this payment.',jp:'支払いに必要なコインが足りません。'},
    springIntrigue:{en:'The target must show you at least 1 influence privately and pay you 1 coin for each influence kept hidden.',jp:'対象は最低1枚をあなたにだけ見せる。隠すカード1枚につきあなたに1コイン支払う。'},

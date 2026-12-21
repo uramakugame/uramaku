@@ -112,6 +112,18 @@ for(const name of ['Mei','Akira','Sora']){
   assert.equal(r.lastChallenge.challengerId,target.id);
   assert(!bots.step(r,target.id).ok);
 }
+// A single bank coin goes to the next living seat, even across a wrap.
+// Later seats can still Loot but won't win from the same automatic Income.
+{
+  const {room}=position(['lord','kingpin'],{round:2,enemyCoins:15,enemySize:3});
+  Object.assign(room,{treasuryMode:true,treasuryCoins:1,economyWinThreshold:16});
+  const [,first,second]=room.players;
+  assert(forecast(room,first).wealth);
+  assert(!forecast(room,second).wealth);
+  assert(forecast(room,second).canWin);
+  first.alive=false;
+  assert(forecast(room,second).wealth);
+}
 // Hold cards, targets and dice constant to isolate personality differences.
 function trials(name){
   const defense=position(['lord','swordsman'],{name});

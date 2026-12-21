@@ -136,7 +136,9 @@
         const balance=()=>room.totalCoins-players.reduce((sum,p)=>sum+p.coins,0);
         // Keep one coin available in normal Riot examples, even at two seats.
         if(count===2&&!modes.shiki&&['challenge','counter'].includes(scene))players[0].coins=5;
-        const spare=count>2?players.at(-1):players[scene==='loss'?0:1];
+        // In two-seat examples Mei needs her coins to play Purge or be
+        // eligible for Curse. Leave those balances intact when reserving Income.
+        const spare=count>2?players.at(-1):players[['loss','renounce'].includes(scene)?0:1];
         if(!options.coins&&scene!=='chaos'&&balance()<1)spare.coins+=balance()-1;
         room.treasuryCoins=balance();
       }

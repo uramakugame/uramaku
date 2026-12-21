@@ -8,7 +8,7 @@ for(const lang of ['en','jp'])for(const setup of [{enabled:false},{enabled:true,
  r.players.push({id:'b',name:'Mei',influences:[]});
  assert(game.configureShiki(r,'a',setup).ok);
  const large=r.handSize===3;
- const choices=large?[7,8,9]:[5,6,7];
+ const choices=large?[6,7,8]:[5,6,7];
  const t=(key,params)=>i18n.get(key,lang,params);
  const error=large?'invalidThreeSupply':'treasurySupplyInvalid';
  assert.equal(i18n.translate(i18n.get(error,'en'),lang),t(error));

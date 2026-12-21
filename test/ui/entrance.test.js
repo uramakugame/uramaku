@@ -106,11 +106,11 @@ async function main(){
     assert(latest().room.seasons);
     change(h,'#seasons',false);send();
     change(h,'#treasuryMode');send();
-    change(h,'#treasuryCoinsPerPlayer','9');send();
+    change(h,'#treasuryCoinsPerPlayer','8');send();
     h.click('[data-hand-size="2"]');send();
     assert(!latest().room.seasons);
     assert.equal(latest().room.treasuryCoinsPerPlayer,5);
-    assert(host.send('setTreasuryMode',{coinsPerPlayer:9}).error);
+    assert(host.send('setTreasuryMode',{coinsPerPlayer:8}).error);
     change(h,'#treasuryCoinsPerPlayer','6');send();
     for(const pair of game.SHIKI_PAIRS){
       h.click('[data-cast="'+pair[0]+'"]');send();

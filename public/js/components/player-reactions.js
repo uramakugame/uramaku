@@ -26,7 +26,10 @@
    const box=target.getBoundingClientRect(),vw=window.innerWidth||1024,vh=window.innerHeight||768;
    entry.element.hidden=box.bottom<0||box.top>vh;if(entry.element.hidden)return;
    const bubble=entry.element,room=getRoom();
-   if(room?.seasons&&room.season)bubble.setAttribute('data-season',room.season);
+   // The live table may still be presenting the previous turn's result.
+   // Tutorials and the legacy board already expose the displayed room.
+   const season=target.closest('.stage')?.getAttribute('data-season')??(room?.seasons?room.season:null);
+   if(season)bubble.setAttribute('data-season',season);
    else bubble.removeAttribute('data-season');
    // The seat can span the full mobile board. Anchor to the physical hand,
    // including lost cards, rather than the seat or the number of live cards.

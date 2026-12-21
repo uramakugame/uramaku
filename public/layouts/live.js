@@ -225,6 +225,7 @@
       }
       const response=old&&old.kind!==next.kind&&feedback.decisionKey(room,next.you);
       if(review&&previous?.presentationPhase==='action')cmd='income';
+      const pace=!review&&room.players.some(p=>p.bot)?root.URAMAKU_SOLO_PACE:null;
       const interim=!review&&old&&!opening&&motion.handoff(old.room,old.you,next,outcome);
       if(motion.playAnnouncements(preview,old,interim||next,cmd,paint,prior=>{
         if(!current()||!preview)return;
@@ -232,7 +233,7 @@
         paint(next);
         motion.show(preview,prior,next,interim?'income':'sync');
         complete();
-      }))return;
+      },pace))return;
       if(response)root.UramakuAudio?.play('response');
       if(interim){
         if(outcome?.title)interim.headline=outcome.title;
@@ -240,7 +241,7 @@
         motion.pause(preview,()=>{
           if(!current()||!preview)return;
           paint(next);motion.show(preview,interim,next,'income');complete();
-        });
+        },pace?.handoff);
       }else{
         paint(next);motion.show(preview,old,next,cmd,value,source,complete);
         if(!motion.busy())complete();

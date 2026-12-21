@@ -2,19 +2,19 @@
 
 The host can combine Riot with Factions, Shiki and Seasons. The server tracks the current treasury, fixed total and wealth goal. The total includes starting coins. The goal depends on the starting hand size and player count. It stays fixed after influence losses and eliminations.
 
-| Players | 2 influences, 5 each | Wealth goal | 3 influences, 7 each | Wealth goal |
+| Players | 2 influences, 5 each | Wealth goal | 3 influences, 6 each | Wealth goal |
 | --- | ---: | ---: | ---: | ---: |
-| 2 | 10 | 10 | 14 | 12 |
-| 3 | 15 | 12 | 21 | 14 |
-| 4 | 20 | 14 | 28 | 16 |
-| 5 | 25 | 14 | 35 | 16 |
-| 6 | 30 | 14 | 42 | 16 |
+| 2 | 10 | 10 | 12 | 12 |
+| 3 | 15 | 12 | 18 | 14 |
+| 4 | 20 | 14 | 24 | 16 |
+| 5 | 25 | 14 | 30 | 16 |
+| 6 | 30 | 14 | 36 | 16 |
 
-With two starting influences, each player starts with 1 coin. The host can select a supply of 5, 6 or 7 per player (default 5). With three starting influences, each player starts with 2 coins and the choices are 7, 8 or 9 (default 7). The table shows both defaults. Switching hand size resets the supply. Changing Seasons, the character selection or the supply leaves starting coins and wealth goals unchanged.
+With two starting influences, each player starts with 1 coin. The host can select a supply of 5, 6 or 7 per player (default 5). With three starting influences, each player starts with 2 coins and the choices are 6, 7 or 8 (default 6). The table shows both defaults. Switching hand size resets the supply. Changing Seasons, the character selection or the supply leaves starting coins and wealth goals unchanged.
 
 Two players with two influences and the default supply have 10 coins in play. Holding all 10 wins by wealth in Classic or Shiki. With Seasons on, Spring Income gives the first player 2 coins after the deal, bringing that player to 3.
 
-With four players, three influences and Spring active, Shiki starts with 28 coins at the default supply, 20 in the treasury after setup and 18 after first Income. At 9 per player the same game has 36 coins total, 28 after setup and 26 after first Income.
+With four players, three influences and Spring active, Shiki starts with 24 coins at the default supply, 16 in the treasury after setup and 14 after first Income. At 8 per player the same game has 32 coins total, 24 after setup and 22 after first Income.
 
 ## Moving coins
 

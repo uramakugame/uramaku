@@ -24,7 +24,7 @@ function counter(r,p,role){ok(g.chooseCounter(r,p.id,role));pass(r);}
 
 for(const shiki of [false,true])for(const seats of [2,3,4,5,6]){
   const [r,a,b]=game(1,{riot:true,shiki,seats});
-  assert.equal(r.totalCoins,seats*(shiki?7:5));
+  assert.equal(r.totalCoins,seats*(shiki?6:5));
   assert.equal(r.economyWinThreshold,Math.min(14,6+2*seats)+(shiki?2:0));
   assert.equal(r.deck.length,(shiki?24:18)-seats*(shiki?3:2));
   assert.equal(a.coins,shiki?4:2);
@@ -221,7 +221,7 @@ for(const role of ['shrineMaiden','abbot',null])for(const round of [1,2]){
 }
 for(const round of [3,4]){
   const [r,a,b,c]=game(round,{riot:true});
-  r.treasuryCoins=0;a.coins=b.coins=c.coins=7;
+  r.treasuryCoins=0;a.coins=b.coins=c.coins=6;
   if(round===3){
     ok(g.performAction(r,a.id,'overthrow',b.id));
     assert.equal(r.treasuryCoins,4);
@@ -230,9 +230,9 @@ for(const round of [3,4]){
     assert.equal(b.influences.length,2);
   }else{
     ok(g.performAction(r,a.id,'loot',b.id));
-    assert.equal(a.coins,9);assert.equal(b.coins,5);
+    assert.equal(a.coins,8);assert.equal(b.coins,4);
     ok(g.performAction(r,b.id,'divinate'));pass(r);
-    assert.equal(r.pending.kind,'inspect');assert.equal(b.coins,5);
+    assert.equal(r.pending.kind,'inspect');assert.equal(b.coins,4);
     ok(g.returnInspection(r,b.id));
   }
   assert(g.treasuryInvariant(r));

@@ -10,7 +10,7 @@ The [tabletop comparison](tabletop-parity.md) records the printed sources, chang
 | Characters, 3 copies each | 6 | 6 or 8 | 8 |
 | Starting influences | 2 | 2 | 3 |
 | Starting coins | 1 | 1 | 2 |
-| Riot supply per player, including starting coins | **5**, 6 or 7 | **5**, 6 or 7 | **7**, 8 or 9 |
+| Riot supply per player, including starting coins | **5**, 6 or 7 | **5**, 6 or 7 | **6**, 7 or 8 |
 | Riot wealth goal for 2 / 3 / 4–6 starting players | 10 / 12 / 14 | 10 / 12 / 14 | 12 / 14 / 16 |
 
 Classic mixes the cards into one deck. In the Shiki lobby, choose three influences to include all eight characters. Choose two to keep all eight or exclude one pair. The pairs are Lord and Courtesan, Shrine Maiden and Abbot, Swordsman and Assassin, and Magistrate and Kingpin. Selecting another pair restores the previous one. Each included role has three copies and can be claimed, even as a bluff. Roles outside the cast have neither an action nor a counter. Factions and Riot work with either deck. Selecting Shiki turns on Seasons. The host can turn it off. Changing the starting hand resets the Riot supply to the default shown in bold. The choice of Seasons and characters leaves the starting economy unchanged.

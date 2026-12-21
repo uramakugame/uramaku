@@ -27,7 +27,7 @@ function validShikiCast(roles,size){
 const handSize = room => room.handSize ?? (room.shiki ? 3 : 2);
 const ECONOMIES=Object.freeze({
   2:Object.freeze({coins:1,supplies:Object.freeze([5,6,7]),goals:Object.freeze([10,12,14])}),
-  3:Object.freeze({coins:2,supplies:Object.freeze([7,8,9]),goals:Object.freeze([12,14,16])})
+  3:Object.freeze({coins:2,supplies:Object.freeze([6,7,8]),goals:Object.freeze([12,14,16])})
 });
 const startingEconomy=room=>ECONOMIES[handSize(room)];
 function lobbySupply(room){
@@ -106,7 +106,7 @@ function configureTreasuryMode(room,id,settings={}){
   const {enabled,coinsPerPlayer}=settings;
   if((enabled===undefined&&coinsPerPlayer===undefined)||(enabled!==undefined&&typeof enabled!=='boolean'))return{ok:false,error:'Invalid Riot Mode settings.'};
   if(coinsPerPlayer!==undefined&&!startingEconomy(room).supplies.includes(coinsPerPlayer)){
-    return {ok:false,error:handSize(room)===3?'Treasury coin supply must be 7, 8 or 9 coins per player.':'Treasury coin supply must be 5, 6 or 7 coins per player.'};
+    return {ok:false,error:handSize(room)===3?'Treasury coin supply must be 6, 7 or 8 coins per player.':'Treasury coin supply must be 5, 6 or 7 coins per player.'};
   }
   if(enabled!==undefined)room.treasuryMode=enabled;
   if(coinsPerPlayer!==undefined)room.treasuryCoinsPerPlayer=coinsPerPlayer;

@@ -20,14 +20,14 @@ try{
   assert.equal(last(watch).room.startingCoins,2);
   send(host,'setRevealFactions',{enabled:true});
   send(host,'setTreasuryMode',{enabled:true});
-  assert.equal(last(host).room.treasuryCoinsPerPlayer,7);
-  for(const coinsPerPlayer of [8,9,7]){
+  assert.equal(last(host).room.treasuryCoinsPerPlayer,6);
+  for(const coinsPerPlayer of [7,8,6]){
     send(host,'setTreasuryMode',{coinsPerPlayer});
     assert.equal(last(guest).room.treasuryCoinsPerPlayer,coinsPerPlayer);
     assert.equal(h.store.loadAll()[0].treasuryCoinsPerPlayer,coinsPerPlayer);
   }
-  for(const coinsPerPlayer of [5,6,10])assert(host.send('setTreasuryMode',{coinsPerPlayer}).error);
-  assert.equal(h.store.loadAll()[0].treasuryCoinsPerPlayer,7);
+  for(const coinsPerPlayer of [5,9,10])assert(host.send('setTreasuryMode',{coinsPerPlayer}).error);
+  assert.equal(h.store.loadAll()[0].treasuryCoinsPerPlayer,6);
   send(host,'setChallengeTimer',{enabled:false});
   send(guest,'ready',{ready:true});
   send(host,'startGame');
@@ -36,9 +36,9 @@ try{
   const other=actor===host?guest:host;
   const token=actor===host?resumeToken:joined.resumeToken;
   assert.equal(room.turnNumber,0);
-  assert.equal(room.totalCoins,14);
+  assert.equal(room.totalCoins,12);
   assert.equal(room.economyWinThreshold,12);
-  assert.equal(room.treasuryCoins,10);
+  assert.equal(room.treasuryCoins,8);
   assert.equal(room.pending.purpose,'draft');
   assert(other.send('chooseDeck',{faction:'order'}).error);
   assert(watch.send('chooseDeck',{faction:'order'}).error);
@@ -53,7 +53,7 @@ try{
     assert.equal(h.store.loadAll()[0].players[i%2].influences.length,1+Math.floor(i/2));
   }
   assert.equal(room.turnNumber,1);
-  assert.equal(room.treasuryCoins,8);
+  assert.equal(room.treasuryCoins,6);
   assert.equal(room.players[0].coins,4);
   assert.deepEqual(last(watch).room.events,h.store.loadAll()[0].events);
   assert.equal(last(watch).room.events.at(-1).amount,2);
@@ -93,7 +93,9 @@ try{
   send(actor,'choosePayment',{pay:true});
   assert.equal(g.publicState(room).season,'fall');
   assert(g.treasuryInvariant(room));
-  for(const client of [actor,other])send(client,'action',{action:'earn'});
+  send(actor,'action',{action:'earn'});
+  assert(g.publicState(room).riot,'Fall Income takes the last coin at six per player');
+  send(other,'action',{action:'loot',targetId:first.id});
   assert.equal(g.publicState(room).season,'winter');
   send(actor,'action',{action:'summon'});
   send(other,'passChallenge');

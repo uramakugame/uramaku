@@ -42,7 +42,7 @@
     // Let it finish alongside the pause rather than cutting off the draw.
     later(duration,()=>{if(exchanges.size)afterExchange=finish;else finish();});
   }
-  function playAnnouncements(preview,old,next,cmd,paint,finish){
+  function playAnnouncements(preview,old,next,cmd,paint,finish,pace){
     const frames=root.URAMAKU_VIEWS.announcementFrames(old,next);
     if(!frames.length)return false;
     function advance(prior){
@@ -53,7 +53,7 @@
       // action flight and sound alongside the loss, without replaying a claim.
       const direct=prior===old&&frame.announcement==='loss'&&['play','counter'].includes(cmd);
       show(preview,prior,frame,direct?cmd:frame.announcement);
-      pause(preview,()=>advance(frame),frame.duration);
+      pause(preview,()=>advance(frame),Math.max(frame.duration,pace?.[frame.announcement]||0));
     }
     advance(old);
     return true;

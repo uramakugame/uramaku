@@ -41,7 +41,7 @@ Enable Riot in the lobby. Verify that the host can change **Coin supply per play
 | Starting influences | Starting coins | Supply per player | Default | Wealth goal for 2 / 3 / 4+ players |
 | --- | --- | --- | --- | --- |
 | 2 | 1 | 5, 6, 7 | 5 | 10 / 12 / 14 |
-| 3 | 2 | 7, 8, 9 | 7 | 12 / 14 / 16 |
+| 3 | 2 | 6, 7, 8 | 6 | 12 / 14 / 16 |
 
 Select Shiki and check that Seasons turns on. Turn it off, choose two influences and exclude Shrine Maiden and Abbot. Verify that Seasons stays off, the summary shows 1 coin and the supply resets to 5. Changing role pairs or toggling Seasons should preserve a custom supply. In a two-player game at 5 each, all 10 coins win by wealth. Check the guide in both languages.
 

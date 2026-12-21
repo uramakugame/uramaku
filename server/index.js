@@ -126,10 +126,12 @@ function cancelBot(code){
 // decision, disconnect, rematch or expired claim invalidates the old timer.
 function syncBots(room,retries=0){
   const {code,revision}=room,id=bots.actor(room);
-  if(shuttingDown||!id)return cancelBot(code);
+  if(shuttingDown||!room.players.some(p=>p.bot))return cancelBot(code);
   if(botTimers.get(code)?.revision===revision)return;
   cancelBot(code);
-  const delay=room.pending||room.challengeLosses?.length?550:1750;
+  // Observe even when only a human can act, so previous events are not replayed.
+  const delay=bots.delay(room);
+  if(!id)return;
   const timer=setTimeout(()=>{
     if(botTimers.get(code)?.timer!==timer)return;
     botTimers.delete(code);

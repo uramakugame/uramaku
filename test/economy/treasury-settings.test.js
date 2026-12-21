@@ -14,7 +14,7 @@ const setups=[
 ];
 for(const setup of setups){
  const size=setup.handSize??(setup.enabled?3:2);
- const choices=size===2?[5,6,7]:[7,8,9],initial=size===2?1:2,goals=size===2?[10,12,14]:[12,14,16];
+ const choices=size===2?[5,6,7]:[6,7,8],initial=size===2?1:2,goals=size===2?[10,12,14]:[12,14,16];
  const seasons=setup.seasons??setup.enabled,income=seasons?2:1;
  for(const n of [2,3,4,5,6])for(const supply of [null,...choices])for(const faction of [false,true]){
   const room=fixture(n);
@@ -42,12 +42,13 @@ for(const setup of setups){
   assert.equal(g.configureShiki(room,'a',{enabled:true,handSize:size===2?3:2}).ok,false);
   assert.equal(JSON.stringify(room),saved,'No mid-match setup changes');
  }
- for(const coinsPerPlayer of size===2?[8,9]:[5,6]){
+ for(const coinsPerPlayer of size===2?[8,9]:[5,9]){
   const room=fixture();assert(g.configureShiki(room,'a',setup).ok);
   const saved=encode(room);
   assert.equal(g.configureTreasuryMode(room,'a',{enabled:true,coinsPerPlayer}).ok,false);
   assert.equal(encode(room),saved,'Stale supply change must be rejected atomically');
   assert.throws(()=>validateSnapshot({...room,treasuryCoinsPerPlayer:coinsPerPlayer}),/coin supply/);
+  room.treasuryMode=true;
   g.startGame(room);
   assert.throws(()=>validateSnapshot({...room,treasuryCoinsPerPlayer:coinsPerPlayer}),/coin supply/);
  }
@@ -56,19 +57,19 @@ for(const setup of setups){
  const room=fixture();
  assert(g.configureShiki(room,'a',{enabled:true}).ok);
  delete room.treasuryCoinsPerPlayer;
- assert.equal(g.publicState(room).treasuryCoinsPerPlayer,7);
+ assert.equal(g.publicState(room).treasuryCoinsPerPlayer,6);
  assert(g.configureTreasuryMode(room,'a',{enabled:true}).ok);
  g.startGame(room);
- assert.equal(room.totalCoins,14);
+ assert.equal(room.totalCoins,12);
 }
 {
  const room=fixture();
  const shiki=fields=>assert(g.configureShiki(room,'a',{enabled:true,...fields}).ok);
  shiki();
  assert.equal(room.seasons,true);
- assert(g.configureTreasuryMode(room,'a',{enabled:true,coinsPerPlayer:9}).ok);
+ assert(g.configureTreasuryMode(room,'a',{enabled:true,coinsPerPlayer:8}).ok);
  shiki({seasons:false});
- assert.equal(room.treasuryCoinsPerPlayer,9);
+ assert.equal(room.treasuryCoinsPerPlayer,8);
  shiki({handSize:2});
  assert.equal(room.treasuryCoinsPerPlayer,5);
  assert(g.configureTreasuryMode(room,'a',{coinsPerPlayer:6}).ok);
@@ -81,7 +82,7 @@ for(const setup of setups){
  assert.equal(room.cast.length,6);
  assert.equal(room.treasuryCoinsPerPlayer,6);
  shiki({handSize:3});
- assert.equal(room.treasuryCoinsPerPlayer,7);
+ assert.equal(room.treasuryCoinsPerPlayer,6);
  assert.equal(room.cast.length,8);
  shiki({handSize:2});
  assert.equal(room.treasuryCoinsPerPlayer,5,'Even the overlapping supply resets on hand change');
@@ -89,7 +90,7 @@ for(const setup of setups){
  assert.equal(room.seasons,false);
  shiki();
  assert.equal(room.seasons,true);
- assert.equal(room.treasuryCoinsPerPlayer,7);
+ assert.equal(room.treasuryCoinsPerPlayer,6);
 }
 // The tightest Shiki setup can win by taking the very last coin in Chaos.
 for(const seasons of [false,true]){
@@ -107,7 +108,7 @@ for(const seasons of [false,true]){
  assert(g.treasuryInvariant(room));
 }
 // Saved lobbies and rematches adopt the new ranges. Old matches keep their original deal.
-for(const [handSize,supply,expected] of [[2,9,5],[3,5,7],[2,6,6],[3,8,8]]){
+for(const [handSize,supply,expected] of [[2,9,5],[3,5,6],[3,9,6],[2,6,6],[3,8,8]]){
  const r=fixture();
  assert(g.configureShiki(r,'a',{enabled:true,handSize,seasons:false}).ok);
  r.treasuryMode=true;
@@ -115,7 +116,8 @@ for(const [handSize,supply,expected] of [[2,9,5],[3,5,7],[2,6,6],[3,8,8]]){
  assert.equal(lobby.treasuryCoinsPerPlayer,expected);
  assert.equal(lobby.seasons,false);
  g.startGame(r,{shuffleSeats:false});
- delete r.startingCoins;
+ // The most recent nine-coin saves include the starting coin count.
+ if(handSize!==3||supply!==9)delete r.startingCoins;
  r.players[0].coins=3;r.players[1].coins=2;
  Object.assign(r,{treasuryCoinsPerPlayer:supply,totalCoins:2*supply,treasuryCoins:2*supply-5,economyWinThreshold:12});
  const restored=readSnapshot(encode(r));
@@ -132,12 +134,12 @@ for(const [handSize,supply,expected] of [[2,9,5],[3,5,7],[2,6,6],[3,8,8]]){
  assert.equal(restored.totalCoins,2*expected);
  assert.equal(restored.economyWinThreshold,handSize===2?10:12);
 }
-for(const coinsPerPlayer of [0,4,10,5.5,'6',null,true,{},[]]){
+for(const coinsPerPlayer of [0,4,9,10,5.5,'6',null,true,{},[]]){
  const room=fixture(),saved=JSON.stringify(room);assert.equal(g.configureTreasuryMode(room,'a',{enabled:true,coinsPerPlayer}).ok,false);assert.equal(JSON.stringify(room),saved,'Invalid combined setting is atomic');assert.equal(validatePacket('setTreasuryMode',{coinsPerPlayer}),false);
 }
 for(const settings of [null,[],{}, {enabled:'yes'}]){const room=fixture(),saved=JSON.stringify(room);assert.equal(g.configureTreasuryMode(room,'a',settings).ok,false);assert.equal(JSON.stringify(room),saved);}
 for(const actor of ['b','spectator']){const room=fixture(),saved=JSON.stringify(room);assert.equal(g.configureTreasuryMode(room,actor,{enabled:true,coinsPerPlayer:5}).ok,false);assert.equal(JSON.stringify(room),saved);}
-for(const supply of [5,6,7,8,9])assert(validatePacket('setTreasuryMode',{coinsPerPlayer:supply}));
+for(const supply of [5,6,7,8])assert(validatePacket('setTreasuryMode',{coinsPerPlayer:supply}));
 assert(validatePacket('setTreasuryMode',{enabled:true}));assert.equal(validatePacket('setChallengeTimer',{seconds:9}),false);assert(validatePacket('setChallengeTimer',{seconds:10}));assert(validatePacket('setChallengeTimer',{seconds:60}));assert.equal(validatePacket('setChallengeTimer',{seconds:61}),false);
 {
  const room=fixture();g.configureTreasuryMode(room,'a',{coinsPerPlayer:5});g.configureTreasuryMode(room,'a',{enabled:true});g.configureTreasuryMode(room,'a',{enabled:false});assert.equal(room.treasuryCoinsPerPlayer,5);g.startGame(room);assert.equal(room.totalCoins,null);assert.equal(room.treasuryCoins,null);assert.equal(room.economyWinThreshold,null,'Classic rules stay unlimited');
