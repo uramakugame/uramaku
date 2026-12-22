@@ -35,6 +35,11 @@ for(const lang of ['en','jp']){
   const h=browser(lang);
   for(const [season,ids] of Object.entries(seasonal)){
     const {room}=create('turn',4,{seasons:true,season}).snapshot();
+    for(const revealFactions of [false,true]){
+      const divine=panels.ability({...room,revealFactions,treasuryMode:true},'shrineMaiden','action',lang);
+      assert(divine.startsWith(i18n.get('divineRiotCoin',lang)),divine);
+      assert.equal(divine.includes(lang==='jp'?'同じ山札':'within one deck'),season==='summer'&&revealFactions);
+    }
     for(const id of new Set(Object.values(seasonal).flat())){
       const note=panels.seasonNote(room,id,lang);
       assert.equal(!!note,ids.includes(id),season+'/'+id);

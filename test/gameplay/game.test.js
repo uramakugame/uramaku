@@ -351,8 +351,8 @@ console.log('Intrigue payment transfers and rule-reference regressions passed.')
 // Rules reference: localized action/counter labels and updated counter descriptions.
 {
  const roles=g.ROLES;
- assert.equal(roles.swordsman.counterEffect,'Pay 5 coins; Block Assassinate. The attacker loses an influence.');
- assert.equal(roles.magistrate.counterEffect,'Block Extort. The attacker chooses to pay you 2 coins or lose an influence.');
+ assert.equal(roles.swordsman.counterEffect,'Pay 5 coins. Block Assassinate. The attacker loses 1 influence.');
+ assert.equal(roles.magistrate.counterEffect,'Block Extort. The attacker chooses to pay you 2 coins or lose 1 influence.');
  for(const role of Object.values(roles)){
    if(role.action && role.action!=='—') assert(role.actionJp);
    if(role.counter && role.counter!=='—') assert(role.counterJp);

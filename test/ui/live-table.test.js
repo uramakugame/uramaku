@@ -63,7 +63,7 @@ function fixture(){
   assert(!live.command(live.snapshot(g.publicState(r),g.privateState(r,p.id),{action:'tax'}),'play'));
   h.click('[data-do="back"]');
   h.click('.face[data-value="divinate"]');
-  assert.match(find('.prompt').textContent,/Take 1 coin if available/);
+  assert.match(find('.prompt').textContent,/Collect 1 coin if available/);
   assert.equal(find('[data-do="play"]').textContent,'Claim Shrine Maiden');
   h.click('[data-do="play"]');
   assert.deepEqual(JSON.parse(JSON.stringify(h.sent)),[['action',{action:'divinate'}]]);

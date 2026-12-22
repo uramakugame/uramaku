@@ -39,5 +39,5 @@ assert(!read('public/css/tutorial.css').includes('.role-quick-tooltip'),'No tuto
 for(const page of ['public/index.html','public/tutorial-guided.html'])assert(read(page).includes('/js/components/role-tooltips.js'));
 assert(main.includes('URAMAKU_TOOLTIPS.install')&&tutorial.includes('URAMAKU_TOOLTIPS.install'));
 const unsafe=tooltips.content({raw:'<script>alert(1)</script>\nAction — <img onerror=x>: <svg onload=x>',unavailableReason:'<img onerror=y>'});assert(!unsafe.includes('<script>'));assert(!unsafe.includes('<img '));assert(!unsafe.includes('<svg '));assert(unsafe.includes('&lt;'));
-assert(tooltips.content({raw:i18n.get('hintEarn','en')}).includes('Take 1 coin from the treasury. Cannot be challenged.'));
+assert(tooltips.content({raw:i18n.get('hintEarn','en')}).includes('Collect 1 coin from the treasury. Cannot be challenged.'));
 console.log('Shared tooltip parity for six roles and EN/JP, one hover/focus lifecycle, escaping, no tutorial style fork, named Sora target and visible pre-hover gold styling passed.');

@@ -26,8 +26,8 @@
         'Your bluff worked. You took 2 coins. A successful challenge would have cost you an influence.'),
       intrigue:play('intrigue','Use Intrigue on an opponent. They can pay you to keep influences hidden.',
         'Your opponent revealed their influences privately. You returned them without taking an influence.'),
-      summon:play('summon','Claim Magistrate with Summon. Choose whether to keep the new influence.',
-        'You discarded one influence. Your hand size stayed the same.'),
+      summon:play('summon','Claim Magistrate with Summon. Choose whether to keep the drawn card.',
+        'You discarded 1 card. Your hand size stayed the same.'),
       assassinate:play('assassinate','Claim Assassin and choose a target. Assassinate costs 3 coins.',
         'Nobody challenged or countered. Your target lost an influence and you spent 3 coins.'),
       contract:play('hireBlade','Use Contract to claim Swordsman. Choose a target and pay 5 coins.',
@@ -44,41 +44,41 @@
     }],
     ['Factions',{
       factions:deal('Opening draft','Start the draft. Choose Order or Veil for each draw. Other players see the faction of each influence.',{factions:true}),
-      factionSummon:play('summon','Claim Magistrate with Summon. Choose which faction to draw from, then decide whether to keep the influence.',
+      factionSummon:play('summon','Claim Magistrate with Summon. Choose which faction to draw from, then decide whether to keep the card.',
         '',{factions:true,hand:['magistrate','courtesan']},'Summon from a faction'),
       factionProof:play('tax','Claim Lord with Tax. Mei will challenge you. Prove your Lord and choose a replacement deck.',
         '',{factions:true,challenge:'tax'},'Replace a proven influence')
     }],
     ['Riot',{
-      riotEarn:play('earn','Take 1 coin with Earn. Watch the treasury as your turn ends and Mei receives income.',
-        'Earn took 1 coin from the treasury, leaving 3. Mei took 1 more as income, leaving 2.',riot([4,4,4,4]),'Draw from the treasury'),
-      riotTax:play('tax','Only 2 coins remain in the treasury. Claim Lord with Tax to take both and trigger Riot.',
+      riotEarn:play('earn','Collect 1 coin with Earn. Watch the treasury as your turn ends and Mei receives income.',
+        'You collected 1 coin with Earn, leaving 3. Mei collected 1 more as income, leaving 2.',riot([4,4,4,4]),'Draw from the treasury'),
+      riotTax:play('tax','Only 2 coins remain in the treasury. Claim Lord with Tax to collect both and trigger Riot.',
         'Tax emptied the treasury. Mei received no income. Loot and Overthrow replace Earn and Purge until a coin returns.',riot([5,5,4,4]),'Trigger Riot'),
       riot:respond('chaos','Loot or Extort','loot','Use Loot or Extort on an opponent. Both take coins directly from a player. You can also select your Lord to see why Tax is unavailable.',
         riot([4,6,5,5],['lord','kingpin'])),
       riotOverthrow:play('overthrow','Spend 5 coins on Overthrow. Choose an opponent and watch what happens to the empty treasury.',
         'Overthrow returned 5 coins and your target lost an influence. Order returned, so Mei received 1 coin as income. The treasury now holds 4.',riot([5,5,5,5]),'Restore order'),
-      riotWealth:respond('turn','Win by wealth','earn','You have 13 coins. Reach 14 this turn to win. Earn can take the last treasury coin without a challenge.',
+      riotWealth:respond('turn','Win by wealth','earn','You have 13 coins. Reach 14 this turn to win. Use Earn to collect the last treasury coin without a challenge.',
         riot([13,2,2,2],['lord','kingpin']))
     }],
     ['Shiki',{
       shiki:deal('The expanded hand','Deal three influences each. Shiki adds Shrine Maiden and Abbot. Seasons is off for this tutorial.',shiki),
-      divineBasic:play('divinate','Select Divine or your Shrine Maiden. Inspect the top influence, then return it face down.',
-        'You gained 1 coin and returned the same influence to the top of the deck.',shiki,'Divine'),
+      divineBasic:play('divinate','Select Divine or your Shrine Maiden. Inspect the top card, then return it face down.',
+        'You collected 1 coin and returned the same card to the top of the deck.',shiki,'Divine'),
       curse:play('curse','Claim Abbot and target a player with at least 5 coins. They can pay the treasury or lose an influence.',
         'The target paid 2 coins to the treasury. You received none of that payment.',shiki),
-      ward:respond('curse','Counter Curse','divinate','Use Purify to block Curse or try Renounce to replace an influence as well.',shiki)
+      ward:respond('curse','Counter Curse','divinate','Use Ward to block Curse or try Renounce to replace an influence as well.',shiki)
     }],
     ['Seasons',{
       spring:play('tax','Try Tax in Spring. The season changes once everyone has taken a turn.',
         'Tax gave you 3 coins. Spring also raises start-of-turn income to 2.',season('spring'),'Spring · Tax'),
       springIntrigue:respond('privacy','Spring · Intrigue','intrigue','Allow Intrigue and pay to keep two influences hidden, or choose Gossip to exchange two influences each.',season('spring')),
-      divinate:play('divinate','Select Divine or your Shrine Maiden. In Summer, you can inspect two influences and decide which goes on top.',
+      divinate:play('divinate','Select Divine or your Shrine Maiden. In Summer, you can inspect 2 cards and decide which goes on top.',
         '',season('summer'),'Summer · Divine'),
       fall:play('purge','Use Purge at its Fall price. Attacks cost 1 coin less this round.',
         'You spent 6 coins and kept 1. This discount ends when Winter begins.',season('fall'),'Fall · Purge'),
       winter:play('summon','Try Summon in Winter. You get two draws to reshape your hand.',
-        'You discarded 2 of the 5 influences. You kept 3 influences. Winter also suspends turn income.',season('winter'),'Winter · Summon')
+        'You discarded 2 of the 5 cards. You kept 3 influences. Winter also suspends turn income.',season('winter'),'Winter · Summon')
     }]
   ];
   const all=groups.flatMap(([group,entries])=>Object.entries(entries).map(([id,lesson])=>({id,group,...lesson})));
@@ -121,9 +121,9 @@
     if(v.kind==='gossip'||(v.kind==='information'&&v.chooseCard)||v.kind==='winterSummon')return '';
     const hints={
       look:v.room.pending?.action==='gossip'?'You each see the other player’s choice. Return the influences to finish Gossip.':'Only you see this reveal. Return the influences to end your turn.',
-      deckChoice:'Choose a pile for this draw. The two counts track how many influences are left in each deck.',
+      deckChoice:'Choose a pile for this draw. The two counts track how many cards are left in each deck.',
       summon:'Select an influence in your hand to replace it or discard the draw to keep both influences.',
-      inspect:v.you.privateDraw?.length===1?'Only you can see this influence. Select Return influence to put it back on top.':'The 1st draw was on top. Choose which influence will be drawn next.',
+      inspect:v.you.privateDraw?.length===1?'Only you can see this card. Select Return card to put it back on top.':'The 1st draw was on top. Choose which card will be drawn next.',
       renounce:'Choose an influence to discard publicly. Draw a replacement and keep all three influences.',
       payment:'Pay the treasury or choose one of your hidden influences to lose.',
       lose:'Select an influence in your hand. A lost influence stays face up and cannot be drawn again.'
@@ -180,7 +180,7 @@
       magistrate:'Mei chose to pay 2 coins to you when you claimed Enforce.',
       lord:'Authority stopped Intrigue. Mei saw neither influence.',
       courtesan:'You each showed one influence privately. Neither player lost an influence.',
-      shrineMaiden:'Purify blocked Curse. Your hand and coins stayed intact.',
+      shrineMaiden:'Ward blocked Curse. Your hand and coins stayed intact.',
       abbot:'Renounce blocked Curse. You discarded one influence publicly and drew a replacement.'
     };
     return outcomes[counter]?[true,outcomes[counter]]:[false,'You let the action through. Replay and choose a counter to block it.'];

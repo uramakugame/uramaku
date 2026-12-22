@@ -10,17 +10,17 @@ Use the identifiers below throughout engine state, socket payloads, browser code
 | Assassin | `assassin` | くノ一 | Assassinate | `assassinate` | False Trail | `falseTrail` |
 | Magistrate | `magistrate` | 奉行 | Summon | `summon` | Enforce | `enforce` |
 | Kingpin | `kingpin` | 親分 | Extort | `extort` | Intimidate | `intimidate` |
-| Shrine Maiden | `shrineMaiden` | 巫女 | Divine | `divinate` | Purify | `purify` |
+| Shrine Maiden | `shrineMaiden` | 巫女 | Divine | `divinate` | Ward | `purify` |
 | Abbot | `abbot` | 住職 | Curse | `curse` | Renounce | `renounce` |
 
-Order uses `order` and Veil uses `underworld`. These faction IDs and the two Swordsman ability IDs remain stable for protocol and asset compatibility. In Riot, `treasuryMode` enables the mode and `riot` indicates active Chaos.
+Order uses `order` and Veil uses `underworld`. These faction IDs and the two Swordsman ability IDs remain stable for protocol and asset compatibility. The Shrine Maiden uses `divinate` for Divine and `purify` for Ward. The `treasuryMode` flag enables Riot mode and `riot` indicates an empty treasury.
 
 | General action | ID | Availability |
 | --- | --- | --- |
 | Earn | `earn` | Normal play |
 | Purge | `purge` | Normal play |
-| Loot | `loot` | Chaos |
-| Overthrow | `overthrow` | Chaos |
+| Loot | `loot` | During Riot |
+| Overthrow | `overthrow` | During Riot |
 
 Income is the automatic payment at the beginning of a turn. Earn is the player's selected action. Their names and identifiers describe separate events.
 

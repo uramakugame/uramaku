@@ -33,20 +33,20 @@ const spring='&modes=seasons&season=spring';
   two.click('[data-do="card"][data-value="0"]');
   assert.match(two.find('.prompt').textContent,/Choose 1 more influence/);
   const winter=table('summon','&modes=seasons&season=winter');
-  assert.match(winter.find('.prompt').textContent,/Choose 2 influences to discard/);
+  assert.match(winter.find('.prompt').textContent,/Choose 2 cards to discard/);
   winter.click('[data-choose-card="4"]');
-  assert.match(winter.find('.prompt').textContent,/Choose 1 more influence to discard/);
+  assert.match(winter.find('.prompt').textContent,/Choose 1 more card to discard/);
   const chosen=winter.find('[data-choose-card="4"]');
   assert.equal(chosen.getAttribute('aria-pressed'),'true');
   assert(chosen.classList.contains('card-chosen'));
   chosen.onkeydown({key:'Enter',preventDefault(){}});
   assert(!winter.find('.card-chosen'));
-  assert.match(winter.find('.prompt').textContent,/Choose 2 influences to discard/);
+  assert.match(winter.find('.prompt').textContent,/Choose 2 cards to discard/);
   winter.click('[data-do="card"][data-value="1"]');
   assert(winter.find('[data-do="card"][data-value="1"]').classList.contains('selected-card'));
   winter.click('.selected-card');
   assert(winter.find('[data-do="card"][data-value="1"]').classList.contains('pick'));
-  assert.match(winter.find('.prompt').textContent,/Choose 2 influences to discard/);
+  assert.match(winter.find('.prompt').textContent,/Choose 2 cards to discard/);
   winter.click('[data-do="card"][data-value="0"]');
   winter.click('[data-choose-card="3"]');
   assert(winter.find('.prompt-done'));
@@ -56,7 +56,7 @@ for(const scene of ['divine','divinate']){
   assert(h.window.location.search.includes('scene=divine'));
   assert.equal(h.find('.prompt h2').textContent,'You gain 1 coin from Divine.');
   assert.doesNotMatch(h.find('#preview').textContent,/Divinate|within one deck|single deck/);
-  assert.match(h.find('.prompt').textContent,/which influence goes back on top/);
+  assert.match(h.find('.prompt').textContent,/which card goes back on top/);
 }
 {
   const h=table('divine',summer.replace('seasons','seasons,factions'));

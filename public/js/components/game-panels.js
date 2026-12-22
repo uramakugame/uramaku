@@ -55,7 +55,7 @@
   }[room.season]?.[key];
   if(id==='lord'&&type==='action'&&room.riot)return word('zeroTax',lang);
   const copy=special?word(special,lang):i18n.roleEffect(id,type,lang);
-  if(key==='shrineMaidenAction'&&room.treasuryMode)return copy.replace(lang==='jp'?'1コインを得て':'Take 1 coin.',word('divineRiotCoin',lang));
+  if(key==='shrineMaidenAction'&&room.treasuryMode)return copy.replace(lang==='jp'?'1コインを得て':'Collect 1 coin.',word('divineRiotCoin',lang));
   if(special)return copy;
   const values=room.rules;
   if(!values)return copy;

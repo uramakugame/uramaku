@@ -74,7 +74,7 @@ for(const mode of [false,true]){
   assert.equal(room.players[0].alive,false);assert.equal(room.pending,null);assert.equal(room.revealedCards.filter(c=>c.playerId==='Kingpin').length,1);invariant(room);
  }
 }
-assert.equal(game.ROLES.magistrate.counterEffect,'Block Extort. The attacker chooses to pay you 2 coins or lose an influence.');
+assert.equal(game.ROLES.magistrate.counterEffect,'Block Extort. The attacker chooses to pay you 2 coins or lose 1 influence.');
 assert.match(i18n.roleEffect('magistrate','counter','jp'),/あなたに2コイン/);
 assert.match(i18n.translate('Magistrate uses Enforce against Kingpin’s Extort. Kingpin pays 2 coins to Magistrate.','jp'),/KingpinがMagistrateに2コイン/);
 assert.match(i18n.translate('Kingpin cannot pay Enforce and must lose both influences.','jp'),/費用を支払えず/);

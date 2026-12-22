@@ -87,11 +87,11 @@ console.log('Explicit counter claims, risk copy, availability, transition cues, 
  global.document={createElement(){const el=node();created.push(el);return el;}};
  try{
   const title=node(),parent=node();parent.insertBefore=function(el){this.children.push(el)};
-  const button={...node(),dataset:{action:'hireBlade',tooltip:'Swordsman\nAction — Contract: Pay 5 coins; Target loses an influence.'},parentNode:parent,querySelector:()=>title};
+  const button={...node(),dataset:{action:'hireBlade',tooltip:'Swordsman\nAction — Contract: Pay 5 coins. Target loses 1 influence.'},parentNode:parent,querySelector:()=>title};
   const container={querySelectorAll:()=>[button]},room={status:'playing',turnPlayerId:'a',players:[]},you={id:'a',alive:true,coins:2};
   feedback.decorateActions(container,{room,you,lang:'en'});
   assert.equal(button.disabled,true);assert.equal(button.parentNode.tabIndex,0);assert.match(button.parentNode.dataset.unavailableReason,/Requires 5 coins/);assert.equal(title.children[0].textContent,'5 coins');
-  const offTurnButton={...node(),dataset:{action:'earn',tooltip:'Earn · General action\nTake 1 coin from the treasury. Cannot be challenged.'},parentNode:parent,querySelector:()=>node()};
+  const offTurnButton={...node(),dataset:{action:'earn',tooltip:'Earn · General action\nCollect 1 coin from the treasury. Cannot be challenged.'},parentNode:parent,querySelector:()=>node()};
   feedback.decorateActions({querySelectorAll:()=>[offTurnButton]},{room:{...room,turnPlayerId:'b'},you,lang:'en'});
   assert.equal(offTurnButton.disabled,true,'Hiding turn-only copy cannot enable off-turn actions');
   assert.equal(offTurnButton.parentNode.dataset.unavailableReason,undefined,'Ordinary off-turn actions retain only the ability tooltip');

@@ -280,7 +280,10 @@ function nextTurn(room) { const a=alive(room); if(a.length<2)return null; const 
 // Public snapshots and player-private information
 function publicLog(room){
   // Display-only compatibility for old saved games.
-  return room.log.slice(-30).map(line=>line.replace(/(claims Shrine Maiden and declares |collects \d+ coins? through )Divinate\.$/,'$1Divine.'));
+  return room.log.slice(-30).map(line=>line
+    .replace(/(claims Shrine Maiden and declares |collects \d+ coins? through )Divinate\.$/,'$1Divine.')
+    .replace(/ claims Shrine Maiden \(Purify\)\.$/,` claims Shrine Maiden (${ROLES.shrineMaiden.counter}).`)
+    .replace(/ uses Purify to block (?=.+’s Curse\.$)/,` uses ${ROLES.shrineMaiden.counter} to block `));
 }
 function publicState(room) {
   // Never spread private decisions into public snapshots. Internal draw
@@ -907,7 +910,7 @@ function drawNext(room,q,from){
     return finishTurn(room,q.targetId);
   }
   if(!first){
-    room.log.push(`${p.name} cannot draw an influence with Summon.`);
+    room.log.push(`${p.name} cannot draw a card with Summon.`);
     return finishTurn(room,p.id);
   }
   if(q.purpose==='divinate'){
@@ -915,10 +918,10 @@ function drawNext(room,q,from){
       canReorder:drawn.length===2&&(!room.revealFactions||faction(first)===faction(drawn[1]))};
   }else if(drawn.length===2){
     room.pending={kind:'winterSummon',action:'summon',claimantId:p.id,drawnRoles:drawn,chosen:[]};
-    room.log.push(`${p.name} draws two influences with Summon.`);
+    room.log.push(`${p.name} draws two cards with Summon.`);
   }else{
     room.pending={kind:'summon',action:'summon',claimantId:p.id,stage:'preview',drawnRole:first};
-    room.log.push(`${p.name} draws an influence with Summon.`);
+    room.log.push(`${p.name} draws a card with Summon.`);
   }
   return {ok:true};
 }
@@ -934,7 +937,7 @@ function returnInspection(room,id,reverse=false){
     return {ok:false,error:'Invalid inspection choice.'};
   room.deck.push(...(reverse?q.drawnRoles:q.drawnRoles.slice().reverse()));
   noteEvent(room,'returnInspection',{playerId:id});
-  room.log.push(`${player(room,id).name} returns the inspected influences face down.`);
+  room.log.push(`${player(room,id).name} returns the inspected cards face down.`);
   return finishTurn(room,id);
 }
 function chooseCard(room,id,index,deselect=false){
@@ -969,7 +972,7 @@ function chooseCard(room,id,index,deselect=false){
     }
   }
   noteEvent(room,'summonWinter',{playerId:p.id});
-  room.log.push(`${p.name} discards two influences with Summon.`);
+  room.log.push(`${p.name} discards two cards with Summon.`);
   return finishTurn(room,id);
 }
 function discardSummonDraw(room) {
@@ -986,7 +989,7 @@ function chooseSummon(room,id,choice,cardIndex) {
   if(q.stage==='preview'&&choice==='discard'){
     discardSummonDraw(room);
     noteEvent(room,'summonDiscard',{playerId:p.id});
-    room.log.push(`${p.name} discards the influence drawn with Summon.`);
+    room.log.push(`${p.name} discards the card drawn with Summon.`);
     return finishTurn(room,id);
   }
   if(q.stage==='preview'&&choice==='replace'){

@@ -45,7 +45,7 @@
   }
   const notes={
     spring:'Spring · Income +2. Tax +3. Gossip shows 2 influences. Intrigue must reveal at least 1.',
-    summer:'Summer · Earn +2. Divine inspects 2 influences. Curse asks for 3 coins or 1 influence. Renounce discards privately.',
+    summer:'Summer · Earn +2. Divine inspects 2 cards. Curse asks for 3 coins or 1 influence. Renounce discards privately.',
     fall:'Fall · Purge, Overthrow, Contract, Assassinate and Retaliate cost 1 less.',
     winter:'Winter · No income. Loot 2. Extort and Enforce 3. Summon draws two and discards two.'
   };

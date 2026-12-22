@@ -36,7 +36,7 @@
   function masthead(v){
     const {room}=v;
     const modes=[room.shiki?'Shiki':'',room.seasons?'Seasons':'',room.revealFactions?'Factions':'',room.treasuryMode?'Riot':''].filter(Boolean);
-    const pile=(id,label,count)=>`<span class="pile" data-pile="${id}" aria-label="${label}, ${count} influence${count===1?'':'s'} remaining">
+    const pile=(id,label,count)=>`<span class="pile" data-pile="${id}" aria-label="${label}, ${count} card${count===1?'':'s'} remaining">
       <img src="/assets/card-backs/${id}.png" width="21" height="28" alt=""><span>${label}</span> <b>${count}</b></span>`;
     const stacks=room.factionPiles?['order','underworld'].map(f=>pile(f,i18n.get(f,'en'),room.factionPiles.draw[f])).join(''):
       pile('standard','Deck',room.drawPile.count);
@@ -47,7 +47,7 @@
       <div class="match-details">
         <div class="round">${room.season?`<b class="season-name">${i18n.get(room.season,'en')}</b>`:''}
           ${room.pending?.purpose==='draft'||v.kind==='ready'?'Opening draw':`Round <b>${room.roundNumber}</b><span>Turn <b>${room.turnNumber}</b></span>`}</div>
-        ${coins}<div class="decks">${stacks}<span class="spent" title="Discard pile" aria-label="Discard pile, ${room.discardPile.count} influence${room.discardPile.count===1?'':'s'}"><i aria-hidden="true"></i>${room.discardPile.count}</span></div>
+        ${coins}<div class="decks">${stacks}<span class="spent" title="Discard pile" aria-label="Discard pile, ${room.discardPile.count} card${room.discardPile.count===1?'':'s'}"><i aria-hidden="true"></i>${room.discardPile.count}</span></div>
       </div>
       <div class="mode">${modes.join(' + ')||'Classic'} <span>· ${v.count} players</span></div>
     </header>`;

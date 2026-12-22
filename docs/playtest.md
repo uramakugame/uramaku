@@ -22,7 +22,7 @@ Use fresh rooms and the [current rules](game-rules.md). The [comparison](tableto
 | Shiki lobby | Check that three influences hide the character choices, two allow at most one pair to be excluded and switching back restores all eight roles. Try Seasons on and off. Omitted roles have no actions or counters. Rematch retains settings and clears private draws. |
 | Shiki with Faction and Riot | Reconnect during the second Summer inspection pick and after one Winter discard. Only the actor sees private choices. Check split and same-deck inspections. |
 | Spring | First Income and Tax pay 2 and 3 if available. Verify one mandatory Intrigue reveal and two-card Gossip with a one-card exception. |
-| Summer | Earn gives 2. Curse requires 5 or more. Offer 3 to the treasury or one loss. Check Purify and private Renounce. |
+| Summer | Earn gives 2. Curse requires 5 or more. Offer 3 to the treasury or one loss. Check Ward and private Renounce. |
 | Fall | Verify costs 6, 4, 4, 2, 4 for Purge, Overthrow, Contract, Assassinate and Retaliate. An attack still resolves after a payment restores Order. |
 | Winter | No Income. Verify Loot 2, Extort 3, Enforce 3 or a loss and two Summon discards from up to five slots. Return to Spring after the last live seat. |
 | Display | Check full and narrow game windows with three cards and all eight characters. Confirm keyboard access, announcements, reactions and sounds. Leave match should stay visible beside sound controls. |

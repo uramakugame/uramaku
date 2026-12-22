@@ -50,17 +50,33 @@ for(const [season,amount] of [[null,1],[1,2],[4,0]]){
   assert.equal(panels.newOutcome(before,after).title,'Sora gains 1 coin from Earn.');
 }
 for(const [role,action,counter] of [['lord','intrigue','Authority'],['assassin','assassinate','False Trail'],
-  ['kingpin','extort','Intimidate'],['shrineMaiden','curse','Purify']]){
+  ['kingpin','extort','Intimidate'],['shrineMaiden','curse','Ward']]){
   const r=match(1);
   ok(game.performAction(r,'a',action,'b'));
   ok(game.openCounter(r,'b'));
   ok(game.chooseCounter(r,'b',role));
   const before=read(r);
+  if(role==='shrineMaiden'){
+    const claim=game.publicState(r).log.at(-1);
+    assert.equal(claim,'Mei claims Shrine Maiden (Ward).');
+    assert.equal(i18n.translate(claim,'jp'),'Meiが巫女（結界）を宣言しました。');
+  }
   ok(game.passChallenge(r,'a'));
   const after=read(r);
   assert.equal(panels.newOutcome(before,after).title,'Mei uses '+counter+' to block Sora’s '+i18n.action(action,'en')+'.');
   assert.match(panels.newOutcome(before,after,'jp').title,/Mei.*Sora.*阻止/);
+  if(role==='shrineMaiden'){
+    assert(game.publicState(r).log.includes('Mei uses Ward to block Sora’s Curse.'));
+    assert.equal(panels.newOutcome(before,after,'jp').title,'Meiが結界でSoraの呪詛を阻止しました。');
+  }
   assert.deepEqual(feedback.changes(before,after,null,null).attacks,[]);
+}
+{
+  const r=match(1);
+  r.log=['Purify claims Shrine Maiden (Purify).','Mei uses Purify to block Purify’s Curse.'];
+  assert.deepEqual(game.publicState(r).log,['Purify claims Shrine Maiden (Ward).','Mei uses Ward to block Purify’s Curse.']);
+  assert.equal(r.log[0],'Purify claims Shrine Maiden (Purify).');
+  assert.equal(i18n.translate(r.log[1],'jp'),'Meiが結界でPurifyの呪詛を阻止しました。');
 }
 {
   const r=match();
@@ -83,7 +99,7 @@ for(const [role,action,counter] of [['lord','intrigue','Authority'],['assassin',
   ok(game.chooseSummon(r,'a','discard'));
   const after=read(r);
   assert(feedback.changes(preview,after,null,null).pileDiscard);
-  assert.equal(panels.newOutcome(preview,after).title,'Sora discards the influence drawn with Summon.');
+  assert.equal(panels.newOutcome(preview,after).title,'Sora discards the card drawn with Summon.');
   assert(!JSON.stringify(after.events).includes('lord'));
   assert(!JSON.stringify(after.events).includes('assassin'));
 }

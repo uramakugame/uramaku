@@ -9,7 +9,7 @@ Open `/tutorial.html` and choose a tutorial. A saved Hand link opens the same tu
 | Defend your hand | Closing challenges with Counter or passing first, countering an attack, stopping Extort, Authority and Gossip, paying to hide influences, losing an influence |
 | Factions | Opening draft, choosing a deck for Summon, replacing a proven Lord after a challenge |
 | Riot | Taking treasury coins with Earn, triggering Riot with Tax, taking coins with Loot or Extort, restoring order with Overthrow, winning by wealth |
-| Shiki | Expanded opening hand, Divine outside Summer, Curse, Purify and Renounce |
+| Shiki | Expanded opening hand, Divine outside Summer, Curse, Ward and Renounce |
 | Seasons | Spring Tax, Spring Intrigue and Gossip, Summer Divine, Fall Purge, Winter Summon |
 
 In **Lose an influence**, Mei spends seven coins on Purge. Select Continue to decide what to lose. In **Factions**, try both decks and watch which backs are visible across the table. Each **Riot** scene starts from its own four-player position. Watch the treasury after an action and again after the next player's income. The wealth scene accepts any action that wins the match.

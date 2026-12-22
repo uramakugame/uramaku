@@ -30,7 +30,7 @@ Classic mixes the cards into one deck. In the Shiki lobby, choose three influenc
 | --- | --- | --- | --- |
 | Order | Lord | Tax collects 2 from the treasury. | Authority blocks Intrigue. |
 | Veil | Courtesan | Intrigue makes the target privately show each held card or pay the investigator 1 per card concealed. | Gossip blocks Intrigue. Each participant chooses 1 surviving card to show the other in private. No payment. |
-| Order | Shrine Maiden | Divine takes 1 coin, inspects the top influence privately and returns it. | Purify blocks Curse. |
+| Order | Shrine Maiden | Divine collects 1 coin, privately inspects the top card and returns it face down. | Ward blocks Curse. |
 | Veil | Abbot | Curse targets a player with at least 5 coins. They pay 2 to the treasury or lose 1 influence. | Renounce blocks Curse. Publicly discard a hidden card of your choice and replace it. |
 | Order | Swordsman | Contract costs 5 and removes 1 influence. It cannot be countered. | Retaliate costs 5, blocks Assassinate and removes 1 attacker influence. |
 | Veil | Assassin | Assassinate costs 3 and removes 1 influence. | False Trail blocks Assassinate. |
