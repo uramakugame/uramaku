@@ -25,8 +25,23 @@ async function main(){
   await until(()=>clients.PAID.b.state.you.coins===9,'Enforce and income');
   assert.equal(clients.PAID.a.state.you.coins,4);
   ok(await clients.INTL.b.timeout(3000).emitWithAck('chooseCard',{cardIndex:1}));
-  await until(()=>clients.INTL.a.state.room.pending===null,'Gossip');
+  const gossip=clients.INTL;
+  await until(()=>gossip.a.state.you.investigated&&gossip.b.state.you.investigated,'Gossip reveals');
+  assert.equal(gossip.a.state.room.pending.kind,'look');
+  assert.equal(gossip.c.state.you.investigated,null);
   assert.deepEqual(clients.INTL.a.state.you.privateInvestigations.INTLb,{1:'magistrate'});assert(!JSON.stringify(clients.INTL.c.state.room).includes('privateInvestigations'));
+  const turn=gossip.a.state.room.turnNumber;
+  for(const viewer of [gossip.a,gossip.b]){
+   ok(await viewer.timeout(3000).emitWithAck('closeLook',{lookId:viewer.state.you.lookId}));
+   await until(()=>!viewer.state.you.investigated,'private return');
+   assert.deepEqual(viewer.state.you.privateInvestigations,{});
+   if(viewer===gossip.a){
+    assert.equal(viewer.state.room.pending.kind,'look');
+    assert.equal(viewer.state.room.turnNumber,turn);
+   }
+  }
+  await until(()=>gossip.a.state.room.pending===null,'Gossip complete');
+  assert.equal(gossip.a.state.room.turnNumber,turn+1);
   console.log('Current-rule restart recovery preserves two mandatory loss decisions and their independent IDs, Enforce payment choice, private Gossip and one next-turn Income.');
  }finally{if(server)await server.stop();if(store&&!store.closed)store.close();fs.rmSync(dir,{recursive:true,force:true});}
 }

@@ -74,11 +74,11 @@ async function main(){
    [['a','passChallenge'],['c','passChallenge'],['d','passChallenge'],['a','choosePayment',{pay:true}]],
    [['a','passChallenge'],['c','passChallenge'],['d','passChallenge'],['a','loseInfluence',{cardIndex:0}]],
    [['c','loseInfluence',{cardIndex:0}]],
-   [['b','counter',{counter:'revealAll'}]],
-   [['b','intrigueReveal',{cardIndex:0}]],
+   [['b','counter',{counter:'revealAll'}],['a','closeLook']],
+   [['b','intrigueReveal',{cardIndex:0}],['a','closeLook']],
    [['a','summonChoice',{choice:'discard'}]],
    [['a','summonChoice',{choice:'replace',cardIndex:1}]],
-   [['c','loseInfluence',{cardIndex:0}],['a','chooseCard',{cardIndex:0}],['b','chooseCard',{cardIndex:1}]],
+   [['c','loseInfluence',{cardIndex:0}],['a','chooseCard',{cardIndex:0}],['b','chooseCard',{cardIndex:1}],['a','closeLook'],['b','closeLook']],
    [['c','loseInfluence',{cardIndex:0}]],
    [['a','intrigueSharing',{share:false}]]
   ];
@@ -87,8 +87,14 @@ async function main(){
    for(const [id,event,data={}] of script){
     let client=clientsByRoom.get(code)[id];
     if(!client){client=await server.connect();assert((await client.timeout(3000).emitWithAck('resumeSession',{code,token:tokens.get(code)[id]})).ok);clientsByRoom.get(code)[id]=client;}
+    if(event==='closeLook'){
+     await until(()=>client.state?.you?.investigated,'private reveal in '+code);
+     data.lookId=client.state.you.lookId;
+     assert.equal(comparison.pending.kind,'look');
+    }
     const actual=await client.timeout(3000).emitWithAck(event,data);assert(actual.ok,event+' in '+code+': '+actual.error);
     let result;
+    if(event==='closeLook')result=g.closeLook(comparison,code+'-'+id,data.lookId);
     if(event==='passChallenge')result=g.passChallenge(comparison,code+'-'+id);
     if(event==='loseInfluence')result=g.loseInfluence(comparison,code+'-'+id,data.cardIndex);
     if(event==='choosePayment')result=g.choosePayment(comparison,code+'-'+id,data.pay);

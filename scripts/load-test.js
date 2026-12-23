@@ -89,6 +89,10 @@ async function runCase(roomCount,{duration=30,thinkMs=300,seed=20261124}={}){
      bot=botFor(q.claimantId);event='chooseDeck';data={faction:pick(q.options)};
     }else if(q.kind==='payment'){
      bot=botFor(q.targetId);event='choosePayment';data={pay:true};
+    }else if(q.kind==='look'){
+     bot=crew.find(b=>b.state.you.investigated);
+     if(!bot)throw Error('No player has a private reveal to return');
+     event='closeLook';data={lookId:bot.state.you.lookId};
     }else if(q.kind==='inspect'){
      bot=botFor(q.claimantId);event='returnInspection';data={reverse:q.canReorder&&roll()<.5};
     }else if(['gossip','renounce','winterSummon'].includes(q.kind)){
