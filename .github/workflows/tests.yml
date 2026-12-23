@@ -1,0 +1,40 @@
+name: Uramaku tests
+
+"on":
+  push:
+    branches: [development]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uramaku-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26'
+          cache: npm
+      - name: Install locked dependencies
+        id: install
+        run: npm ci --no-audit --no-fund
+      - name: Run all tests and verify compiled CSS
+        id: suite
+        run: npm test
+      # npm test stops before CSS verification if a test file fails.
+      - name: Verify CSS after a failed suite
+        if: failure() && steps.suite.outcome == 'failure'
+        run: npm run test:css
+      - name: Run economy stress test
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: npm run test:economy-stress
