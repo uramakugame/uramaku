@@ -452,6 +452,7 @@
    feedbackDiscarded:{en:'Discarded',jp:'捨て札'},feedbackLost:{en:'Influence lost',jp:'影響力を失った'},
    soundSettings:{en:'Sound settings',jp:'音声設定'},soundClose:{en:'Close sound settings',jp:'音声設定を閉じる'},
    soundMaster:{en:'Master volume',jp:'全体音量'},soundGameplay:{en:'Gameplay sounds',jp:'ゲーム効果音'},
+   soundMusic:{en:'Music volume',jp:'BGM音量'},soundMusicMute:{en:'Mute music',jp:'BGMをミュート'},
    soundOn:{en:'Sound on',jp:'音声オン'},soundOff:{en:'Sound off',jp:'音声オフ'},soundEnable:{en:'Enable game sounds',jp:'ゲーム音声をオンにする'},soundMute:{en:'Mute game sounds',jp:'ゲーム音声をミュート'},
    soundWarning:{en:'Challenge deadline warning',jp:'チャレンジ締切の通知音'},soundTest:{en:'Test sound',jp:'音声を試す'},
    challengeCountdown:{en:'Challenge window · {seconds}s remaining',jp:'チャレンジ受付 · 残り{seconds}秒'},

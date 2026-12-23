@@ -86,7 +86,7 @@
       preview=stylesReady=bar=view=request=warned=null;choice={};
       const sound=app.querySelector('#uramakuSoundControls');
       if(sound)app.ownerDocument.body.appendChild(sound);
-      root.UramakuAudio?.setSeason?.(null);
+      root.UramakuAudio?.setScene?.(null);
       app.classList.remove('live-match');
     }
     function mount(){
@@ -136,7 +136,7 @@
       motion.clear(preview);
       view=next;
       preview.setAttribute('data-season',next.room.season||'');
-      root.UramakuAudio?.setSeason?.(next.room.season);
+      root.UramakuAudio?.setScene?.(next.room,next.you,next.announcement);
       preview.setAttribute('data-chaos',String(!!next.room.riot));
       preview.innerHTML=views.render(next,'table');
       preview.inert=readOnly||!!request;

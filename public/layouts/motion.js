@@ -49,6 +49,7 @@
       const frame=frames.shift();
       if(!frame)return finish(prior);
       paint(frame);
+      root.UramakuAudio?.quietMusic?.(frame.duration/1000);
       // Purge and Overthrow can resolve on declaration. Keep the original
       // action flight and sound alongside the loss, without replaying a claim.
       const direct=prior===old&&frame.announcement==='loss'&&['play','counter'].includes(cmd);

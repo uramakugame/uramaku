@@ -2,13 +2,13 @@
 (function(){
  'use strict';
  let ctx=null,muted=false,settingsOpen=false;
- const defaults={master:.65,gameplay:1,deadline:true};
+ const defaults={master:.65,gameplay:1,music:.35,musicMuted:false,deadline:true};
  let settings={...defaults};
  try{
   muted=localStorage.getItem('uramakuMuted')==='1';
   const saved=JSON.parse(localStorage.getItem('uramakuSoundSettings')||'null');
-  for(const key of ['master','gameplay'])if(Number.isFinite(saved?.[key]))settings[key]=Math.max(0,Math.min(1,saved[key]));
-  if(typeof saved?.deadline==='boolean')settings.deadline=saved.deadline;
+  for(const key of ['master','gameplay','music'])if(Number.isFinite(saved?.[key]))settings[key]=Math.max(0,Math.min(1,saved[key]));
+  for(const key of ['deadline','musicMuted'])if(typeof saved?.[key]==='boolean')settings[key]=saved[key];
  }catch{}
  const persist=()=>{try{localStorage.setItem('uramakuMuted',muted?'1':'0');localStorage.setItem('uramakuSoundSettings',JSON.stringify(settings));}catch{}};
  function context(){
@@ -18,6 +18,117 @@
   if(ctx.state==='suspended')ctx.resume().catch(()=>{});
   return ctx;
  }
+ // Compose each track in a short-lived worker. Only a cue name crosses the
+ // boundary. The audio clock keeps the loop and the Riot percussion in phase.
+ function scoreMixer(c){
+  const volume=c.createGain(),duck=c.createGain();
+  duck.connect(volume);volume.connect(c.destination);
+  volume.gain.value=0;
+  // Stems share the same clock, even if their workers finish in reverse order.
+  let origin=null,recoverAt=0,endingPlayed=null;
+  function layer(overlay){
+   let target=null,worker=null,active=null;
+   function retire(seconds){
+    if(!active)return;
+    const {source,gain}=active;
+    active=null;
+    gain.gain.cancelScheduledValues(c.currentTime);
+    gain.gain.setTargetAtTime(0,c.currentTime,seconds/5);
+    source.stop(c.currentTime+seconds);
+   }
+   return function select(name){
+    if(name===target)return;
+    target=name;
+    worker?.terminate();
+    worker=null;
+    if(!name){retire(overlay ? .84 : .09);return;}
+    if(active?.name===name||endingPlayed===name)return;
+    const failed=()=>{worker?.terminate();worker=null;retire(.4);};
+    try{
+     const job=new window.Worker('/js/score.js');
+     worker=job;
+     job.onerror=()=>{if(worker===job)failed();};
+     job.onmessage=({data})=>{
+      if(worker!==job)return; // The table changed during synthesis.
+      job.terminate();worker=null;
+      try{
+       const buffer=c.createBuffer(2,data.left.length,data.rate);
+       buffer.copyToChannel(data.left,0);buffer.copyToChannel(data.right,1);
+       const source=c.createBufferSource(),gain=c.createGain();
+       source.buffer=buffer;source.loop=data.loop;
+       source.connect(gain);gain.connect(duck);
+       const start=c.currentTime+.03;
+       if(data.loop&&name!=='lobby'&&origin===null)origin=start;
+       const offset=data.loop&&name!=='lobby' ? (start-origin)%buffer.duration : 0;
+       const fade=!data.loop ? .68 : overlay ? .88 : active ? 2.1 : 1.1;
+       gain.gain.value=0;
+       gain.gain.setTargetAtTime(1,start,fade/4);
+       source.onended=()=>{
+        source.disconnect();gain.disconnect();
+        if(active?.source===source)active=null;
+       };
+       source.start(start,offset);
+       if(!data.loop)endingPlayed=name;
+       retire(fade);
+       active={source,gain,name};
+      }catch{failed();}
+     };
+     job.postMessage(name);
+    }catch{failed();}
+   };
+  }
+  const theme=layer(false),drums=layer(true);
+  return {
+   update(name,riot,level){
+    const ending=name==='victory'||name==='defeat';
+    if(name==='lobby'||ending)origin=null;
+    if(!ending)endingPlayed=null;
+    // The rendered bed is about 0.1 RMS. Leave room for the short turn cues.
+    volume.gain.setTargetAtTime(level*.1,c.currentTime,.014);
+    theme(level?name:null);
+    drums(level&&riot?'riot':null);
+   },
+   lower(seconds){
+    const now=c.currentTime;
+    recoverAt=Math.max(recoverAt,now+seconds);
+    duck.gain.cancelScheduledValues(now);
+    duck.gain.setTargetAtTime(.38,now,.036);
+    duck.gain.setTargetAtTime(1,recoverAt,.29);
+   }
+  };
+ }
+ let unlocked=false,mixer=null,track='lobby',riot=false,hidden=false;
+ function syncMusic(){
+  if(!unlocked||!window.Worker)return;
+  const level=muted||settings.musicMuted||hidden||document.hidden?0:settings.master*settings.music;
+  try{
+   if(level&&(!mixer||ctx?.state==='suspended')){
+    const c=context();
+    if(c&&!mixer)mixer=scoreMixer(c);
+   }
+   mixer?.update(track,riot,level);
+  }catch{} // Effects and game controls also work without a music backend.
+ }
+ function quietMusic(seconds){
+  try{mixer?.lower(seconds);}catch{}
+ }
+ function setScene(room,you,announcement){
+  const lobby=!room||room.status==='lobby';
+  const ended=room?.status==='finished'&&!announcement;
+  setSeason(lobby?null:room.season);
+  const previous=track;
+  if(ended){
+   const seat=room.players.find(p=>p.id===you?.id);
+   track=!seat||seat.name===room.winner?'victory':'defeat';
+  }else track=lobby?'lobby':room.season||'classic';
+  const nextRiot=!lobby&&!ended&&!!room.riot;
+  if(track===previous&&nextRiot===riot)return;
+  riot=nextRiot;
+  syncMusic();
+ }
+ document.addEventListener('visibilitychange',syncMusic);
+ window.addEventListener?.('pagehide',()=>{hidden=true;syncMusic();});
+ window.addEventListener?.('pageshow',()=>{hidden=false;syncMusic();});
  function tone(frequency,duration,options={}){
   const level=settings.master*settings.gameplay;
   if(muted||!level)return;
@@ -49,7 +160,9 @@
   }catch{return false;}
  }
  function play(kind,{delay=0}={}){
-  if(kind==='deadline'&&!settings.deadline)return;
+  if(!kind||(kind==='deadline'&&!settings.deadline))return;
+  if(kind==='deadline'||kind==='challenge'||kind==='counter'||kind==='eliminate'||kind.startsWith('attack'))quietMusic(delay+.8);
+  else if(kind==='turn'||kind==='response')quietMusic(delay+.34);
   if((kind==='draw'||kind==='discard')&&paper(kind,{delay}))return;
   const note=(frequency,duration,options={})=>tone(frequency,duration,{...options,delay:delay+(options.delay||0),channel:'gameplay'});
   if(kind==='click')note(630,.045,{volume:.012,endFrequency:440});
@@ -80,7 +193,7 @@
   play('click');
  },true);
  // A gesture also unlocks audio when the user joins with a keyboard.
- const unlock=()=>{if(!muted)try{context();}catch{}};
+ const unlock=()=>{unlocked=true;if(!muted)try{context();syncMusic();}catch{}};
  document.addEventListener('pointerdown',unlock,{once:true});
  document.addEventListener('keydown',unlock,{once:true});
  // Use the frame on screen. Network state can already be a season ahead.
@@ -98,14 +211,24 @@
   let controls=document.getElementById('uramakuSoundControls');
   if(!controls){controls=document.createElement('div');controls.id='uramakuSoundControls';controls.className='sound-controls';(document.getElementById('matchBar')||document.body).appendChild(controls);}
   setSeason(displayedSeason);
-  controls.innerHTML=`<button id="uramakuSoundToggle" class="sound-toggle" type="button" aria-pressed="${!muted}" aria-label="${text(muted?'soundEnable':'soundMute')}">${muted?'🔇':'🔊'} ${text(muted?'soundOff':'soundOn')}</button><button id="uramakuSoundSettings" class="sound-settings-button" type="button" aria-expanded="${settingsOpen}" aria-controls="uramakuSoundPanel">${text('soundSettings')}</button><section id="uramakuSoundPanel" class="sound-settings-panel panel" aria-label="${text('soundSettings')}" ${settingsOpen?'':'hidden'}><div class="sound-panel-heading"><strong>${text('soundSettings')}</strong><button id="closeSoundSettings" type="button" aria-label="${text('soundClose')}">×</button></div>${[['master','soundMaster'],['gameplay','soundGameplay']].map(([key,label])=>`<label class="sound-volume-row" for="sound-${key}"><span>${text(label)}</span><output id="sound-${key}-value">${Math.round(settings[key]*100)}%</output><input id="sound-${key}" data-sound-volume="${key}" type="range" min="0" max="100" value="${Math.round(settings[key]*100)}"></label>`).join('')}<label class="sound-warning-row"><input id="soundDeadline" type="checkbox" ${settings.deadline?'checked':''}>${text('soundWarning')}</label><button type="button" id="testGameSound">${text('soundTest')}</button></section>`;
-  controls.querySelector('#uramakuSoundToggle').onclick=()=>{muted=!muted;persist();renderToggle();controls.querySelector('#uramakuSoundToggle').focus();if(!muted)play('confirm');};
+  controls.innerHTML=`
+   <button id="uramakuSoundToggle" class="sound-toggle" type="button" aria-pressed="${!muted}" aria-label="${text(muted?'soundEnable':'soundMute')}">${muted?'🔇':'🔊'} ${text(muted?'soundOff':'soundOn')}</button>
+   <button id="uramakuSoundSettings" class="sound-settings-button" type="button" aria-expanded="${settingsOpen}" aria-controls="uramakuSoundPanel">${text('soundSettings')}</button>
+   <section id="uramakuSoundPanel" class="sound-settings-panel panel" aria-label="${text('soundSettings')}" ${settingsOpen?'':'hidden'}>
+    <div class="sound-panel-heading"><strong>${text('soundSettings')}</strong><button id="closeSoundSettings" type="button" aria-label="${text('soundClose')}">×</button></div>
+    ${[['master','soundMaster'],['gameplay','soundGameplay'],['music','soundMusic']].map(([key,label])=>`<label class="sound-volume-row" for="sound-${key}"><span>${text(label)}</span><output id="sound-${key}-value">${Math.round(settings[key]*100)}%</output><input id="sound-${key}" data-sound-volume="${key}" type="range" min="0" max="100" value="${Math.round(settings[key]*100)}"></label>`).join('')}
+    <label class="sound-warning-row"><input id="soundMusicMute" type="checkbox" ${settings.musicMuted?'checked':''}>${text('soundMusicMute')}</label>
+    <label class="sound-warning-row"><input id="soundDeadline" type="checkbox" ${settings.deadline?'checked':''}>${text('soundWarning')}</label>
+    <button type="button" id="testGameSound">${text('soundTest')}</button>
+   </section>`;
+  controls.querySelector('#uramakuSoundToggle').onclick=()=>{muted=!muted;persist();if(muted)syncMusic();else unlock();renderToggle();controls.querySelector('#uramakuSoundToggle').focus();if(!muted)play('confirm');};
   controls.querySelector('#uramakuSoundSettings').onclick=()=>{settingsOpen=!settingsOpen;renderToggle();controls.querySelector(settingsOpen?'#sound-master':'#uramakuSoundSettings').focus();};
   controls.querySelector('#closeSoundSettings').onclick=closeSettings;
   controls.querySelectorAll('[data-sound-volume]').forEach(input=>{
-   input.oninput=()=>{settings[input.dataset.soundVolume]=Number(input.value)/100;controls.querySelector(`#sound-${input.dataset.soundVolume}-value`).textContent=input.value+'%';persist();};
-   input.onchange=()=>play('confirm');
+   input.oninput=()=>{settings[input.dataset.soundVolume]=Number(input.value)/100;controls.querySelector(`#sound-${input.dataset.soundVolume}-value`).textContent=input.value+'%';persist();syncMusic();};
+   input.onchange=()=>{if(input.dataset.soundVolume!=='music')play('confirm');};
   });
+  controls.querySelector('#soundMusicMute').onchange=e=>{settings.musicMuted=e.target.checked;persist();syncMusic();};
   controls.querySelector('#soundDeadline').onchange=e=>{settings.deadline=e.target.checked;persist();};
   controls.querySelector('#testGameSound').onclick=()=>play('turn');
  }
@@ -121,6 +244,6 @@
    block:'counter',gossip:'intrigue',investigate:'intrigue',disclose:'intrigue',income:'coin',coins:'coin',
    summonReplace:'replace',summonDiscard:'discard',summonWinter:'discard'}[event.type]||'confirm';
  }
- window.UramakuAudio={play,unlock,renderToggle,gameEvent,setSeason};
+ window.UramakuAudio={play,unlock,renderToggle,gameEvent,setSeason,setScene,quietMusic};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',renderToggle);else renderToggle();
 })();
