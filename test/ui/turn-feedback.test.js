@@ -198,3 +198,14 @@ console.log('Single-slot effects, identical-role Summon draws, successful claim 
  assert.equal(context.pendingReplacementChoice.slot,1);assert.equal(context.pendingReplacementChoice.code,'ROOM');assert.equal(context.pendingReplacementChoice.turnNumber,7);
  assert.deepEqual(sent,[{event:'summonChoice',data:{choice:'replace',cardIndex:1}}],'Presentation metadata must not change gameplay messages');
 }
+
+// A pre-rules snapshot retains the engine's seasonal prices and target threshold.
+{
+ const g=require('../../shared/game');
+ const you={id:'a',alive:true,coins:3};
+ const room={status:'playing',seasons:true,roundNumber:3,turnPlayerId:'a',players:[you,{id:'b',alive:true,coins:g.CURSE_MIN_COINS-1}]};
+ assert.equal(feedback.requirementReason(room,you,'hireBlade'),'Requires 4 coins.');
+ assert(feedback.requirementReason(room,you,'curse'));
+ room.players[1].coins++;
+ assert.equal(feedback.requirementReason(room,you,'curse'),'');
+}

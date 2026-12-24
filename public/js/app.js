@@ -658,7 +658,7 @@ function render(){
  }
  bindKickControls();
  if(targetSelectionAction){
-   const candidates=state.players.filter(p=>p.alive&&p.id!==me?.id&&(targetSelectionAction!=='intrigue'||me?.intrigueEligibleTargets?.includes(p.id))&&(!['extort','loot'].includes(targetSelectionAction)||p.coins>0)&&(targetSelectionAction!=='curse'||p.coins>=5));
+   const candidates=state.players.filter(p=>p.alive&&p.id!==me?.id&&(targetSelectionAction!=='intrigue'||me?.intrigueEligibleTargets?.includes(p.id))&&(!['extort','loot'].includes(targetSelectionAction)||p.coins>0)&&(targetSelectionAction!=='curse'||p.coins>=window.URAMAKU_GAME.CURSE_MIN_COINS));
    const panel=document.querySelector('.game-players-panel');
    panel?.classList.add('target-selecting');
    const compulsory=state.mandatoryPurge&&targetSelectionAction==='purge';
@@ -775,7 +775,7 @@ function bindKickControls(){
 function chooseAction(action){
  if(state.mandatoryPurge&&action!=='purge'){show('Mandatory Purge: you must Purge this turn.');return;}
  if(!canChooseAction(action))return;
- if(action==='curse'&&!state.players.some(p=>p.alive&&p.id!==me?.id&&p.coins>=5)){show(t('noCurseTarget'));return;}
+ if(action==='curse'&&!state.players.some(p=>p.alive&&p.id!==me?.id&&p.coins>=window.URAMAKU_GAME.CURSE_MIN_COINS)){show(t('noCurseTarget'));return;}
  if(action==='loot'&&!state.players.some(p=>p.alive&&p.id!==me?.id&&p.coins>0)){show('Loot unavailable: no opponents have coins.');return;}
  if(action==='intrigue' && !(me?.intrigueEligibleTargets||[]).length){show('Intrigue unavailable: no opponents have influences left for you to discover.');return;}
  if(action==='extort' && !state.players.some(p=>p.alive&&p.id!==me?.id&&p.coins>0)){show('Extort unavailable: no opponents have coins.');return;}

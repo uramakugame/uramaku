@@ -10,7 +10,7 @@
     const needsTarget=game.requiresTarget(action);
     const reason=action?feedback.unavailableReason(room,you,action,'en'):'';
     const eligible=!needsTarget||reason?[]:room.players.filter(p=>p.alive&&p.id!==you.id&&
-      (action!=='curse'||p.coins>=5)&&(!['extort','loot'].includes(action)||p.coins>0)&&
+      (action!=='curse'||p.coins>=game.CURSE_MIN_COINS)&&(!['extort','loot'].includes(action)||p.coins>0)&&
       (action!=='intrigue'||you.intrigueEligibleTargets.includes(p.id))).map(p=>p.id);
     return {needsTarget,eligible,reason};
   }

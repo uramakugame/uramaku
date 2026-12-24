@@ -3,7 +3,10 @@
  'use strict';
  const i18n=root?.URAMAKU_I18N||(typeof require==='function'?require('../../../shared/i18n'):null);
  const word=(key,lang,params)=>i18n.get(key,lang,params);
- const costs=Object.freeze({hireBlade:5,assassinate:3,purge:7,overthrow:5});
+ // The archived tutorial loads the engine after this script.
+ const game=()=>root?.URAMAKU_GAME||(typeof require==='function'?require('../../../shared/game'):null);
+ const roles=root?.URAMAKU_ROLES||(typeof require==='function'?require('../../../shared/roles'):null);
+ const pricesFor=room=>room?.rules?.costs||game().rules(room||{}).costs;
  function requirementReason(room,you,action,lang='en'){
   const text=(key,params)=>word(key,lang,params);
   if(room?.status!=='playing'||!you?.alive)return '';
@@ -14,10 +17,10 @@
   }
   if(room.turnPlayerId===you.id&&room.mandatoryPurge&&action!=='purge')return text('actionPurgeRequired');
   if(action==='tax'&&room.riot)return text('actionEmptyTreasury');
-  const prices=room.rules?.costs||costs;
+  const prices=pricesFor(room);
   if(prices[action]&&(you.coins||0)<prices[action])return text('actionNeedCoins',{count:prices[action]});
   const opponents=(room.players||[]).filter(p=>p.alive&&p.id!==you.id);
-  if(action==='curse'&&!opponents.some(p=>p.coins>=5))return text('noCurseTarget');
+  if(action==='curse'&&!opponents.some(p=>p.coins>=game().CURSE_MIN_COINS))return text('noCurseTarget');
   if(['loot','extort'].includes(action)&&!opponents.some(p=>p.coins>0))return text('actionNoCoins');
   if(action==='intrigue'&&!(you.intrigueEligibleTargets||[]).length)return text('actionNoUnknownCards');
   return '';
@@ -35,7 +38,7 @@
  }
  function challengeCopy(room,you,lang='en'){
   const q=room.pending||{}, names=id=>(room.players||[]).find(p=>p.id===id)?.name||word('unknownPlayer',lang);
-  const params={player:names(q.claimantId),target:names(q.targetId),role:i18n.role(q.role,lang),action:i18n.action(q.action,lang),counter:i18n.action({lord:'authority',courtesan:'gossip',swordsman:'hireGuard',assassin:'falseTrail',magistrate:'enforce',kingpin:'intimidate',abbot:'renounce',shrineMaiden:'purify'}[q.role],lang)};
+  const params={player:names(q.claimantId),target:names(q.targetId),role:i18n.role(q.role,lang),action:i18n.action(q.action,lang),counter:i18n.action(roles[q.role]?.counterId,lang)};
   // Practice seats use the pronoun You. Keep actual player names in live summaries.
   const yourClaim=q.targetId===you?.id&&params.target==='You';
   const key=q.kind==='counterClaim'
@@ -199,7 +202,7 @@
   const copy=value=>value?JSON.parse(JSON.stringify(value)):value;
   const actionRoom=copy(after),actionYou=copy(you),incomingPlayer=actionRoom.players.find(p=>p.id===incoming.id);
   incomingPlayer.coins-=income.amount;if(actionYou?.id===incoming.id)actionYou.coins-=income.amount;
-  if(actionRoom.treasuryMode){actionRoom.treasuryCoins+=income.amount;actionRoom.riot=actionRoom.treasuryCoins===0;actionRoom.purgeCost=(before.rules?.costs||costs)[actionRoom.riot?'overthrow':'purge'];}
+  if(actionRoom.treasuryMode){actionRoom.treasuryCoins+=income.amount;actionRoom.riot=actionRoom.treasuryCoins===0;actionRoom.purgeCost=pricesFor(before)[actionRoom.riot?'overthrow':'purge'];}
   actionRoom.events=actionRoom.events.filter(e=>e.id<income.id);
   if(actionRoom.log)actionRoom.log=actionRoom.log.slice(0,-income.lines);
   Object.assign(actionRoom,{turnPlayerId:before.turnPlayerId,nextTurnPlayerId:incoming.id,turnNumber:before.turnNumber,roundNumber:before.roundNumber,season:before.season,rules:before.rules,status:'playing',winner:null,winType:null,pending:null,mandatoryPurge:false,presentationPhase:'action'});
@@ -251,7 +254,7 @@
      button.parentNode.insertBefore(slot,button);slot.appendChild(button);button.setAttribute('aria-label',label);
     }
    }
-   const price=(room?.rules?.costs||costs)[action];
+   const price=pricesFor(room)[action];
    if(price){
     const cost=document.createElement('span');cost.className='action-cost';cost.textContent=word('actionCoinCost',lang,{count:price});
     button.querySelector('b')?.appendChild(cost);
@@ -371,7 +374,7 @@
   if(events.length&&!cardMotion&&!cues.some(cue=>cue.startsWith('attack')||['victory','defeat','draw','replace','discard'].includes(cue)))cues.push(root?.UramakuAudio?.gameEvent(events.at(-1)));
   [...new Set(cues)].filter(Boolean).filter(cue=>cue!=='turn'||!container||!root?.URAMAKU_PRESENTATION?.deferTurn(container)).slice(0,3).forEach((cue,index)=>{const play=()=>root?.UramakuAudio?.play(cue,{delay:index*.22});if(container&&['victory','defeat'].includes(cue)&&root?.URAMAKU_PRESENTATION)root.URAMAKU_PRESENTATION.whenIdle(container,play);else play();});
  }
- const api={costs,requirementReason,unavailableReason,challengeCopy,decisionKey,newEvents,newLogEntries,openingDeal,changes,timeline,present,visibleRoles,decorateActions,animate,playSounds};
+ const api={get costs(){return pricesFor(null);},requirementReason,unavailableReason,challengeCopy,decisionKey,newEvents,newLogEntries,openingDeal,changes,timeline,present,visibleRoles,decorateActions,animate,playSounds};
  if(root)root.URAMAKU_FEEDBACK=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:null);

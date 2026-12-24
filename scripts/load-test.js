@@ -3,6 +3,7 @@
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {fork}=require('node:child_process'),{performance}=require('node:perf_hooks');
 const {io}=require('socket.io-client');
+const {CURSE_MIN_COINS}=require('../shared/game');
 const root=path.resolve(__dirname,'..'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const percentile=(values,p)=>{if(!values.length)return 0;const sorted=[...values].sort((a,b)=>a-b);return sorted[Math.min(sorted.length-1,Math.ceil(sorted.length*p)-1)];};
 async function until(fn,label,ms=30000){const end=Date.now()+ms;while(Date.now()<end){if(fn())return;await sleep(5);}throw Error('Timed out: '+label);}
@@ -123,7 +124,7 @@ async function runCase(roomCount,{duration=30,thinkMs=300,seed=20261124,shiki=tr
     else if(own.coins>=r.rules.costs.assassinate&&own.influences.includes('assassin')){action='assassinate';targetId=target.id;}
     else if(own.coins>=r.rules.costs.hireBlade&&own.influences.includes('swordsman')){action='hireBlade';targetId=target.id;}
     else if(own.influences.includes('shrineMaiden')&&roll()<.55)action='divinate';
-    else if(own.influences.includes('abbot')&&target.coins>=5&&roll()<.55){action='curse';targetId=target.id;}
+    else if(own.influences.includes('abbot')&&target.coins>=CURSE_MIN_COINS&&roll()<.55){action='curse';targetId=target.id;}
     else if(own.influences.includes('magistrate')&&roll()<.22)action='summon';
     else if(own.influences.includes('courtesan')&&own.intrigueEligibleTargets.length&&roll()<.3){action='intrigue';targetId=pick(own.intrigueEligibleTargets);}
     else if(own.influences.includes('kingpin')&&wealth.length){action='extort';targetId=pick(wealth).id;}
