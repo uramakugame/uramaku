@@ -40,7 +40,7 @@ footer a:hover {text-decoration:underline}
   background:var(--base);
 }
 .stage ::selection {background:#b8683a;color:white}
-.mast {grid-area:mast;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:2cqw;border-bottom:1px solid var(--rule)}
+.mast {padding-inline-start:var(--match-menu-space,0px);grid-area:mast;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:2cqw;border-bottom:1px solid var(--rule)}
 .mast h1 {font:600 clamp(20px,2cqw,34px)/1 var(--serif);letter-spacing:.2em;text-transform:uppercase}
 .round,.decks,.pile {display:flex;align-items:center;gap:12px;color:var(--muted);font-size:clamp(12px,1.05cqw,15px)}
 .match-details {display:flex;align-items:center;justify-content:center;gap:inherit;white-space:nowrap}
@@ -580,6 +580,7 @@ footer .sound-controls {position:relative;inset:auto;flex-shrink:0}
 }
 @container board (max-width:570px){
   .stage .mast {row-gap:7px;column-gap:3px;padding-block:2px}
+  :host(#liveBoard) .stage .mast h1 {font-size:clamp(12px,3.8cqw,16px);letter-spacing:.1em}
   .stage .mast .round {display:flex}
   .mast .round .season-name {font-size:14px}
   .stage:has(.bank,.pile[data-pile=order]) .mast h1 {flex-basis:41%}

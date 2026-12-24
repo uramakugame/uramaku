@@ -5,7 +5,8 @@
 .lobby-entry-buttons #playBots {grid-column:1/-1;background:#203c35;color:#fff3db;border-color:#617567}
 .lobby-entry-buttons #playBots:hover {background:#2b5147}
 .live-match {--live-tools:56px;background:#132825;min-height:100svh}
-#liveTools {display:contents}
+#matchMenuToggle {display:none}
+#matchControls,#liveTools {display:contents}
 #matchBar,.live-tools-end {display:flex;align-items:center;gap:6px}
 #matchBar {min-height:var(--live-tools);padding:8px 2.6vw;background:#11191a;color:#e9ede7;
   font:13px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
@@ -34,8 +35,31 @@
 #liveTools #matchExit {order:1;min-height:36px;border-color:#d48d725e;color:#ffcbb3;background:#482d27;white-space:nowrap}
 #liveTools #matchExit:enabled:hover {background:#62352c;border-color:#ebad91}
 @media(max-width:860px) {
-  .live-match {--live-tools:0px}
-  #matchBar {display:none}
+  .live-match {--live-tools:0px;--match-menu-space:44px}
+  #matchBar {display:block;position:relative;min-height:0;height:0;padding:0;border:0}
+  #matchMenuToggle {
+    display:grid;place-items:center;position:absolute;top:3px;left:calc(3vw - 4px);
+    width:44px;height:44px;padding:0;cursor:pointer;border:1px solid transparent;
+    color:#f4dba5;background:transparent;border-radius:9px;box-shadow:none
+  }
+  #matchMenuToggle:is(:hover,[aria-expanded=true]) {background:#ffffff12;border-color:#f4d29352}
+  #matchMenuToggle:focus-visible {outline:2px solid #f0c980;outline-offset:-2px}
+  #matchMenuToggle[aria-expanded=false]+#matchControls {display:none}
+  #matchControls {
+    position:absolute;left:3vw;top:50px;display:flex;flex-direction:column;gap:6px;
+    width:min(324px,94vw);max-height:calc(100dvh - 60px - env(safe-area-inset-bottom,0px));
+    box-sizing:border-box;padding:12px;overflow:auto;overscroll-behavior:contain;
+    background:#102925;color:#fbf1dd;border:1px solid #f4d29352;border-radius:14px;
+    box-shadow:0 14px 34px #06121177;font-size:15px
+  }
+  #matchControls .live-tools-end {display:contents}
+  #matchControls :is(#liveTools button,.solo-label) {min-height:44px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+  #matchControls .solo-label {display:flex;align-items:center;padding-inline:12px}
+  #matchControls #matchExit {min-height:44px}
+  #matchControls .sound-controls {flex-wrap:wrap}
+  #matchControls .sound-controls>button {min-height:44px}
+  #matchControls .sound-settings-panel {position:static;width:100%;max-height:none;flex-basis:100%;padding:12px}
+  .live-match #liveNotice {top:54px}
 }
 
 /* The same dialog frame handles a result and an active player's exit. */

@@ -76,13 +76,52 @@
     return null;
   }
 
+  // The same controls and permissions serve both widths. Only the disclosure
+  // lives outside the refreshed toolbar, so a presence update preserves it.
+  function bindMenu(app){
+    const doc=app.ownerDocument,header=app.querySelector('#matchBar');
+    const button=app.querySelector('#matchMenuToggle');
+    const wide=root.matchMedia?.('(min-width: 861px)');
+    const open=()=>button.getAttribute('aria-expanded')==='true';
+    function close(restore=false){
+      if(!open())return;
+      button.setAttribute('aria-expanded','false');
+      const sound=header.querySelector('#uramakuSoundSettings');
+      if(sound?.getAttribute('aria-expanded')==='true')sound.click();
+      if(restore)button.focus();
+    }
+    button.onclick=()=>open()?close(true):button.setAttribute('aria-expanded','true');
+    function outside(event){if(open()&&!header.contains(event.target))close();}
+    function escape(event){
+      if(open()&&event.key==='Escape'&&!event.defaultPrevented){
+        event.preventDefault();close(true);
+      }
+    }
+    function resize(){close();}
+    // Close before the existing action handler opens a dialog or leaves.
+    header.addEventListener('click',event=>{
+      if(event.target.closest?.('#liveTools button')&&event.target.id!=='matchCode')close(true);
+    },true);
+    doc.addEventListener('pointerdown',outside);
+    doc.addEventListener('focusin',outside);
+    doc.addEventListener('keydown',escape);
+    wide?.addEventListener?.('change',resize);
+    return ()=>{
+      doc.removeEventListener('pointerdown',outside);
+      doc.removeEventListener('focusin',outside);
+      doc.removeEventListener('keydown',escape);
+      wide?.removeEventListener?.('change',resize);
+    };
+  }
+
   function create({app,send,toolbar,bindToolbar,syncReactions,clock}){
     const motion=root.URAMAKU_STUDY_MOTION;
-    let preview,stylesReady,bar,view,request,timer,warned,choice={},readOnly=false;
+    let preview,stylesReady,bar,releaseMenu,view,request,timer,warned,choice={},readOnly=false;
     function clear(){
       if(!preview)return;
       clearTimeout(timer);
       motion.clear(preview);
+      releaseMenu();
       preview=stylesReady=bar=view=request=warned=null;choice={};
       const sound=app.querySelector('#uramakuSoundControls');
       if(sound)app.ownerDocument.body.appendChild(sound);
@@ -92,10 +131,11 @@
     function mount(){
       if(preview)return;
       app.classList.add('live-match');
-      app.innerHTML='<header id="matchBar"><div id="liveTools"></div></header><div id="liveNotice" role="status" hidden></div><div id="liveBoard"></div>';
+      app.innerHTML='<header id="matchBar"><button id="matchMenuToggle" type="button" aria-label="Match menu" aria-expanded="false" aria-controls="matchControls"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div id="matchControls"><div id="liveTools"></div></div></header><div id="liveNotice" role="status" hidden></div><div id="liveBoard"></div>';
       bar=app.querySelector('#liveTools');
       const sound=app.ownerDocument.getElementById('uramakuSoundControls');
-      if(sound)app.querySelector('#matchBar').appendChild(sound);
+      if(sound)app.querySelector('#matchControls').appendChild(sound);
+      releaseMenu=bindMenu(app);
       // Keep the legacy lobby and reference styles outside the shared board.
       const host=app.querySelector('#liveBoard');
       const scope=host.attachShadow?.({mode:'open'})||host;

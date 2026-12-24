@@ -80,8 +80,24 @@ function fixture(){
   for(const control of [sound,get('matchRules'),get('matchExit')])assert(get('matchBar').contains(control));
   const css=require('node:fs').readFileSync(require.resolve('../../public/css/live-match.css'),'utf8');
   const mobile=css.split('@media(max-width:860px)')[1].split('@media')[0];
-  assert(mobile.includes('#matchBar {display:none}'));
-  assert(mobile.includes('.live-match {--live-tools:0px}'));
+  assert(mobile.includes('#matchMenuToggle[aria-expanded=false]+#matchControls {display:none}'));
+  assert(mobile.includes('--live-tools:0px'));
+  const toggle=get('matchMenuToggle');
+  assert.equal(toggle.getAttribute('aria-controls'),'matchControls');
+  assert.equal(toggle.getAttribute('aria-expanded'),'false');
+  toggle.click();
+  assert.equal(toggle.getAttribute('aria-expanded'),'true');
+  assert(get('matchControls').contains(sound));
+  h.dispatchDocument('keydown',{key:'Escape',preventDefault(){}});
+  assert.equal(toggle.getAttribute('aria-expanded'),'false');
+  assert.equal(h.document.activeElement,toggle);
+  toggle.click();h.dispatchDocument('pointerdown',{target:board});
+  assert.equal(toggle.getAttribute('aria-expanded'),'false');
+  r.players[1].connected=false;toggle.click();paint();
+  assert.equal(toggle.getAttribute('aria-expanded'),'true');
+  assert(get('matchControls').querySelector('[data-kick-id="b"]'));
+  assert.equal(h.app.querySelectorAll('#matchExit').length,1);
+  toggle.click();
   assert.match(get('matchExit').textContent,/Leave match/);
   h.click('#matchExit');assert(get('leaveDialog'));
   get('stayMatch').click();
@@ -103,7 +119,9 @@ for(const wealth of [true,false])for(const season of [null,'spring','summer','fa
   assert.match(get('victoryHeading').textContent,wealth?/You win/:/Guest/);
   assert.match(get('victoryDialog').textContent,wealth?/12 coins/:/Last player standing/);
   get('dismissVictory').click();
-  assert(!get('victoryDialog'));h.click('#matchExit');
+  assert(!get('victoryDialog'));get('matchMenuToggle').click();
+  assert(get('matchControls').querySelector('[data-rematch]'));
+  h.click('#matchExit');
   assert.equal(h.sent.pop()[0],'leaveRoom');
 }
 console.log('Starting hands, character toggles, guest controls, Table controls and reactions and both victory paths passed.');

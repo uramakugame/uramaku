@@ -209,7 +209,7 @@
   const lang=window.URAMAKU_I18N?.getLanguage()||'en';
   const text=(key)=>window.URAMAKU_I18N?.get(key,lang)||key;
   let controls=document.getElementById('uramakuSoundControls');
-  if(!controls){controls=document.createElement('div');controls.id='uramakuSoundControls';controls.className='sound-controls';(document.getElementById('matchBar')||document.body).appendChild(controls);}
+  if(!controls){controls=document.createElement('div');controls.id='uramakuSoundControls';controls.className='sound-controls';(document.getElementById('matchControls')||document.getElementById('matchBar')||document.body).appendChild(controls);}
   setSeason(displayedSeason);
   controls.innerHTML=`
    <button id="uramakuSoundToggle" class="sound-toggle" type="button" aria-pressed="${!muted}" aria-label="${text(muted?'soundEnable':'soundMute')}">${muted?'🔇':'🔊'} ${text(muted?'soundOff':'soundOn')}</button>
