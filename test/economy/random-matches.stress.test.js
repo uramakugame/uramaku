@@ -70,7 +70,7 @@ function step(r){
     }
   }
   const p=alive[r.turn],others=alive.filter(other=>other!==p);
-  const rich=others.filter(o=>o.coins>=5),wealth=others.filter(o=>o.coins);
+  const rich=others.filter(o=>o.coins>=g.CURSE_MIN_COINS),wealth=others.filter(o=>o.coins);
   const {costs}=g.rules(r),riot=r.treasuryCoins===0;
   if(r.mandatoryPurge)return g.performAction(r,p.id,'purge',choose(others).id);
   const actions=[];
@@ -88,29 +88,59 @@ function step(r){
   return g.performAction(r,p.id,...choose(actions));
 }
 
+// A decision can span multiple submissions. While its actor lives, nobody
+// else may take the turn. A handoff follows original seats, even on forfeit.
+function checkedStep(r,departures){
+  const turn=r.turnNumber,seat=r.lastTurnSeat,round=r.roundNumber;
+  const living=r.players.filter(p=>p.alive);
+  const before=r.events.at(-1)?.id||0;
+  const result=departures&&living.length>2&&Math.random()<.052?
+    g.forfeitPlayer(r,choose(living).id):step(r);
+  assert(result.ok,result.error);
+  const income=r.events.filter(e=>e.id>before&&e.type==='income');
+  if(r.turnNumber===turn){
+    assert.equal(r.roundNumber,round);
+    assert.equal(income.length,0);
+    if(turn&&r.status==='playing'&&r.players[seat].alive){
+      assert.equal(r.lastTurnSeat,seat);
+      assert.equal(r.players.filter(p=>p.alive)[r.turn]?.id,r.players[seat].id);
+    }
+    return;
+  }
+  const next=[...r.players.slice(turn?seat+1:0),...r.players.slice(0,turn?seat+1:0)].find(p=>p.alive);
+  assert.equal(r.turnNumber,turn+1);
+  assert.equal(r.players[r.lastTurnSeat],next);
+  assert.equal(r.roundNumber,turn?round+Number(r.lastTurnSeat<=seat):1);
+  assert.deepEqual(income.map(e=>[e.turnNumber,e.playerId]),[[turn+1,next.id]]);
+}
+
 console.log('Seed',seed);
-const setups=[
-  {enabled:false},{enabled:true,seasons:false},{enabled:true},
-  {enabled:true,handSize:2,cast:['lord','courtesan','assassin','swordsman','abbot','shrineMaiden']},
-  {enabled:true,handSize:2,cast:g.BASE_ROLES},{enabled:true,handSize:2,seasons:false}
-];
-for(const setup of setups)for(const factions of [false,true])for(const riot of [false,true])
-for(let seats=2;seats<=6;seats++)for(let game=0;game<12;game++){
+const setups=[{enabled:false}];
+for(const seasons of [false,true]){
+  setups.push({enabled:true,seasons,handSize:3},{enabled:true,seasons,handSize:2});
+  for(const omitted of g.SHIKI_PAIRS){
+    const cast=g.SHIKI_PAIRS.filter(pair=>pair!==omitted).flat();
+    setups.push({enabled:true,seasons,handSize:2,cast});
+  }
+}
+// 520 combinations. Each has two ordinary runs and one with departures.
+for(const setup of setups)for(const factions of [false,true])for(const supply of [null,0,1,2])
+for(let seats=2;seats<=6;seats++)for(let game=0;game<3;game++){
+  const riot=supply!==null;
   const participants=Array.from({length:seats},(_,i)=>({id:'p'+i,name:'Player '+i,ready:true}));
   const r=g.createGame('SIM',participants[0]);
   r.players=participants;r.revealFactions=factions;r.treasuryMode=riot;r.challengeTimerEnabled=false;
   assert(g.configureShiki(r,'p0',setup).ok);
   if(riot){
     const supplies=g.startingEconomy(r).supplies;
-    assert(g.configureTreasuryMode(r,'p0',{coinsPerPlayer:supplies[game%supplies.length]}).ok);
+    assert(g.configureTreasuryMode(r,'p0',{coinsPerPlayer:supplies[supply]}).ok);
   }
   g.startGame(r);
   const expected=r.cast.flatMap(k=>[k,k,k]).sort();
   try{
     for(let i=0;r.status==='playing'&&i<800;i++){
       check(r,expected);
-      const result=step(r);
-      assert(result.ok,result.error);
+      checkedStep(r,game===2);
     }
     check(r,expected);
     assert.equal(r.status,'finished','Match stalled');
@@ -118,9 +148,9 @@ for(let seats=2;seats<=6;seats++)for(let game=0;game<12;game++){
     if(r.winType==='economy')economic++;
     completed++;
   }catch(e){
-    console.error({setup,factions,riot,seats,game,round:r.roundNumber,history:r.log.slice(-10),pending:r.pending});
+    console.error({setup,factions,supply,seats,game,round:r.roundNumber,history:r.log.slice(-10),pending:r.pending});
     throw e;
   }
 }
 for(const kind of ['openCounter','payment','inspect','deckChoice','renounce','winterSummon','gossip','information'])assert(seen.has(kind),kind);
-console.log(`${completed} complete matches, ${economic} wealth wins, ${chaos} Chaos snapshots. All cards and coins accounted for.`);
+console.log(`${completed} complete matches, ${economic} wealth wins, ${chaos} Riot snapshots. All cards and coins accounted for.`);
