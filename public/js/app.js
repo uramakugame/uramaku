@@ -93,6 +93,8 @@ const liveMatch=window.URAMAKU_LIVE?.create({app,send,toolbar:matchToolbar,bindT
 socket.on('state',d=>{
  if(!roomCode||d?.room?.code!==roomCode)return;
  if(state?.code===d.room.code&&(d.room.matchNumber||1)<(state.matchNumber||1))return;
+ if(state?.code!==d.room.code||state.revealFactions!==d.room.revealFactions||state.status!==d.room.status)
+   window.URAMAKU_ROLE_CARDS.warmBacks(d.room.revealFactions);
  if(state?.code===d.room.code&&(d.room.matchNumber||1)!==(state.matchNumber||1)){
   window.URAMAKU_PRESENTATION.cancel(app);window.URAMAKU_COMMAND_SESSION.reset();reactionSession.reset();window.URAMAKU_INTEL.cancel(app);
   roomGuide.close(false);

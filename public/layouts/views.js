@@ -37,7 +37,7 @@
     const {room}=v;
     const modes=[room.shiki?'Shiki':'',room.seasons?'Seasons':'',room.revealFactions?'Factions':'',room.treasuryMode?'Riot':''].filter(Boolean);
     const pile=(id,label,count)=>`<span class="pile" data-pile="${id}" aria-label="${label}, ${count} card${count===1?'':'s'} remaining">
-      <img src="/assets/card-backs/${id}.png" width="21" height="28" alt=""><span>${label}</span> <b>${count}</b></span>`;
+      <img src="${cards.backPath(id)}" width="21" height="28" alt=""><span>${label}</span> <b>${count}</b></span>`;
     const stacks=room.factionPiles?['order','underworld'].map(f=>pile(f,i18n.get(f,'en'),room.factionPiles.draw[f])).join(''):
       pile('standard','Deck',room.drawPile.count);
     const coins=room.treasuryMode?`<div class="bank ${room.riot?'chaos':''}"><span>${i18n.get(room.riot?'riot':'treasury','en')}</span>

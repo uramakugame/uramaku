@@ -5,26 +5,35 @@ const assert=require('node:assert/strict');
 const {chromium}=require('playwright-core');
 const {launch}=require('../test/helpers/live-server');
 
-async function coldHome(browser,url,skipBacks){
+function watchBacks(page){
+  const requests=new Set();
+  page.on('request',request=>{
+    const path=new URL(request.url()).pathname;
+    if(path.startsWith('/assets/card-backs/'))requests.add(path.split('/').pop());
+  });
+  return requests;
+}
+
+async function coldHome(browser,url){
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   try{
     const network=await page.context().newCDPSession(page);
     await network.send('Network.enable');
     await network.send('Network.emulateNetworkConditions',{offline:false,latency:100,
       downloadThroughput:500000,uploadThroughput:200000,connectionType:'cellular4g'});
-    if(skipBacks)await page.route('**/assets/card-backs/*.png',route=>route.abort());
+    const requests=watchBacks(page);
     await page.goto(url);
     await page.locator('#create').waitFor();
     const metrics=await page.evaluate(()=>({
       firstPaintMs:Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime||0),
-      readyMs:Math.round(performance.now()),
-      cardBackBytes:performance.getEntriesByType('resource').filter(r=>r.name.includes('/card-backs/')).reduce((sum,r)=>sum+r.encodedBodySize,0)
+      loadMs:Math.round(performance.now())
     }));
-    console.log('Cold mobile home',skipBacks?'without back requests':'as shipped',JSON.stringify(metrics));
+    assert.equal(requests.size,0,'Home should not request any card backs');
+    console.log('Cold mobile home',JSON.stringify({...metrics,cardBackRequests:requests.size}));
   }finally{await page.close();}
 }
 
-async function match(server,browsers){
+async function match(server,browsers,factions){
   const a=await server.connect(),b=await server.connect();
   const send=async(client,event,data)=>{
     const reply=await client.timeout(5000).emitWithAck(event,data);
@@ -34,15 +43,21 @@ async function match(server,browsers){
   const host=await send(a,'createRoom',{nickname:'North'});
   const guest=await send(b,'joinRoom',{nickname:'South',code:host.code});
   await send(a,'setShiki',{enabled:true});
+  if(factions)await send(a,'setRevealFactions',{enabled:true});
   await send(a,'setChallengeTimer',{enabled:false});
   await send(b,'ready',{ready:true});
   a.disconnect();b.disconnect();
 
-  const errors=[];
+  const errors=[],backs=[];
   const pages=await Promise.all([host,guest].map(async(seat,i)=>{
     const page=await browsers[i].newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,
       reducedMotion:i?'reduce':'no-preference'});
     page.setDefaultTimeout(15000);
+    backs[i]=watchBacks(page);
+    if(!i)await page.route('**/assets/card-backs/*.png',async route=>{
+      await new Promise(resolve=>setTimeout(resolve,750));
+      await route.continue();
+    });
     page.on('pageerror',error=>errors.push(error.name));
     await page.addInitScript(data=>sessionStorage.setItem('uramaku-seat',JSON.stringify(data)),
       {code:seat.code,token:seat.resumeToken});
@@ -52,9 +67,26 @@ async function match(server,browsers){
   }));
   const [owner,peer]=pages;
   await owner.locator('#start').click();
+  if(factions){
+    // Real opening draft with slow images. Only the active seat gets a deck choice.
+    for(let i=0;i<6;i++){
+      const actor=await Promise.any(pages.map(async p=>{
+        await p.locator('[data-deck]').first().waitFor();return p;
+      }));
+      await actor.locator('[data-deck]').first().click();
+      await actor.locator('[data-deck]').first().waitFor({state:'hidden'});
+    }
+  }
   for(const page of pages){
     await page.locator('.self .cards .room-role-card').nth(2).waitFor();
     await page.locator('.stage.table[data-season="spring"]').waitFor();
+  }
+  for(const requests of backs)assert.deepEqual([...requests].sort(),factions?['order.png','underworld.png']:['standard.png']);
+  if(factions){
+    assert.deepEqual(errors,[]);
+    console.log('Shiki Faction draft passed with delayed images and only Order and Veil requests.');
+    await Promise.all(pages.map(p=>p.close()));
+    return;
   }
   for(const width of [360,390,570,860,900,1280]){
     await owner.setViewportSize({width,height:844});
@@ -118,8 +150,9 @@ async function main(){
   const browsers=[];
   try{
     for(let i=0;i<2;i++)browsers.push(await chromium.launch({channel:'chrome',headless:true}));
-    for(const skip of [false,true])await coldHome(browsers[0],server.url,skip);
-    await match(server,browsers);
+    await coldHome(browsers[0],server.url);
+    await match(server,browsers,false);
+    await match(server,browsers,true);
   }finally{
     await Promise.all(browsers.map(b=>b.close()));
     await server.stop();

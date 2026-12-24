@@ -61,6 +61,7 @@
     observer?.disconnect();
     motion.clear(preview);
     let data=snapshot;
+    window.URAMAKU_ROLE_CARDS.warmBacks(data.room.revealFactions);
     const current=data.room.season;
     preview.setAttribute('data-season',current||'');
     window.UramakuAudio?.setScene?.(data.room,data.you,data.announcement);
