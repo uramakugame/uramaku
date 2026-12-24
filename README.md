@@ -2,7 +2,7 @@
 
 Uramaku is a multiplayer hidden-role card game with a Classic setup and three combinable modes, Seasons, Factions and Riot. The current build opens in English. Japanese translations, artwork and stored preferences remain available for a later release.
 
-Start with the [physical-to-online comparison](docs/tabletop-parity.md), [current rules](docs/game-rules.md) and [playtest checklist](docs/playtest.md).
+The online game is the source of truth for mechanics and terminology. Start with the [current rules](docs/game-rules.md), [ability names](docs/nomenclature.md) and [playtest checklist](docs/playtest.md). The [December 18 tabletop comparison](docs/tabletop-parity.md) records an earlier print edition. Cards and rulebooks are revised separately. The bundled Classic PDF stays pinned by checksum in `scripts/build-rulebook.js` until its next approved update.
 
 ## Run locally
 
@@ -115,7 +115,7 @@ npm run test:economy-stress
 npm run test:load
 ```
 
-`npm test` discovers every regular test file in the grouped test directories and checks the generated stylesheet. The separate stress test runs 1,440 seeded matches. Set `SEED` to repeat a different sequence. Focused commands include `test:gameplay`, `test:integration`, `test:ui`, `test:tutorial`, `test:localization`, `test:assets`, and `test:economy`.
+`npm test` discovers every regular test file in the grouped test directories and checks the generated stylesheet. The separate stress test runs 1,560 seeded matches across 520 configurations, including one run with departures per configuration. Set `SEED` to repeat a different sequence. Focused commands include `test:gameplay`, `test:integration`, `test:ui`, `test:tutorial`, `test:localization`, `test:assets`, and `test:economy`.
 
 `test:load` starts an isolated local server and real Socket.IO clients for 25/50/100/200 four-player rooms, with SQLite on disk and normal request limits. It takes several minutes and saves aggregate results in `load-results/`; it never targets a public server. See [load measurements](docs/load-test-report.md) for the method and limits.
 

@@ -4,7 +4,7 @@
 
 `npm start` launches `server/index.js`. Express serves `public/` at the site root and `shared/` at `/shared`. Socket.IO serves its browser client at `/socket.io/socket.io.js`. `GET /health` returns the process's room count.
 
-The main page loads `public/js/app.js`. The tutorial loads `public/js/tutorial.js`. Both use the same action and decision panels, card renderer, artwork catalog, localization and styles. The tutorial also executes the same rules engine as multiplayer. `public/about.html` uses the shared project-information component and existing language preference; it has no game socket or account flow.
+The main page loads `public/js/app.js`. The live Table and `/tutorial.html` use the shared engine, board, views and controls. The tutorial adds `public/layouts/lessons.js` and scripted positions from `public/layouts/scenes.js`. The older bilingual guided match is archived at `/tutorial-guided.html`. `public/about.html` uses the shared project information component.
 
 ## Server responsibilities
 
@@ -15,7 +15,7 @@ The main page loads `public/js/app.js`. The tutorial loads `public/js/tutorial.j
 | `server/telemetry.js` | Opt-in local benchmark metrics over a parent-owned IPC channel; disabled in ordinary hosting |
 | `shared/game.js` | Room state, turns, claims, counters, influence loss, Intrigue, Summon, Riot Mode and victories; Node and browser module |
 | `server/game.js` | Compatibility export of `shared/game.js` for existing server imports |
-| `shared/tutorial.js` | Fixed four-player scenario, bilingual lessons, permitted inputs, engine-driven opponents and checkpoints |
+| `shared/tutorial.js` | Archived guided tutorial with a fixed four-player scenario, bilingual lessons, permitted inputs, engine-driven opponents and checkpoints |
 | `server/session.js` | Private reconnect tokens and seat restoration |
 | `server/room-store.js` | SQLite initialization, schema versions, full snapshots, credentials, receipts and entry intents |
 | `server/room-directory.js` | Safe public listing projection, search/pagination |
@@ -33,6 +33,8 @@ A browser sends a socket event. A shared input boundary checks packet shape, fie
 `rules(room)` derives seasonal effects from the current round. The server uses stable wire IDs for abilities and factions. The browser renders the current terms from `shared/i18n.js`. Lobby settings, active cast, seat order, season progression, reserved draws and unfinished selections are included in SQLite snapshots. The setup and claim rules are described in [game rules](game-rules.md).
 
 ## Decisions and timers
+
+After the Faction draft, `lastTurnSeat` anchors the actor in original seating order. A loss or reload realigns the living index while the actor survives. A departure preserves outstanding penalties. Advance clockwise once when the turn settles, grant Income once and advance the round only on wrap.
 
 `room.pending.kind` identifies the main action decision. Independent challenge penalties can coexist in `room.challengeLosses`; see the resolution section below.
 
@@ -76,11 +78,11 @@ See [Stage B](hosting-stage-b.md).
 
 ## Browser organization
 
-`public/js/app.js` manages live state, room rendering, decisions, announcements, rules and tooltips. `public/js/tutorial.js` binds real sidebar, player-card and decision inputs to the route in `shared/tutorial.js`. Guide buttons only continue explanations and opponent events. Tutorial state changes occur during dispatch, never render. Full checkpoints restore the room, deck, knowledge, pending decision and round without replaying payments or draws. The tutorial disables the timer so lessons can be read. Shared action, challenge, counter, information and Summon markup is in `public/js/components/game-panels.js`. Shared role-card markup is in `public/js/components/role-cards.js`. Both pages install `public/js/components/role-tooltips.js`, which owns tooltip markup, hover/focus events, viewport positioning, escaping and lifecycle. Render clears stale tooltips. `public/js/components/game-feedback.js` derives response identities, availability reasons and visual/audio effects from snapshots, and decorates action cards in both pages. It compares the local player's hand and publicly or privately discovered roles available to that viewer; it never reads another hidden hand. Coin transfer effects use confirmed public log entries with unique participant names; ambiguous names omit the transfer animation. `public/js/audio.js` synthesizes cues and stores master, gameplay and deadline-warning preferences.
+`public/js/app.js` manages the room, guide and match controls. `public/layouts/live.js` mounts the live Table and coordinates transitions with `public/layouts/motion.js`. `public/js/components/game-panels.js` formats prompts and results. `public/js/components/game-feedback.js` derives effects from confirmed public events and information available to the viewer. The archived tutorial uses `public/js/tutorial.js` with `shared/tutorial.js`.
 
 The action illustration catalog is in `public/js/config/action-assets.js`.
 
-The ten source stylesheets compile in an explicit order. The tutorial uses the same game grid and cards, with its lesson-specific styling in `public/css/tutorial.css`.
+`scripts/build-css.js` compiles 13 ordered sources into `public/css/game.css`. The live Table waits for its shadow stylesheets before dealing. The active tutorial uses the same Table styles and adds `public/layouts/lessons.css`.
 
 ## Independent challenge penalties and Gossip
 
@@ -132,7 +134,7 @@ The owner-only match kick command rechecks current disconnection and uses the ex
 
 ## Tutorial comeback and ordered card feedback
 
-The [45-step Classic tutorial](tutorial.md) uses the live game engine, bilingual terminology and shared card selection controls. It starts everyone with 1 coin. Practice decisions and Back restore the fixed route independently of online rooms.
+The [current tutorials](tutorial.md) use the shared Table. The archived 45-step guided match retains its fixed route, bilingual terminology and checkpoints.
 
 The loss resolver settles a genuine Extort against its eliminated challenger before Treasury refunds and winner selection. A serializable `actionResolved` continuation prevents executing that coin transfer twice, and the existing durable command coordinator commits it with the influence loss and command receipt. Other actions retain their target-elimination guards; Gossip uses the exchange-before-replacement order above.
 
@@ -167,4 +169,4 @@ The owner-only `rematch` command accepts finished rooms and runs `server/rematch
 
 Each prepared match has a persisted, public `matchNumber`. Room commands carry `expectedMatch`; stale requests cannot apply to a later game with the same code and turn number. Receipts remain idempotent across rematches, so retrying a committed old command cannot reset another game. The browser clears old presentation jobs, announcements, decisions and reaction bubbles at the match boundary, and ignores delayed prior-match snapshots/events. Riot transition IDs can restart without suppressing new announcements. No additional database schema is required.
 
-Explicit owner departure prefers a connected successor in the lobby or completed room. If an owner leaves during play, ownership is reassigned once the match finishes. A temporary disconnect retains the owner's credential and ownership. Engagement aggregates count each new Start/completion separately while preserving the original room-creation and seat-join counts.
+A permanent owner exit transfers ownership in the same transaction in a lobby, active match or finished room. Prefer a connected human with a retained seat credential, then another retained human player. A temporary disconnect retains the owner's credential and ownership. Engagement aggregates count each new Start/completion separately while preserving the original room-creation and seat-join counts.

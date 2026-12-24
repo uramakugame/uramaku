@@ -62,10 +62,6 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function roleHint(role){
  return window.URAMAKU_PANELS.roleHint(state,role,referenceLanguage);
 }
-function generalActionHint(action){
- return window.URAMAKU_PANELS.generalHint(state,action,referenceLanguage);
-}
-
 // A private reconnect token restores this browser tab's seat on refresh or a
 // temporary socket disconnect. Never use a nickname alone to authenticate.
 const SEAT_STORAGE_KEY='uramaku-seat';
@@ -736,7 +732,6 @@ function bindCardDecision(selector,onSelect){
    };
  });
 }
-function hasRole(role){return (me?.influences||[]).includes(role);}
 function renderPending(isTurn){const q=state.pending;if(!q)return'';if(q.kind==='summon'&&q.claimantId!==me?.id)return'';if((q.kind==='claim'||q.kind==='counterClaim')&&(!me?.alive||q.claimantId===me?.id||(q.passedBy||[]).includes(me?.id)))return'';if(q.kind==='information'&&!['choice','selectHidden'].includes(me?.informationChoice?.stage))return'';if(q.kind==='lose'&&q.loserId!==me?.id)return'';if(q.kind==='counterOffer'&&q.targetId!==me?.id)return'';if(q.kind==='information'&&q.targetId!==me?.id)return'';if(q.kind==='information'&&me?.informationChoice?.stage==='selectHidden')return'';const extra=window.URAMAKU_PANELS.decision({room:state,you:me,lang:referenceLanguage});
  if(extra&&!extra.controls)return '';
  const gated=['counterOffer','information','payment','inspect','winterSummon'].includes(q.kind);let html='<div class="player-decision-overlay"'+(gated?' data-response-controls hidden inert':'')+'><section class="panel stack game-decision-panel" role="region" aria-label="Your response required">'+(['claim','counterClaim','counterOffer'].includes(q.kind)?'':'<div class="section-title">Your decision</div>');

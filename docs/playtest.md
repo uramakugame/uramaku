@@ -54,7 +54,7 @@ Exercise an action claim, everyone passing early, the default fifteen-second tim
 
 ## Coins and feedback
 
-Test the first Earn after reloading, later Earn actions, Hire Blade and Assassinate payments, Extort, Intrigue concealment and Enforce. Verify the correct amounts and recipients, that effects run once, and that a faded badge never flashes back. Coin gain/loss badges now last 1.475 seconds; transfer badges last 1.175 seconds.
+Test the first Earn after reloading, later Earn actions, Contract and Assassinate payments, Extort, Intrigue concealment and Enforce. Verify the correct amounts and recipients, that effects run once, and that a faded badge never flashes back. Coin gain/loss badges now last 1.475 seconds; transfer badges last 1.175 seconds.
 
 Try master mute, gameplay volume and the deadline-warning switch. Check persistence after reload and confirm the turn cue is audible even when Income or other log entries arrive in the same update. Keep another participant's browser open to check which sounds and information are local.
 
@@ -74,7 +74,7 @@ Record mode, player count, language, action/counter sequence, actual versus expe
 
 As host, change the challenge duration, turn the timer off and back on, then start. Guests should see the same settings but cannot edit them. Action claims and counter claims should both use the chosen duration. An untimed claim must not expire or beep; all eligible players passing should still advance it immediately.
 
-Use Purge, Overthrow during Riot, Hire Blade and Assassinate. Verify each has its own sound and the initiating player moves toward the selected target. Challenge or counter a claimed attack and check that the initial motion does not imply a successful hit. Repeated chat/state updates and reconnects should not replay old attacks. Check gameplay mute and reduced-motion settings.
+Use Purge, Overthrow during Riot, Contract and Assassinate. Verify each has its own sound and the initiating player moves toward the selected target. Challenge or counter a claimed attack and check that the initial motion does not imply a successful hit. Repeated chat/state updates and reconnects should not replay old attacks. Check gameplay mute and reduced-motion settings.
 
 ## Enforce at 2 coins and shared tooltips
 
@@ -88,7 +88,7 @@ During the tutorial Extort, click the sidebar and check Sora is gold before hove
 
 Have the Intrigue initiator challenge genuine Gossip. Verify the proof and Courtesan replacement, then the failed challenge loss, then private selection from the surviving influences. No one sees the replacement unless the player selects it for Gossip. Repeat with a third-party challenger, both slots, duplicate Courtesans, previous public intel, final-card automatic losses and a reload. The third party must receive no private Gossip hand. Catch a bluff and verify that only the original Intrigue proceeds.
 
-For Purge, Overthrow, Hire Blade and Assassinate, watch the visual copy reach the targeted player card and fade. Try same-row and cross-row targets, different card sizes and a narrow viewport. The board must remain clickable during the effect. Check reduced motion, canceled animation cleanup, unique sounds and no replay after a repeated state update.
+For Purge, Overthrow, Contract and Assassinate, watch the visual copy reach the targeted player card and fade. Try same-row and cross-row targets, different card sizes and a narrow viewport. The board must remain clickable during the effect. Check reduced motion, canceled animation cleanup, unique sounds and no replay after a repeated state update.
 
 ## Card turns
 
@@ -112,7 +112,7 @@ Start a new match in both languages. Match Start/対戦開始 should appear duri
 
 Use Purge and Riot Overthrow against two influences, choosing a loss as quickly as possible. Repeat against one remaining influence and on the final opponent. The attack should finish before the lost card turns, with a short pause; the loss badge must also wait. A state update during the delay must not expose the role early. A victory overlay or ending sound should follow the pending visual sequence. Check that no gameplay response is blocked by decorative layers.
 
-Claim Hire Guard as a defender: its card copy should travel toward the original attacker. Claim False Trail: the defender should make only a small nudge toward the attacker. Challenge or pass each counter and check there is no repeated flight at resolution.
+Claim Retaliate as a defender: its card copy should travel toward the original attacker. Claim False Trail: the defender should make only a small nudge toward the attacker. Challenge or pass each counter and check there is no repeated flight at resolution.
 
 Check all three backs fill the slots, stay centered and appear about 10% darker in both resting cards and animation faces. Listen for different paper-like draw/discard cues at the appropriate stage, including a discarded Summon preview and proof replacement. Try mute and independent gameplay/chat volumes; verify no duplicate draw/discard sound after a rerender.
 

@@ -28,7 +28,7 @@ Run those commands to repeat the checks locally. The automated UI checks execute
 
 The tutorial now has 43 lessons across six learner turns. Lesson 27 uses Sora’s genuine Enforce: pass, then lose Kingpin because you only have 1 coin. The late Gossip reveals Sora’s Courtesan + Magistrate. After Assassinate removes Courtesan, Sora uses Summon to draw a hidden replacement. Earn, then challenge Sora’s final Extort bluff to reveal Lord and win. Every balance, draw and turn uses the normal shared engine.
 
-Both the tutorial and multiplayer now show “Claim [Influence] ([Counter])”, “Challenge claim”, and Allow action last. A held counter receives the same gold border as held actions; bluff counters remain available. Hire Guard keeps its 5-coin cost in the rules; its counter button shows only the claim and counter name. Repeated counter sequencing explanations are trimmed, and the tutorial still inherits the lobby’s English/Japanese setting.
+The tutorial and multiplayer use the same counter choices. Check that a held counter is highlighted and bluff counters remain available. Allow action appears last. Check the Retaliate cost in the guide in Fall and outside Fall.
 
 For visual checks, play through lesson 27, the final Summon and the final challenge in both languages. Verify that Sora’s replacement remains hidden until challenged, and that the attack and final card reveal finish before the victory cue. The full automated suite also checks both actual browser-controller paths and exact Back/replay checkpoints.
 

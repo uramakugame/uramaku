@@ -4,7 +4,7 @@ The six base portraits are cropped from All_Cards_Warmer.png, supplied by the us
 
 The artwork manifest records the sheet hash, crop bounds, dimensions and output hash for each role. Player cards, action cards, the rules reference, discovered influences and the tutorial use these shared portraits. docs/assets/card-artwork-preview.png contains the full supplied warmer sheet.
 
-The Home page and lobby use the supplied URAMAKU six-character rooftop banner(1).png at public/assets/images/lobby-banner.png. Its native size is 1774 × 887, and the banner frame follows its intrinsic 2:1 ratio. The same image supplies the existing faded game-room background. The manifest records the source hash and dimensions.
+The home page fan uses three approved character portraits. Keep the supplied rooftop banner at `public/assets/images/lobby-banner.png` for legacy game backgrounds. Its dimensions and source hash remain in the artwork manifest.
 
 English action and counter names and descriptions in shared/i18n.js reproduce the printed card text. Japanese descriptions translate that wording. Shared role definitions supply the descriptions to tooltips and the rules table.
 
