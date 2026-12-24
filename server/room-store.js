@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {Database}=require('node:sqlite');
-const {ROLES,startingEconomy,lobbySupply,alignTurn}=require('./game');
+const {ROLES,startingEconomy,lobbySupply,alignTurn,knownDecision}=require('./game');
 const VERSION=1,SCHEMA_VERSION=2;
 const engagement=require('./engagement');
 
@@ -54,7 +54,7 @@ function validate(room){
       ![claimantId,targetId].includes(id)||!room.players.find(p=>p.id===id)?.lastInvestigation))
       throw Error('Invalid private reveal');
   }
-  if(room.pending&&(!['look','claim','counterClaim','counterOffer','lose','information','informationShare','summon','deckChoice','winterSummon','renounce','gossip','payment','inspect'].includes(room.pending.kind)))throw Error('Invalid pending decision');
+  if(room.pending&&!knownDecision(room.pending.kind))throw Error('Invalid pending decision');
 }
 class RoomStore{
   constructor(filename,{beforeCommit,onTransaction}={}){

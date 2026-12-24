@@ -293,15 +293,43 @@ function publicLog(room){
     .replace(/ claims Shrine Maiden \(Purify\)\.$/,` claims Shrine Maiden (${ROLES.shrineMaiden.counter}).`)
     .replace(/ uses Purify to block (?=.+’s Curse\.$)/,` uses ${ROLES.shrineMaiden.counter} to block `));
 }
-function publicState(room) {
-  // Never spread private decisions into public snapshots. Internal draw
-  // buffers, selected slots, continuations and card order stay on the server.
-  const {drawnRole,drawnRoles,unknownIndices,hidden,chosen,viewers,continuation,slot,indices,roles,...pending}=room.pending||{};
-  // The proved role was just revealed. Do not send the slot, draw or continuation.
-  if(pending.purpose==='proof'&&continuation){
-    pending.provedRole=continuation.role;
-    pending.challengerId=continuation.challengerId;
+// A decision is shared by every seat and spectator. Only explicitly public
+// scalar values and lists of identifiers may cross this boundary.
+const decisionFields=['kind','decisionId','claimantId','targetId','action'];
+const challengeFields=['stage','role','challengeDurationMs','challengeDeadline','passedBy','responseDecisionId'];
+const publicFields={
+  claim:[...challengeFields,'targetResponse','targetChallenged'],
+  counterClaim:[...challengeFields,'counterRole'],
+  counterOffer:['options','responseDecisionId'],
+  lose:[...challengeFields,'challengerId','counterRole','wasCounter','targetChallenged','targetResponse',
+    'loserId','lossAction','lossCause','lossCount','reason','after','finishTurnId','finishAfterLossId'],
+  payment:['amount','finishTurnId'],
+  deckChoice:['purpose','count','pick','options'],
+  look:[],inspect:['canReorder'],summon:['stage'],winterSummon:[],renounce:[],
+  gossip:['count','choosers'],information:['stage','hideCount'],informationShare:['stage']
+};
+function knownDecision(kind){return Object.hasOwn(publicFields,kind);}
+function publicDecision(room){
+  const q=room.pending;
+  if(!q||!knownDecision(q.kind))return null;
+  const out={};
+  for(const key of [...decisionFields,...publicFields[q.kind]]){
+    const value=q[key];
+    if(value===null||['string','boolean','number'].includes(typeof value))out[key]=value;
+    else if(['options','passedBy','choosers'].includes(key)&&Array.isArray(value))
+      out[key]=value.filter(id=>typeof id==='string');
   }
+  if(q.kind==='deckChoice'&&q.purpose==='proof'&&q.continuation){
+    // The proved role is public. The slot and replacement remain private.
+    const {role,challengerId}=q.continuation;
+    if(typeof role==='string')out.provedRole=role;
+    if(typeof challengerId==='string')out.challengerId=challengerId;
+  }
+  out.claimantName=player(room,out.claimantId)?.name;
+  out.targetName=player(room,out.targetId)?.name;
+  return out;
+}
+function publicState(room) {
   return { code:room.code,shiki:!!room.shiki,seasons:!!room.seasons,season:season(room),rules:rules(room),cast:cast(room).slice(),handSize:handSize(room),
     ...(room.revealFactions?{factionPiles:{draw:counts(room.deck),discard:counts(room.discard)}}:{}),name:room.name||defaultRoomName(player(room,room.hostId)?.name||room.code),visibility:room.visibility==='public'?'public':'private',revision:room.revision||0,matchNumber:room.matchNumber||1,status:room.status,maxPlayers:room.maxPlayers??MAX_PLAYERS,revealFactions:room.revealFactions===true,treasuryMode:isTreasury(room),treasuryCoins:room.treasuryCoins,totalCoins:room.totalCoins,economyWinThreshold:room.economyWinThreshold,riot:isRiot(room),purgeCost:purgeCost(room),mandatoryPurge:room.mandatoryPurge===true,turnNumber:room.turnNumber||0,roundNumber:room.roundNumber||1,winType:room.winType||null,hostId:room.hostId,turnPlayerId:current(room)?.id||null,nextTurnPlayerId:nextTurn(room)?.id||null,
     challengeTimerEnabled:room.challengeTimerEnabled!==false,challengeDurationSeconds:room.challengeDurationSeconds??15,
@@ -314,7 +342,7 @@ function publicState(room) {
     lastChallenge:room.lastChallenge?{...room.lastChallenge}:null,
     lastCoinAction:room.lastCoinAction?{...room.lastCoinAction}:null,
     challengeLosses:(room.challengeLosses||[]).map(q=>({kind:'lose',loserId:q.loserId,reason:q.reason,lossCause:q.lossCause,lossAction:q.lossAction,lossCount:q.lossCount||1,decisionId:q.decisionId})),
-    pending:room.pending?{...pending,...(pending.kind==='informationShare'?{roles:undefined,indices:undefined}:{}),...(pending.kind==='information'?{unknownIndices:undefined}:{}),claimantName:player(room,pending.claimantId)?.name,targetName:player(room,pending.targetId)?.name}:null,
+    pending:publicDecision(room),
     cardMoveNumber:room.cardMoveNumber||0,cardMoves:clone(room.cardMoves||[]),
     stateTransitionNumber:room.stateTransitionNumber||0,stateTransitions:clone(room.stateTransitions||[]),
     discardPile:{count:room.discard.length,topFaction:room.revealFactions===true&&room.discard.length?ROLES[room.discard.at(-1)]?.factionId||null:null},
@@ -1210,7 +1238,7 @@ const commands={
     intrigueReveal:(r,id,d)=>revealIntrigue(r,id,d.cardIndex,d.deselect),intrigueSharing:(r,id,d)=>chooseIntrigueSharing(r,id,d.share,d.indices),
     sharePrivateIntel:(r,id,d)=>sharePrivateIntel(r,id,d.targetId,d.slot),endTurn:(r,id)=>requestEndTurn(r,id)
   };
-const api={commands,cardInput,MAX_PLAYERS,BASE_ROLES,ROLE_COPIES,CURSE_MIN_COINS,defaultRoomName,startingEconomy,lobbySupply,wealthShortfall,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,earlyCounterOptions,openCounter,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,alignTurn,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
+const api={commands,cardInput,MAX_PLAYERS,BASE_ROLES,ROLE_COPIES,CURSE_MIN_COINS,defaultRoomName,startingEconomy,lobbySupply,wealthShortfall,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,earlyCounterOptions,openCounter,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,alignTurn,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,knownDecision,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
 
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.URAMAKU_GAME=api;
