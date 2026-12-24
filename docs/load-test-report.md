@@ -67,3 +67,18 @@ npm run test:load -- --rooms 50 --duration 60 --think-ms 2000 --output load-resu
 ```
 
 Default output is `load-results/results.json`, excluded from Git. Only aggregate reviewed results are included under `docs/`. The runner creates temporary private databases, stops its server, and removes those files after each case; it never touches the normal `data/` directory or targets an external server. A small three-room smoke run is also part of `npm test`. Use `--rooms`, `--duration` and `--think-ms` to change the workload; quota changes are not needed for this local model.
+
+## Snapshot size check, 24 December 2026
+
+The stress matrix with seed 1234567 generated 92,148 in-play samples across 1,560 matches. Each sample used the engine state after a legal step, the server's decision and revision stamping, a public projection and a private projection per seat. I measured UTF-8 JSON for the state message, including the server clock and expansion flag. This is an isolated estimate with short test names and IDs. Socket.IO framing, compression, polling, TLS and other traffic are outside the measurement.
+
+| Setup | Samples | Mean bytes to all players | Mean bytes with 8 additional spectators | Mean bytes to the first seat on reload |
+|---|---:|---:|---:|---:|
+| Classic, 2 players | 123 | 14,099 | 72,384 | 7,050 |
+| Classic, 4 players | 215 | 31,583 | 97,601 | 7,895 |
+| Shiki, 3 influences, 4 players | 473 | 36,642 | 112,671 | 9,162 |
+| Shiki, 3 influences, Factions and Riot, 6 players | 2,198 | 61,689 | 147,620 | 10,280 |
+
+The spectator estimate includes the larger public roster in every message. Reloading the serialized room preserved the first seat's packet size in every sample. Across all setups, the mean of the per-snapshot player averages was 8,566 bytes. The median stored log used 1,920 bytes and the 95th percentile used 5,583 bytes. For complete saved states the corresponding figures were 5,958 and 10,507 bytes.
+
+Use the private room counters to compare these synthetic workloads with long-running games. Keep full recovery snapshots and complete history pending production evidence. Empty human matches remain recoverable.
