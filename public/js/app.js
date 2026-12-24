@@ -124,7 +124,7 @@ function presentRoomSnapshot(d,complete,current){
  }
  const actingPlayer=previous?.players.find(p=>p.id===previous.turnPlayerId);
  for(const event of window.URAMAKU_FEEDBACK.newEvents(previous,next)){
-  const message=window.URAMAKU_PANELS.announcement(next,event,referenceLanguage);
+  const message=window.URAMAKU_PANELS.announcement(next,event,referenceLanguage,nextYou?.id);
   if(message)showActionAnnouncement(message,{turn:actingPlayer});
  }
  function paint(room,you){

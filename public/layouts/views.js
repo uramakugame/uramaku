@@ -146,7 +146,7 @@
     // alongside it. Keep the controls usable without another timed pause.
     const coins=room.lastCoinAction;
     const result=coins&&coins.turnNumber===room.turnNumber&&coins.action===room.pending?.action
-      ?escape(panels.lastCoinOutcome(room)?.title):'';
+      ?escape(panels.lastCoinOutcome(room,'en',coins,you?.id)?.title):'';
     if(kind==='waiting')return top+title(result||escape(v.headline),escape(v.message||''));
     if(kind==='handoff')return top+title(escape(v.headline||'Turn complete'),v.nextPlayer==='You'?'You play next.':escape(v.nextPlayer)+' plays next.');
     if(kind==='ready')return '<div class="kicker">Opening draw</div>'+title('Deal influences',
@@ -301,7 +301,7 @@
     const losses=newLosses(before,room);
     // Ordinary gains use the turn handoff. Keep a result visible when a
     // verdict, loss or victory takes its place. Never cover a private choice.
-    const coins=panels.newCoinOutcome(before,room,lang);
+    const coins=panels.newCoinOutcome(before,room,lang,you?.id);
     const result=coins&&!room.pending&&(coins.payment||room.status==='finished'||losses.size||room.challengeLosses?.length);
     // A Faction deck choice can separate declaring Renounce from the
     // exchange. Only the completed public move identifies a discard, even

@@ -243,7 +243,7 @@
         view=next;complete();return;
       }
       const panels=root.URAMAKU_PANELS;
-      const outcome=previous&&!opening?panels.newOutcome(previous,room):null;
+      const outcome=previous&&!opening?panels.newOutcome(previous,room,'en',next.you?.id):null;
       if(opening){
         // The lobby's deck is empty and its seats may still be in join order.
         const before={...room,players:room.players.map(p=>({...p,influenceCount:0})),

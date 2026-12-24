@@ -53,7 +53,7 @@
         if(frames[1]?.turn){
           const interim=frames[0];
           const log=feedback.newLogEntries(before.room,interim.room);
-          const outcome=panels.newOutcome(before.room,interim.room);
+          const outcome=panels.newOutcome(before.room,interim.room,'en',interim.you?.id);
           history.push({...interim,outcome:outcome?.title,label:outcome?.detail||log.at(-1)||'Turn complete'});
           label=feedback.newLogEntries(interim.room,next.room)[0]||'Next turn';
         }

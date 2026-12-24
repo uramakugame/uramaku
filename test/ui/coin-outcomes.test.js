@@ -190,3 +190,27 @@ for(const [action,expected] of [['divinate','Ren gains 1 coin from Divine.'],['i
   h.fire(pace.loss);assert.match(h.title(),/Your turn/);
 }
 console.log('Exact payouts, payments, challenge-free influence loss, seasonal costs, treasury limits, victory and duplicate snapshots passed.');
+
+// A literal multiplayer nickname must never impersonate the viewer.
+{
+  const before={status:'playing',code:'NAME',matchNumber:1,events:[],players:[{id:'x',name:'You'},{id:'y',name:'Mei'}]};
+  for(const [action,fromId,toId,own,other] of [
+    ['tax',null,'x','You gain','“You” gains'],
+    ['loot','y','x','You loot','“You” loots'],
+    ['extort','x','y','from you.','from “You”.'],
+    ['enforce','x','y','You pay','“You” pays'],
+    ['curse','x',null,'You pay','“You” pays'],
+    ['intrigue','y','x','to you for','to “You” for']
+  ]){
+    const event={id:1,number:1,type:'coins',action,fromId,toId,amount:2};
+    const room={...before,lastCoinAction:event,events:[event]};
+    for(const id of ['x','y',null]){
+      const title=panels.newOutcome(before,room,'en',id).title;
+      assert.equal(panels.announcement(room,event,'en',id),title);
+      assert(title.includes(id==='x'?own:other),title);
+      assert.equal(panels.latestOutcome(room,'en',room.events,id).title,title);
+      const jp=panels.newOutcome(before,room,'jp',id).title;
+      assert(jp.includes(id==='x'?'あなた':'「You」'),jp);
+    }
+  }
+}

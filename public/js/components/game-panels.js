@@ -106,30 +106,35 @@
   return `<section class="panel game-deck-panel table-piles" aria-label="${esc(word('deckTitle',lang))}"><div class="player-roles pile-roles"><div class="pile-column draw-pile"><div class="deck-stack${count>1?' is-stacked':''}${count===0?' is-empty':''}" data-card-pile="draw">${count>0?cards.hidden({faction}):'<div class="deck-empty-slot"></div>'}${summonCard({room,you,lang})}</div><div class="deck-details" role="status" aria-live="polite" aria-atomic="true">${quantity('deckRemainingCount',count,'deck-count')}</div></div><div class="pile-column discard-pile"><div class="discard-stack${discard>1?' is-stacked':''}${discard===0?' is-empty':''}" data-card-pile="discard" aria-label="${esc(word('discardPileTitle',lang))}">${discard>0?cards.hidden({faction:discardFaction}):`<div class="deck-empty-slot"></div>`}</div><div class="deck-details">${quantity('discardPileCount',discard,'discard-count')}</div></div></div>${empty?`<small class="deck-empty-note">${esc(empty)}</small>`:''}</section>`;
  }
  // One formatter for live snapshots, replays and the saved public history.
- function coinOutcome(action,from,to,count,lang){
+ function lastCoinOutcome(room,lang='en',event=room.lastCoinAction,viewerId){
+  if(!event)return null;
+  const {action,amount:count,fromId,toId}=event;
+  const seat=id=>id==null?null:room.players.find(p=>p.id===id);
+  const from=seat(fromId),to=seat(toId);
+  if((fromId&&!from)||(toId&&!to))return null;
+  // Preserve named multiplayer narration. Only the viewer's own "You"
+  // seat uses second person. Spectators always see a literal nickname.
+  const own=p=>p?.id!=null&&p.id===viewerId&&p.name==='You';
+  function label(p,object=false){
+   if(p?.name!=='You')return p?.name;
+   if(!own(p))return lang==='jp'?'「You」':'“You”';
+   return lang==='jp'?'あなた':object?'you':'You';
+  }
   const coins=word(count===1?'oneCoin':'actionCoinCost',lang,{count});
-  const object=name=>name==='You'?(lang==='jp'?'あなた':'you'):name;
-  const values={from,to:object(to)||word('treasuryRecipient',lang),count,coins,player:lang==='jp'?object(to):to,target:object(from),action:i18n.action(action,lang)};
+  const values={from:label(from),to:label(to,true)||word('treasuryRecipient',lang),count,coins,
+   player:label(to),target:label(from,true),action:i18n.action(action,lang)};
   const payment=['enforce','curse','intrigue'].includes(action);
   let key;
-  if(payment)key=from==='You'?'payOwnResult':'payCoinsResult';
+  if(payment)key=own(from)?'payOwnResult':'payCoinsResult';
   else if(action==='extort')key=count===1?'outcomeExtortOne':'outcomeExtort';
-  else if(action==='loot')key=to==='You'?'lootOwnCoins':'lootCoins';
-  else key=to==='You'?'gainOwnCoins':'gainCoins';
-  // The sentence already names both seats and the exact settled amount.
+  else if(action==='loot')key=own(to)?'lootOwnCoins':'lootCoins';
+  else key=own(to)?'gainOwnCoins':'gainCoins';
   return {action,title:word(key,lang,values),detail:'',payment};
  }
- function lastCoinOutcome(room,lang='en',event=room.lastCoinAction){
-  if(!event)return null;
-  const name=id=>room.players.find(p=>p.id===id)?.name;
-  const from=name(event.fromId),to=name(event.toId);
-  if((event.fromId&&!from)||(event.toId&&!to))return null;
-  return coinOutcome(event.action,from,to,event.amount,lang);
- }
- function newCoinOutcome(before,room,lang='en'){
+ function newCoinOutcome(before,room,lang='en',viewerId){
   if(before?.status!=='playing'||before.code!==room.code||before.matchNumber!==room.matchNumber||
      !(room.lastCoinAction?.number>(before.lastCoinAction?.number||0)))return null;
-  return lastCoinOutcome(room,lang);
+  return lastCoinOutcome(room,lang,room.lastCoinAction,viewerId);
  }
  // Event IDs and public fields determine the result. Text is formatted only
  // after the choice of effect, so translations cannot change game playback.
@@ -138,8 +143,8 @@
   summonWinter:'eventSummonWinter',summonDiscard:'eventSummonDiscard',summonReplace:'eventSummonReplace',
   elimination:'playerEliminated'
  };
- function eventOutcome(room,event,lang){
-  if(event.type==='coins')return lastCoinOutcome(room,lang,event);
+ function eventOutcome(room,event,lang,viewerId){
+  if(event.type==='coins')return lastCoinOutcome(room,lang,event,viewerId);
   const name=id=>room.players.find(p=>p.id===id)?.name;
   const {type,playerId,targetId,action,role,count}=event;
   const player=name(playerId),target=name(targetId);
@@ -151,21 +156,21 @@
    counter:i18n.action(roles[role]?.counterId,lang),action:i18n.action(action,lang)});
   return {action,title,detail:''};
  }
- function latestOutcome(room,lang='en',events=room.events||[]){
+ function latestOutcome(room,lang='en',events=room.events||[],viewerId){
   for(let i=events.length-1;i>=0;i--){
-   const result=eventOutcome(room,events[i],lang);
+   const result=eventOutcome(room,events[i],lang,viewerId);
    if(result)return result;
   }
   return null;
  }
- function newOutcome(before,room,lang='en'){
-  return newCoinOutcome(before,room,lang)||latestOutcome(room,lang,feedback.newEvents(before,room));
+ function newOutcome(before,room,lang='en',viewerId){
+  return newCoinOutcome(before,room,lang,viewerId)||latestOutcome(room,lang,feedback.newEvents(before,room),viewerId);
  }
  function turnLabel(player,viewerId,lang='en'){
   if(!player)return word('openingDraw',lang);
   return player.id===viewerId?word('yourTurn',lang):word('playerTurn',lang,{player:player.name});
  }
- function announcement(room,event,lang='en'){
+ function announcement(room,event,lang='en',viewerId){
   const name=id=>room.players.find(p=>p.id===id)?.name;
   const {type,role,action,playerId,targetId}=event;
   const values={player:name(playerId),target:name(targetId),role:i18n.role(role,lang),action:i18n.action(action,lang)};
@@ -180,10 +185,10 @@
   }
   const key={claim:targetId?'eventClaim':'eventUse',attack:'eventAttack',counter:'eventCounter',
    counterEffect:'eventCounterEffect',disclose:'eventDisclose'}[type];
-  return key?word(key,lang,values):eventOutcome(room,event,lang)?.title||null;
+  return key?word(key,lang,values):eventOutcome(room,event,lang,viewerId)?.title||null;
  }
- function outcome({room,lang='en'}){
-  const item=latestOutcome(room,lang);
+ function outcome({room,you,lang='en'}){
+  const item=latestOutcome(room,lang,room.events,you?.id);
   return `<section class="panel game-outcome-panel" aria-label="${esc(word('lastOutcome',lang))}"><div class="section-title">${esc(word('lastOutcome',lang))}</div>${item?`<div class="outcome-body">${item.action?`<img class="outcome-icon" src="${esc(art[item.action]||(item.action==='enforce'?art.summon:art.hireBlade))}" alt="">`:''}<div><strong>${esc(item.title)}</strong>${item.detail?`<p>${esc(item.detail)}</p>`:''}</div></div>`:`<p class="muted">${esc(word('noOutcome',lang))}</p>`}</section>`;
  }
  function actions({room,you,lang='en',allowedAction=null,renderAction=null}){
