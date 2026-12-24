@@ -38,3 +38,19 @@ jobs:
       - name: Run economy stress test
         if: "!cancelled() && steps.install.outcome == 'success'"
         run: npm run test:economy-stress
+      - name: Verify the installed Socket.IO transport tree
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: npm ls ws --all
+      - name: Check locked dependencies for high-severity advisories
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: npm audit --package-lock-only --audit-level=high
+
+  production-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build the production image without publishing
+        run: docker build --tag uramaku:verify .
