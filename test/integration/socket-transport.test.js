@@ -58,9 +58,16 @@ async function main(){
     await until(()=>observer.state.room.players.find(p=>p.id===seat).connected===false,'disconnected indicator');
     const stranger=await connect('websocket');
     assert((await stranger.timeout(2000).emitWithAck('resumeSession',{code:first.code,token:'0'.repeat(64)})).error);
-    const resumed=await connect('polling');
+    // Rejoin through the default transport path. Assert that HTTP polling
+    // upgrades successfully and the recovered seat survives the handoff.
+    const resumed=io(url,{transports:['polling','websocket'],reconnection:false,forceNew:true});
+    clients.push(resumed);
+    resumed.on('state',state=>{resumed.state=state;});
+    assert.equal(resumed.io.engine.transport.name,'polling');
+    await until(()=>resumed.connected,'polling handshake');
     assert((await resumed.timeout(2000).emitWithAck('resumeSession',{code:first.code,token:saved.resumeToken})).ok);
     await until(()=>resumed.state?.you.id===seat,'authenticated refresh');
+    await until(()=>resumed.io.engine.transport.name==='websocket','upgrade after reconnect');
     assert.deepEqual(resumed.state.you.influences,hand);assert.equal(resumed.state.you.coins,balance);
     assert.equal(resumed.state.room.players.length,4);
     const activeHost=next===host?resumed:host;
