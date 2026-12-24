@@ -35,10 +35,10 @@ class RoomTransitions{
     const next=cloneRoom(room);
     if(command)[...next.players,...(next.spectators||[])].find(p=>p.id===seat).commandSequence=seq;
     const result=operation(next)||{ok:true};if(!result.ok)return result;
-    // An owner who explicitly left an ongoing game has no credential. Promote
-    // a remaining player once that game finishes so rematch stays reachable.
-    if(next.status==='finished'&&next.seatTokens.size&&!next.seatTokens.has(next.hostId)){
-      const candidates=next.players.filter(p=>next.seatTokens.has(p.id));
+    // Only credential revocation vacates ownership. A disconnected owner
+    // can still resume. Apply the same policy to old orphaned saves on resume.
+    if(!options.remove&&next.seatTokens.size&&!next.seatTokens.has(next.hostId)){
+      const candidates=next.players.filter(p=>!p.bot&&next.seatTokens.has(p.id));
       next.hostId=candidates.find(p=>p.connected===true)?.id||candidates[0]?.id||null;
     }
     updateLifecycle(next);

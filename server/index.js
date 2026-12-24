@@ -321,11 +321,9 @@ io.on('connection',socket=>{
       if(next.status==='lobby'){
         next.players=next.players.filter(p=>p.id!==id);next.spectators=next.spectators.filter(p=>p.id!==id);
         if(p)next.log.push(`${p.name} left the lobby.`);
-        if(next.hostId===id)next.hostId=next.players.find(other=>other.connected===true)?.id||next.players[0]?.id||null;
       }else if(p)p.connected=false;
       else next.spectators=next.spectators.filter(p=>p.id!==id);
       next.seatTokens.delete(id);
-      if(next.status==='finished'&&next.hostId===id){const candidates=next.players.filter(other=>next.seatTokens.has(other.id));next.hostId=candidates.find(other=>other.connected===true)?.id||candidates[0]?.id||null;}
       return {ok:true};
     },{remove:closing});
     if(!reply(socket,cb,result))return;

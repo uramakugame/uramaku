@@ -28,8 +28,8 @@ for(const treasury of [false,true])for(const factions of [false,true]){
   assert.equal(r.turnNumber,1);assert.equal(r.roundNumber,1);assert.equal(r.deck.length,12);assert(r.players.every(p=>p.influences.length===2));assert(game.treasuryInvariant(r));
   const second=encode(r);assert(host.send('rematch',packet).duplicate);assert.equal(encode(r),second);assert(host.send('action',{action:'earn',expectedMatch:1,expectedTurn:1}).error);assert.equal(encode(r),second);
   const totals=engagement.report(h.store.db,0).totals;assert.equal(totals.roomsCreated,1);assert.equal(totals.playerSeatJoins,4);assert.equal(totals.started,2);assert.equal(totals.completed,1);assert.equal(totals.playerParticipations,7);
-  // An explicit owner departure during play is resolved when the match ends.
-  assert(host.send('leaveRoom',{expectedMatch:2}).ok);assert.equal(r.hostId,'host');const successor=r.players.find(p=>p.id!=='host'&&p.connected===true&&r.seatTokens.has(p.id)).id;assert(tx.run(code,null,'finishFixture',{},next=>game.forfeitPlayer(next,'b')).ok);assert.equal(r.status,'finished');assert.equal(r.hostId,successor);assert(({a,b})[successor].send('rematch',{expectedMatch:2}).ok);assert.equal(r.matchNumber,3);assert(!r.players.some(p=>p.id==='host'));
+  // A permanent owner exit immediately transfers recovery and rematch rights.
+  assert(host.send('leaveRoom',{expectedMatch:2}).ok);const successor=r.players.find(p=>p.id!=='host'&&p.connected===true&&r.seatTokens.has(p.id)).id;assert.equal(r.hostId,successor);assert(tx.run(code,null,'finishFixture',{},next=>game.forfeitPlayer(next,'b')).ok);assert.equal(r.status,'finished');assert.equal(r.hostId,successor);assert(({a,b})[successor].send('rematch',{expectedMatch:2}).ok);assert.equal(r.matchNumber,3);assert(!r.players.some(p=>p.id==='host'));
  }finally{h.close();}
 }
 // Prefer an online successor to an earlier offline reserved seat; disconnecting
