@@ -38,6 +38,9 @@ jobs:
       - name: Run economy stress test
         if: "!cancelled() && steps.install.outcome == 'success'"
         run: npm run test:economy-stress
+      - name: Exercise the Table with two isolated Chrome instances
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: npm run test:browser
       - name: Verify the installed Socket.IO transport tree
         if: "!cancelled() && steps.install.outcome == 'success'"
         run: npm ls ws --all

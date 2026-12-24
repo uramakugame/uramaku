@@ -4,6 +4,8 @@ Uramaku is a multiplayer hidden-role card game with a Classic setup and three co
 
 The online game is the source of truth for mechanics and terminology. Start with the [current rules](docs/game-rules.md), [ability names](docs/nomenclature.md) and [playtest checklist](docs/playtest.md). The [December 18 tabletop comparison](docs/tabletop-parity.md) records an earlier print edition. Cards and rulebooks are revised separately. The bundled Classic PDF stays pinned by checksum in `scripts/build-rulebook.js` until its next approved update.
 
+The development and pull request checks include a production image build, a dependency audit and a browser check. `npm run test:browser` needs Chrome installed. It uses two isolated browser processes and a temporary loopback server for Shiki, private returns, challenge resolution and mobile room recovery. It also compares cold loads at 4 Mbps with and without card back requests. These timings are diagnostic.
+
 ## Run locally
 
 Use Node.js 26 (the tested version is recorded in `.nvmrc`). From this directory, install the locked dependencies and start the server.
