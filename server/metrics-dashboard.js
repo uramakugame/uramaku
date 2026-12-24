@@ -3,6 +3,7 @@ const path=require('node:path');
 const {createHash,timingSafeEqual}=require('node:crypto');
 const {address}=require('./abuse-guard');
 const engagement=require('./engagement');
+const {roomReport}=require('./metrics-runtime');
 function installDashboard(app,{env,store,rooms,abuse,runtime}){
  const password=env.METRICS_PASSWORD;
  if(!password)return; // Disabled, including the HTML and assets, until configured.
@@ -39,7 +40,7 @@ function installDashboard(app,{env,store,rooms,abuse,runtime}){
     current.connectedPlayers+=room.players.filter(p=>!p.bot&&p.connected===true).length;
     current.connectedSpectators+=(room.spectators||[]).filter(p=>p.connected===true).length;
    }
-   res.json({...engagement.report(store.db,raw==='all'?0:Number(raw)),current,runtime:{since:Date.now()-process.uptime()*1000,db:runtime.report()}});
+   res.json({...engagement.report(store.db,raw==='all'?0:Number(raw)),current,runtime:{since:Date.now()-process.uptime()*1000,db:runtime.report(),botRetries:runtime.botReport(),rooms:roomReport(rooms,abuse.config.maxRooms)}});
   }catch{res.status(503).json({error:'Metrics are temporarily unavailable.'});}
  });
 }

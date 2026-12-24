@@ -16,7 +16,7 @@ module.exports=function serverHarness(env={},timers=null){
     return require(id);
   }});
   vm.runInContext(fs.readFileSync(path.join(serverDirectory,'index.js'),'utf8'),context);
-  return {sweep:()=>vm.runInContext('clearTimeout(cleanupTimer);sweepRooms()',context),close:()=>vm.runInContext('shutdown()',context),rooms:vm.runInContext('rooms',context),store:vm.runInContext('store',context),sockets:vm.runInContext('socketsByPlayer',context),client(id){
+  return {metrics:vm.runInContext('metricRuntime',context),sweep:()=>vm.runInContext('clearTimeout(cleanupTimer);sweepRooms()',context),close:()=>vm.runInContext('shutdown()',context),rooms:vm.runInContext('rooms',context),store:vm.runInContext('store',context),sockets:vm.runInContext('socketsByPlayer',context),client(id){
     const socket={id,data:{},events:[],handlers:{},on(event,fn){this.handlers[event]=fn;},emit(event,payload){this.events.push({event,payload});},
       disconnect(){this.closed=true;this.handlers.disconnect?.();},
       send(event,data={},ack){let result;this.handlers[event](data,ack===undefined?r=>{result=r;}:ack);return result;}

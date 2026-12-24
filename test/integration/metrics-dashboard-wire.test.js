@@ -19,6 +19,10 @@ async function main(){
   const c=await server.connect(),result=await c.timeout(2000).emitWithAck('createRoom',{nickname:'Private visitor'});assert(result.ok);
   const read=async(days='all')=>{const response=await get('/admin/metrics/data?days='+days);assert.equal(response.status,200);return response.json();};
   const data=await read();assert.equal(data.totals.roomsCreated,1);assert.equal(data.totals.playerSeatJoins,1);assert.equal(data.current.connectedPlayers,1);assert.equal(data.modes.length,4);assert(data.runtime.db.transactions>0);
+  assert.equal(data.runtime.rooms.used,1);
+  assert.equal(data.runtime.rooms.emptyHumanMatches,0);
+  assert(data.runtime.rooms.largestLogBytes>0);
+  assert.equal(data.runtime.botRetries.exhausted,0);
   const raw=JSON.stringify(data);assert(!raw.includes('Private visitor'));assert(!raw.includes(result.resumeToken));assert(!raw.includes(result.code));assert(!raw.includes('token_hash'));assert(!raw.includes('state_json'));
   for(const days of ['7','30','90'])assert.equal((await read(days)).days,Number(days));
   assert.equal((await get('/admin/metrics/data?days=-1')).status,400);assert.equal((await get('/admin/metrics/data?days=7&days=30')).status,400);

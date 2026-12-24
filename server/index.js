@@ -136,12 +136,20 @@ function syncBots(room,retries=0){
     if(botTimers.get(code)?.timer!==timer)return;
     botTimers.delete(code);
     if(shuttingDown||rooms.get(code)!==room||room.revision!==revision)return;
+    let failure='rejected';
     try{
       if(expireRoom(code))return;
       const result=transitions.run(code,null,'bot',{},next=>bots.step(next,id,bots.tableFor(room)));
-      if(result.ok)return emitRoom(code);
-    }catch{console.error('Bot decision could not be saved.');}
-    if(retries<2)syncBots(room,retries+1);
+      if(result.ok){
+        if(retries)metricRuntime.recordBotRecovery();
+        return emitRoom(code);
+      }
+    }catch{failure=store.writeError?'storage':'exception';}
+    // Only count a failed decision if this revision still needs its move.
+    if(shuttingDown||rooms.get(code)!==room||room.revision!==revision)return;
+    if(retries<2)return syncBots(room,retries+1);
+    metricRuntime.recordBotFailure(failure);
+    console.error('Bot retries exhausted ('+failure+').');
   },delay);
   timer.unref();botTimers.set(code,{timer,revision});
 }

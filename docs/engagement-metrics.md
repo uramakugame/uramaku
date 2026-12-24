@@ -69,3 +69,12 @@ A sequential local comparison used the deployed source (`e014f08`) and this upda
 | Command errors / timeouts / database failures | 0 / 0 / 0 | 0 / 0 / 0 |
 
 This short, single-host comparison found no material regression in command latency. Match paths and scheduling vary, so the slight p95 difference is not evidence of a speed improvement. Local disk/network results do not predict Railway latency or capacity. The benchmark measures the always-on counters; it does not simulate concurrent administrators refreshing the dashboard. Existing 25/100/200-room reports remain historical and were not rerun for this feature.
+
+## Room capacity and retry diagnostics
+
+The authenticated `/admin/metrics/data` response includes two aggregate groups under `runtime`.
+
+- `rooms` reports the number of rooms in use, capacity, empty human matches, age of the oldest empty human match in milliseconds, maximum log length in lines and maximum UTF-8 JSON log size in bytes. The two maxima may describe different rooms. A spectator counts as connected. Empty duration starts at the first recorded observation and survives restarts. A game that predates tracking may have been empty longer. This measurement never expires a human match or truncates history.
+- `botRetries` counts moves recovered by a retry and moves that exhausted two retries after the initial attempt. Exhaustion is grouped by the final failure as rejected, storage or exception. Canceled moves from a stale revision are excluded. These counters reset on server restart.
+
+No diagnostic field contains identifiers, room names, hands, log text or raw errors. Log sizes are computed only when the protected report is requested.
