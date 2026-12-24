@@ -177,6 +177,14 @@ function continueDraft(room){
 }
 function alive(room) { return room.players.filter(p=>p.alive); }
 function current(room) { const a=alive(room); return a.length ? a[room.turn % a.length] : null; }
+// A turn belongs to a fixed seat. The index into the living players is
+// derived again after elimination and when loading a pre-fix snapshot.
+// Draft picks and outstanding penalties after the actor left have their own cursor.
+function alignTurn(room){
+  if(room.status!=='playing'||!room.turnNumber||room.pending?.purpose==='draft')return;
+  const actor=room.players[room.lastTurnSeat];
+  if(actor?.alive)room.turn=alive(room).indexOf(actor);
+}
 // Riot Mode is a closed economy; the other mode continues to mint coins.
 // Coin transfers, Riot Mode and passive Income
 function isTreasury(room) { return room.treasuryMode===true; }
@@ -793,6 +801,7 @@ function resolveLoss(room,q,slots) {
   room.log.push(`${p.name} loses ${amount} (${lost.map(r=>ROLES[r].name).join(', ')}).`);
   if(!p.influences.length){
     p.alive=false;p.lastInvestigation=null;p.privateInvestigations={};
+    alignTurn(room);
     room.challengeLosses=(room.challengeLosses||[]).filter(x=>x.loserId!==p.id);
     // A truthful Extort still takes coins after its target pays a failed
     // challenge penalty. Settle that transfer before refunding the rest of
@@ -1201,7 +1210,7 @@ const commands={
     intrigueReveal:(r,id,d)=>revealIntrigue(r,id,d.cardIndex,d.deselect),intrigueSharing:(r,id,d)=>chooseIntrigueSharing(r,id,d.share,d.indices),
     sharePrivateIntel:(r,id,d)=>sharePrivateIntel(r,id,d.targetId,d.slot),endTurn:(r,id)=>requestEndTurn(r,id)
   };
-const api={commands,cardInput,MAX_PLAYERS,BASE_ROLES,ROLE_COPIES,CURSE_MIN_COINS,defaultRoomName,startingEconomy,lobbySupply,wealthShortfall,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,earlyCounterOptions,openCounter,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
+const api={commands,cardInput,MAX_PLAYERS,BASE_ROLES,ROLE_COPIES,CURSE_MIN_COINS,defaultRoomName,startingEconomy,lobbySupply,wealthShortfall,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,earlyCounterOptions,openCounter,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,alignTurn,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
 
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.URAMAKU_GAME=api;

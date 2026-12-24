@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {Database}=require('node:sqlite');
-const {ROLES,startingEconomy,lobbySupply}=require('./game');
+const {ROLES,startingEconomy,lobbySupply,alignTurn}=require('./game');
 const VERSION=1,SCHEMA_VERSION=2;
 const engagement=require('./engagement');
 
@@ -22,6 +22,7 @@ function readSnapshot(json){
     room.treasuryCoinsPerPlayer=lobbySupply(room);
   }
   validate(room);
+  alignTurn(room);
   return room;
 }
 function validate(room){
