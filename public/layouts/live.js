@@ -97,7 +97,9 @@
         event.preventDefault();close(true);
       }
     }
-    function resize(){close();}
+    // A queued resize notification may arrive after the first tap in the
+    // new viewport. Collapse only if we are still entering desktop layout.
+    function resize(event){if(event.matches&&wide.matches)close();}
     // Close before the existing action handler opens a dialog or leaves.
     header.addEventListener('click',event=>{
       if(event.target.closest?.('#liveTools button')&&event.target.id!=='matchCode')close(true);

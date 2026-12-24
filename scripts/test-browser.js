@@ -74,6 +74,7 @@ async function match(server,browsers){
   }
   await owner.setViewportSize({width:390,height:844});
   await owner.locator('#matchMenuToggle').tap();
+  await owner.locator('#matchRules').waitFor();
   await owner.locator('#matchRules').tap();
   await owner.locator('#guide-actions').click();
   assert.match(await owner.locator('#guide-page').innerText(),/Retaliate/i);
@@ -117,8 +118,8 @@ async function main(){
   const browsers=[];
   try{
     for(let i=0;i<2;i++)browsers.push(await chromium.launch({channel:'chrome',headless:true}));
-    await match(server,browsers);
     for(const skip of [false,true])await coldHome(browsers[0],server.url,skip);
+    await match(server,browsers);
   }finally{
     await Promise.all(browsers.map(b=>b.close()));
     await server.stop();

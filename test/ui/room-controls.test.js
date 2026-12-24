@@ -51,6 +51,10 @@ function fixture(){
 }
 {
   const {h,r,paint,get}=fixture();
+  let resized;
+  const viewport={matches:false,addEventListener(type,fn){resized=fn;},removeEventListener(){resized=null;}};
+  const media=h.window.matchMedia;
+  h.window.matchMedia=query=>query==='(min-width: 861px)'?viewport:media(query);
   const sound=h.document.createElement('div');
   sound.setAttribute('id','uramakuSoundControls');h.document.body.appendChild(sound);
   g.startGame(r,{shuffleSeats:false});paint();
@@ -87,6 +91,9 @@ function fixture(){
   assert.equal(toggle.getAttribute('aria-expanded'),'false');
   toggle.click();
   assert.equal(toggle.getAttribute('aria-expanded'),'true');
+  resized({matches:false});
+  resized({matches:true}); // Stale desktop event after the phone tap.
+  assert.equal(toggle.getAttribute('aria-expanded'),'true');
   assert(get('matchControls').contains(sound));
   h.dispatchDocument('keydown',{key:'Escape',preventDefault(){}});
   assert.equal(toggle.getAttribute('aria-expanded'),'false');
@@ -105,6 +112,7 @@ function fixture(){
   h.click('#matchExit');get('confirmExit').click();
   assert.equal(h.sent.pop()[0],'leaveRoom');
   assert(!get('matchBar'));assert(h.document.body.contains(sound));
+  assert.equal(resized,null);
 }
 for(const wealth of [true,false])for(const season of [null,'spring','summer','fall','winter']){
   const {h,get,r,paint}=fixture();
