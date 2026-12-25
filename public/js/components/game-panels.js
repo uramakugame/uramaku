@@ -54,21 +54,14 @@
    winter:{magistrateAction:'winterDraw'}
   }[room.season]?.[key];
   if(id==='lord'&&type==='action'&&room.riot)return word('zeroTax',lang);
-  const copy=special?word(special,lang):i18n.roleEffect(id,type,lang);
-  if(key==='shrineMaidenAction'&&room.treasuryMode)return copy.replace(lang==='jp'?'1コインを得て':'Collect 1 coin.',word('divineRiotCoin',lang));
-  if(special)return copy;
-  const values=room.rules;
-  if(!values)return copy;
-  const amount={lordAction:values.tax,swordsmanAction:values.costs.hireBlade,swordsmanCounter:values.costs.hireGuard,
-    assassinAction:values.costs.assassinate,magistrateCounter:values.enforce,kingpinAction:values.extort,abbotAction:values.curse}[key];
-  return amount?copy.replace(/\d+(?= coins|コイン(?:支払|を|以上の相手を選ぶ。相手は宝庫に))/g,(n,index)=>key==='abbotAction'&&n==='5'?n:amount):copy;
+  const params={...room.rules,...room.rules?.costs};
+  if(key==='abbotAction')params.threshold=engine().CURSE_MIN_COINS;
+  if(key==='shrineMaidenAction'&&room.treasuryMode)params.divineCoin=word('divineRiotCoin',lang);
+  return special?word(special,lang,params):i18n.roleEffect(id,type,lang,{params});
  }
  function generalHint(room,action,lang){
-   if(action==='loot'&&room.season==='winter')return word('winterLoot',lang);
-   const key={earn:'hintEarn',loot:'hintLoot',purge:'hintPurge',overthrow:'hintOverthrow'}[action];
-   const copy=word(key,lang);
-   if(action==='earn'&&room.season==='summer')return copy.replace(/1 coin(?!s)|1コイン/g,lang==='jp'?'2コイン':'2 coins');
-   return room.rules?.costs[action]?copy.replace(/\d+(?= coins|コイン)/g,room.rules.costs[action]):copy;
+  const key={earn:'hintEarn',loot:room.season==='winter'?'winterLoot':'hintLoot',purge:'hintPurge',overthrow:'hintOverthrow'}[action];
+  return word(key,lang,{...room.rules,...room.rules?.costs});
  }
  function roleHint(room,id,lang='en'){
   const role=room.roles?.[id]||{},title=i18n.role(id,lang);

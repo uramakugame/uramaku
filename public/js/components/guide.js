@@ -102,7 +102,7 @@
      <p>${t('guideRiotSupply',{count:room.treasuryCoinsPerPlayer,coins:startingCoins})}</p>
      <h3 class="guide-subhead">${t('riot')}</h3><p>${effects.join(lang==='jp'?'':' ')}</p>
      <div class="guide-basics">
-       ${tile('loot',t(rule.loot===2?'guideWinterLoot':'guideLoot'),replaces('earn'))}
+       ${tile('loot',t(rule.loot>1?'guideWinterLoot':'guideLoot',{loot:rule.loot}),replaces('earn'))}
        ${tile('overthrow',t('guidePurge',{coins:coins(rule.costs.overthrow)}),replaces('purge'))}
      </div>
      <p class="guide-note">${t('guideGeneral')}</p>

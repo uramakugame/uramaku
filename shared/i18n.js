@@ -5,6 +5,7 @@
 (function(root){
  'use strict';
  const languageKey='uramaku-language';
+ const divineCoin={en:'Collect 1 coin.',jp:'1コインを得て'};
  const STRINGS={
   actions:{
    divinate:{en:'Divine',jp:'占い'},purify:{en:'Ward',jp:'結界'},
@@ -21,22 +22,22 @@
    swordsman:{en:'Swordsman',jp:'用心棒'},kingpin:{en:'Kingpin',jp:'親分'},magistrate:{en:'Magistrate',jp:'奉行'}
   },
   roleEffects:{
-   shrineMaidenActionEffect:{en:"Collect 1 coin. Privately inspect the top card of a draw pile and return it face down.",jp:"1コインを得て、山札の一番上のカードを自分だけで確認し、元に戻す。"},
+   shrineMaidenActionEffect:{en:"{divineCoin} Privately inspect the top card of a draw pile and return it face down.",jp:"{divineCoin}、山札の一番上のカードを自分だけで確認し、元に戻す。",defaults:{divineCoin}},
    shrineMaidenCounterEffect:{en:"Block Curse.",jp:"呪詛を阻止する。"},
-   abbotActionEffect:{en:"Choose an opponent with 5+ coins. They choose to pay 2 coins to the treasury or lose 1 influence.",jp:"5コイン以上持つ相手を選ぶ。相手は宝庫に2コイン支払うか、影響力を1枚失う。"},
+   abbotActionEffect:{en:"Choose an opponent with {threshold}+ coins. They choose to pay {curse:coins} to the treasury or lose 1 influence.",jp:"{threshold}コイン以上持つ相手を選ぶ。相手は宝庫に{curse:coins}支払うか、影響力を1枚失う。",defaults:{threshold:5,curse:2}},
    abbotCounterEffect:{en:"Block Curse. Publicly discard one hidden influence and draw a replacement.",jp:"呪詛を阻止する。手札を1枚公開して捨て、代わりに1枚引く。"},
-   lordActionEffect:{en:"Collect 2 coins from the treasury.",jp:"宝庫から2コインを得る。"},
+   lordActionEffect:{en:"Collect {tax:coins} from the treasury.",jp:"宝庫から{tax:coins}を得る。",defaults:{tax:2}},
    lordCounterEffect:{en:"Block Intrigue.",jp:"誘導を阻止する。"},
    courtesanActionEffect:{en:"For each hidden influence, the target shows it to you privately or pays you 1 coin to hide it.",jp:"対象は残りの影響力カードをあなただけに見せるか、カード1枚につきあなたに1コイン支払う。"},
    courtesanCounterEffect:{en:"Block Intrigue. Each player chooses 1 influence to show the other privately.",jp:"誘導を阻止する。お互いに手札を1枚選び、相手にだけ見せる。"},
-   assassinActionEffect:{en:"Pay 3 coins. Target loses 1 influence.",jp:"3コインを支払う。対象は影響力カード1枚を失う。"},
+   assassinActionEffect:{en:"Pay {assassinate:coins}. Target loses 1 influence.",jp:"{assassinate:coins}を支払う。対象は影響力カード1枚を失う。",defaults:{assassinate:3}},
    assassinCounterEffect:{en:"Block Assassinate.",jp:"暗殺を阻止する。"},
-   swordsmanActionEffect:{en:"Pay 5 coins. Target loses 1 influence.",jp:"5コインを支払う。対象は影響力カード1枚を失う。"},
-   swordsmanCounterEffect:{en:"Pay 5 coins. Block Assassinate. The attacker loses 1 influence.",jp:"5コインを支払う。暗殺を阻止する。攻撃者は影響力カード1枚を失う。"},
-   kingpinActionEffect:{en:"Take 2 coins from a player.",jp:"プレイヤー1人から2コインを取る。"},
+   swordsmanActionEffect:{en:"Pay {hireBlade:coins}. Target loses 1 influence.",jp:"{hireBlade:coins}を支払う。対象は影響力カード1枚を失う。",defaults:{hireBlade:5}},
+   swordsmanCounterEffect:{en:"Pay {hireGuard:coins}. Block Assassinate. The attacker loses 1 influence.",jp:"{hireGuard:coins}を支払う。暗殺を阻止する。攻撃者は影響力カード1枚を失う。",defaults:{hireGuard:5}},
+   kingpinActionEffect:{en:"Take {extort:coins} from a player.",jp:"プレイヤー1人から{extort:coins}を取る。",defaults:{extort:2}},
    kingpinCounterEffect:{en:"Block Extort.",jp:"恐喝を阻止する。"},
    magistrateActionEffect:{en:"Draw 1 card, then privately discard 1 card.",jp:"カードを1枚引き、1枚を裏向きで捨てる。"},
-   magistrateCounterEffect:{en:"Block Extort. The attacker chooses to pay you 2 coins or lose 1 influence.",jp:"恐喝を阻止する。攻撃者はあなたに2コイン支払うか、影響力カード1枚を失う。"},
+   magistrateCounterEffect:{en:"Block Extort. The attacker chooses to pay you {enforce:coins} or lose 1 influence.",jp:"恐喝を阻止する。攻撃者はあなたに{enforce:coins}支払うか、影響力カード1枚を失う。",defaults:{enforce:2}},
   },
   expansion:{
    shiki:{en:'Shiki',jp:'四季 拡張'},seasons:{en:'Seasons',jp:'季節'},
@@ -178,14 +179,14 @@
    invalidThreeSupply:{en:'Treasury coin supply must be 6, 7 or 8 coins per player.',jp:'宝庫のコイン総数は1人あたり6・7・8のいずれかにしてください。'},
    invalidLook:{en:'Choose one of your own influences.',jp:'自分の影響力カードを1枚選んでください。'},
    invalidAfford:{en:'You cannot afford this payment.',jp:'支払いに必要なコインが足りません。'},
-   springIntrigue:{en:'The target must show you at least 1 influence privately and pay you 1 coin for each influence kept hidden.',jp:'対象は最低1枚をあなたにだけ見せる。隠すカード1枚につきあなたに1コイン支払う。'},
-   springGossip:{en:'Block Intrigue. Each player chooses 2 influences to show privately, or 1 if only 1 remains.',jp:'誘導を阻止する。互いに手札2枚を選び、相手にだけ見せる。残り1枚なら1枚。'},
-   summerDivine:{en:'Collect 1 coin. Privately inspect the top 2 cards and return them in either order.',jp:'1コインを得て、上から2枚を確認し、好きな順番で戻します。'},
-   summerDivineFactions:{en:'Collect 1 coin. Privately inspect 2 cards. Reorder only within one deck.',jp:'1コインを得て2枚を確認。同じ山札なら順番を選んで戻す。'},
-   winterDraw:{en:'Draw 2 cards privately, then discard any 2 face down.',jp:'2枚引き、手札と合わせて好きな2枚を裏向きで捨てる。'},
+   springIntrigue:{en:'The target must show you at least {minimumShown} influence privately and pay you 1 coin for each influence kept hidden.',jp:'対象は最低{minimumShown}枚をあなたにだけ見せる。隠すカード1枚につきあなたに1コイン支払う。',defaults:{minimumShown:1}},
+   springGossip:{en:'Block Intrigue. Each player chooses {gossip} influences to show privately, or 1 if only 1 remains.',jp:'誘導を阻止する。互いに手札{gossip}枚を選び、相手にだけ見せる。残り1枚なら1枚。',defaults:{gossip:2}},
+   summerDivine:{en:'{divineCoin} Privately inspect the top {divinate} cards and return them in either order.',jp:'{divineCoin}、上から{divinate}枚を確認し、好きな順番で戻します。',defaults:{divineCoin,divinate:2}},
+   summerDivineFactions:{en:'{divineCoin} Privately inspect {divinate} cards. Reorder only within one deck.',jp:'{divineCoin}{divinate}枚を確認。同じ山札なら順番を選んで戻す。',defaults:{divineCoin,divinate:2}},
+   winterDraw:{en:'Draw {summon} cards privately, then discard any {summon} face down.',jp:'{summon}枚引き、手札と合わせて好きな{summon}枚を裏向きで捨てる。',defaults:{summon:2}},
    divineRiotCoin:{en:'Collect 1 coin if available.',jp:'宝庫にあれば1コインを得て'},
    zeroTax:{en:'The treasury is empty, so Tax would return 0 coins.',jp:'宝庫が空のため、徴税は0コイン。'},
-   winterLoot:{en:'Loot · General action\nTake up to 2 coins from one opponent. Cannot be challenged or countered.',jp:'略奪 · 基本アクション\n相手1人から最大2コインを奪う。チャレンジ・カウンター不可。'},
+   winterLoot:{en:'Loot · General action\nTake up to {loot:coins} from one opponent. Cannot be challenged or countered.',jp:'略奪 · 基本アクション\n相手1人から最大{loot:coins}を奪う。チャレンジ・カウンター不可。',defaults:{loot:2}},
    closeLook:{en:'Turn influences face down',jp:'カードを裏向きに戻す'},
    settingUnavailable:{en:'This setting is unavailable.',jp:'この設定は現在利用できません。'},
    invalidShiki:{en:'Invalid Shiki setup.',jp:'四季の設定を確認してください。'},
@@ -239,8 +240,8 @@
    guideTax:{en:'Tax is unavailable.',jp:'徴税は使えません。'},
    guideDivine:{en:'You can still use {action} to inspect the deck, but you gain no coins.',jp:'「{action}」ではコインを得られませんが、山札は確認できます。'},
    guideReplaces:{en:'Replaces {action}',jp:'{action}の代わり'},
-   guideLoot:{en:'Take 1 coin from an opponent who has one.',jp:'コインを持つ相手から1コインを奪います。'},
-   guideWinterLoot:{en:'Take up to 2 coins from one opponent.',jp:'相手1人から最大2コインを奪います。'},
+   guideLoot:{en:'Take {loot:coins} from an opponent who has one.',jp:'コインを持つ相手から{loot:coins}を奪います。',defaults:{loot:1}},
+   guideWinterLoot:{en:'Take up to {loot:coins} from one opponent.',jp:'相手1人から最大{loot:coins}を奪います。',defaults:{loot:2}},
    guideOrder:{en:'Order returns',jp:'秩序の回復'},
    guideOrderText:{en:'Any payment to the treasury ends Riot immediately. Overthrow still resolves. Eliminated players return their remaining coins after paying what they owe.',jp:'宝庫にコインが戻ると動乱は即座に終了します。下剋上は最後まで解決します。脱落者は支払いを済ませ、残りを宝庫に戻します。'}
   },
@@ -303,10 +304,10 @@
   },
   ui:{
    languageToggleAria:{en:'Switch language between English and Japanese',jp:'言語を英語と日本語に切り替え'},
-   hintLoot:{en:'Loot · General action\nTake 1 coin from a player. Cannot be challenged.',jp:'略奪 · 基本アクション\nプレイヤー1人から1コインを取る。チャレンジ不可。'},
-   hintEarn:{en:'Earn · General action\nCollect 1 coin from the treasury. Cannot be challenged.',jp:'稼ぎ · 基本アクション\n宝庫から1コインを得る。チャレンジ不可。'},
-   hintOverthrow:{en:'Overthrow · General action\nPay 5 coins. Target loses 1 influence. Cannot be challenged.',jp:'下剋上 · 基本アクション\n5コインを支払う。対象は影響力カード1枚を失う。チャレンジ不可。'},
-   hintPurge:{en:'Purge · General action\nPay 7 coins. Target loses 1 influence. Cannot be challenged.',jp:'粛清 · 基本アクション\n7コインを支払う。対象は影響力カード1枚を失う。チャレンジ不可。'},
+   hintLoot:{en:'Loot · General action\nTake {loot:coins} from a player. Cannot be challenged.',jp:'略奪 · 基本アクション\nプレイヤー1人から{loot:coins}を取る。チャレンジ不可。',defaults:{loot:1}},
+   hintEarn:{en:'Earn · General action\nCollect {earn:coins} from the treasury. Cannot be challenged.',jp:'稼ぎ · 基本アクション\n宝庫から{earn:coins}を得る。チャレンジ不可。',defaults:{earn:1}},
+   hintOverthrow:{en:'Overthrow · General action\nPay {overthrow:coins}. Target loses 1 influence. Cannot be challenged.',jp:'下剋上 · 基本アクション\n{overthrow:coins}を支払う。対象は影響力カード1枚を失う。チャレンジ不可。',defaults:{overthrow:5}},
+   hintPurge:{en:'Purge · General action\nPay {purge:coins}. Target loses 1 influence. Cannot be challenged.',jp:'粛清 · 基本アクション\n{purge:coins}を支払う。対象は影響力カード1枚を失う。チャレンジ不可。',defaults:{purge:7}},
    chooseAction:{en:'Choose an action below.',jp:'下のアクションから選んでください。'},
    resolvingAction:{en:'Resolving the action.',jp:'アクションを解決しています。'},
    purgeOnly:{en:'Purge is the only permitted action.',jp:'粛清のみ選択できます。'},
@@ -611,7 +612,19 @@
    'Click to return to lobby':{en:'Click to return to lobby',jp:'ロビーに戻る'},
   }
  };
- const exact = Object.fromEntries(Object.values(STRINGS).flatMap(obj=>Object.values(obj).map(({en,jp})=>[en,jp])));
+ // Default amounts supply the glossary before any room exists. A live room
+ // supplies named values, including separate Curse eligibility and payment.
+ function format(entry,lang,params={}){
+  const locale=lang==='jp'?'jp':'en';
+  return entry[locale].replace(/\{(\w+)(:coins)?\}/g,(_,name,coins)=>{
+   const value=params[name]??entry.defaults?.[name];
+   if(coins)return get(value===1?'oneCoin':'actionCoinCost',locale,{count:value});
+   return String(value?.[locale]??value??'');
+  });
+ }
+ // Retain the original default sentences for the legacy reverse lookup.
+ const exact=Object.fromEntries(Object.values(STRINGS).flatMap(dict=>Object.values(dict).map(entry=>
+  entry.defaults?[format(entry,'en'),format(entry,'jp')]:[entry.en,entry.jp])));
  // UI text assembled from room state: keep dynamic values separate from the dictionary.
  const PATTERNS=[
   [/^(.+?) created the room\.$/,m=>`${m[1]}がルームを作成しました。`],
@@ -753,14 +766,15 @@
  }
  function get(key,lang='en',params={}){
   const entry=Object.values(STRINGS).map(dict=>dict[key]).find(Boolean);
-  const str=entry?(lang==='jp'?entry.jp:entry.en):key;
-  return str.replace(/\{(\w+)\}/g,(_,param)=>String(params[param]??''));
+  return entry?format(entry,lang,params):key;
  }
  // Counter copy references stable role IDs, not literal names. Render-time expansion
  // keeps both plain-text metadata and bold Game Guide role mentions in sync.
  function roleEffect(id,type='action',lang='en',options={}){
   const key=id+(type==='counter'?'CounterEffect':'ActionEffect');
-  const template=STRINGS.roleEffects[key]?.[lang==='jp'?'jp':'en']||'—';
+  const entry=STRINGS.roleEffects[key];
+  if(!entry)return '—';
+  const template=format(entry,lang,options.params);
   return template.replace(/\{role:([a-z]+)(:plural)?\}/g,(_,roleId,plural)=>{
    let roleName=role(roleId,lang);
    if(plural&&lang!=='jp'){
