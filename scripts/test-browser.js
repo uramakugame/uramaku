@@ -129,7 +129,7 @@ async function match(server,browsers,factions){
   await owner.locator('.self .cards .card-flipping').first().waitFor({state:'detached'});
   for(const width of [360,390,570,860,900,1280]){
     await owner.setViewportSize({width,height:844});
-    await checkPortraits(owner,'.self .cards .room-role-card>img',3,'50% 10%','50% 0%');
+    await checkPortraits(owner,'.self .cards .room-role-card>img',3,'50% 10%','50% 0px');
     await checkPortraits(owner,'.dock .move img',8,'50% 14%');
     const button=owner.locator('#matchMenuToggle');
     assert.equal(await button.isVisible(),width<=860);
