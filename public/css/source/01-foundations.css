@@ -46,18 +46,7 @@
 .counter-role-card .counter-role-name{font-size:13px;font-weight:700;color:#e4c98e}
 .counter-role-card strong{font-size:12px}
 .counter-role-card small{font-size:11px;color:#e5d5b8}
-/* The Assassin and Swordsman faces sit left of center in their source art. */
-.portrait-assassin img,.portrait-assassin .influence-art,.portrait-assassin .action-portrait{object-position:40% 24%}
-.portrait-swordsman img,.portrait-swordsman .influence-art,.portrait-swordsman .action-portrait{object-position:40% 26%}
-.room-role-card.portrait-assassin img{object-position:40% 24%}
-.room-role-card.portrait-swordsman img{object-position:40% 26%}
-.reference-role img[src*="assassin"]{object-position:40% 24%}
-.reference-role img[src*="swordsman"]{object-position:40% 26%}
-.intel-role img[src*="assassin"]{object-position:40% 24%}
-.intel-role img[src*="swordsman"]{object-position:40% 26%}
 .player-coins{font-size:14px;font-weight:700;color:#33251b}
-img.portrait-assassin,.action-portrait.portrait-assassin{object-position:40% 24%}
-img.portrait-swordsman,.action-portrait.portrait-swordsman{object-position:40% 26%}
 
 /* Player order and compact two-column seat cards. */
 .player{display:grid;grid-template-columns:minmax(170px,.82fr) minmax(170px,1.18fr);align-items:center;gap:12px;position:relative;padding:12px 12px 12px 42px}
@@ -77,13 +66,6 @@ img.portrait-swordsman,.action-portrait.portrait-swordsman{object-position:40% 2
 .hidden-role-card small{display:grid;place-items:center;min-height:18px}
 .spectator-list{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:#69583f}
 @media(max-width:520px){.player{grid-template-columns:96px minmax(0,1fr);gap:7px;padding-left:39px}.player-roles{gap:4px}.room-role-card{width:68px;flex-basis:68px}.player-status .pill{font-size:9px;padding:2px 4px}.player .name{font-size:13px}.player-coins{font-size:12px}}
-/* Face-aware crops: the subjects sit toward the right edge of the wide source art. */
-.portrait-assassin img,.portrait-assassin .influence-art,.portrait-assassin .action-portrait,.portrait-assassin .counter-role-card img{object-position:100% 30%}
-.portrait-swordsman img,.portrait-swordsman .influence-art,.portrait-swordsman .action-portrait,.portrait-swordsman .counter-role-card img{object-position:100% 24%}
-.reference-role img[src*="assassin"],.intel-role img[src*="assassin"]{object-position:100% 30%}
-.reference-role img[src*="swordsman"],.intel-role img[src*="swordsman"]{object-position:100% 24%}
-
-.action-portrait.portrait-assassin{object-position:100% 30%}.action-portrait.portrait-swordsman{object-position:100% 24%}
 @media(max-width:700px){.players{grid-template-columns:minmax(0,1fr)}}
 
 .next-turn{font-size:10px;font-weight:700;color:#6f7540;letter-spacing:.06em}.player:has(.next-turn){border-left:3px solid #8b9654}
@@ -123,14 +105,6 @@ img.portrait-swordsman,.action-portrait.portrait-swordsman{object-position:40% 2
 .room-role-card,.hidden-role-card{width:74px;max-width:74px;min-width:0;flex:0 0 74px;height:130px;min-height:130px}
 .owner-badge{background:#e3dfd0;border-color:#8b7d60;color:#4e493a}
 @media(max-width:520px){.players{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}.player{padding:8px}.room-role-card,.hidden-role-card{width:74px;max-width:74px;flex-basis:74px}}
-
-/* Face-aware framing across all portrait uses, including player cards, actions, intel, rules and counters. */
-img[src*="/assets/portraits/lord.jpg"]{object-position:85% 24%!important}
-img[src*="/assets/portraits/courtesan.jpg"]{object-position:72% 27%!important}
-img[src*="/assets/portraits/assassin.jpg"]{object-position:83% 27%!important}
-img[src*="/assets/portraits/swordsman.jpg"]{object-position:80% 27%!important}
-img[src*="/assets/portraits/kingpin.jpg"]{object-position:55% 24%!important}
-img[src*="/assets/portraits/magistrate.jpg"]{object-position:47% 24%!important}
 
 /* Cinematic six-role banner appears only in the lobby, not during play. */
 .lobby-hero{margin:4px auto 18px;max-width:100%;overflow:hidden;border:1px solid var(--gold);box-shadow:0 12px 38px #0008;background:#33251d}

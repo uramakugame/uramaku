@@ -308,15 +308,7 @@
 .intel-share-dialog strong{font-size:20px}
 .intel-share-dialog .row{justify-content:center;gap:12px}
 
-/* Updated ensemble portraits are face-centered at source; do not reuse legacy off-center crops. */
-img[src*="/assets/portraits/swordsman.jpg"],img[src*="/assets/portraits/assassin.jpg"]{object-position:center center!important}
-
-/* Courtesan: keep her face centered in every portrait format. */
-img[src*="/assets/portraits/courtesan.jpg"]{object-position:45% 32%!important}
 /* Tutorial-public discoveries use the same unmistakable purple border as multiplayer. */
 .t-shell .game-layout .player-roles .room-role-card.t-public-intel{
  outline:3px solid #8b6ba6!important;outline-offset:-2px;box-shadow:0 0 0 2px #c3a5e2!important;
 }
-
-/* Reframed character portraits: standardized vertical face-centered crops. */
-img[src*="/assets/portraits/courtesan.jpg"],img[src*="/assets/portraits/assassin.jpg"]{object-position:50% 36%!important}

@@ -103,8 +103,6 @@
 /* Private Intel button sizing is owned by the shared role-card caption style. */
 .room-code-controls{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
 .room-code-controls #exitRoom{background:#53312b;border-color:#b58674}
-/* Swordsman's face crop on every action, player, guide and tutorial portrait. */
-img[src*="/assets/portraits/swordsman.jpg"]{object-position:75% 12%!important}
 @media(max-width:780px){.lobby-panels{grid-template-columns:1fr}.lobby-panels>.panel{padding:18px;margin:8px 0}.lobby-intro{padding:3px 1px}.lobby-code{letter-spacing:.12em}}
 @media(max-width:450px){.lobby-seat{gap:6px;padding:7px}.lobby-seat-monogram{flex-basis:27px;width:27px;height:27px}.lobby-kick{padding:4px 5px}}
 
