@@ -746,11 +746,6 @@
   [/^(.+?) keeps Intrigue results private$/,m=>`${m[1]}は誘導情報を非公開にします`],
  ];
  function word(value){return value==='Purify'?action('purify','jp'):exact[String(value)]||String(value);}
- const REPLACEMENTS=[
-  {en:'Role',jp:'役職'},{en:'Faction',jp:'陣営'},{en:'Counter',jp:'カウンター'},{en:'Action',jp:'アクション'},
-  {en:'Income',jp:'収入'},{en:'influence',jp:'影響力'},{en:'influences',jp:'影響力'},{en:'coins',jp:'コイン'},
-  {en:'Challenge',jp:'チャレンジ'},{en:'Riot Mode',jp:'動乱モード'},{en:'Riot',jp:'動乱'},{en:'Chaos',jp:'動乱'},
- ];
  function translate(value,lang='en'){
   const src=String(value??'');if(lang!=='jp'||!src.trim())return src;
   if(exact[src])return exact[src];
