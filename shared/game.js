@@ -4,7 +4,7 @@
 // Gameplay and tutorial use a single authoritative role reference.
 const ROLES = typeof module==='object'&&module.exports?require('./roles'):root.URAMAKU_ROLES;
 // Stable wire IDs preserve reconnects and the existing animation and asset mappings.
-const ROLE_COPIES=3, CURSE_MIN_COINS=5;
+const ROLE_COPIES=3, CURSE_MIN_COINS=5, PUBLIC_LOG_LINES=30;
 const BASE_ROLES = ['lord','courtesan','swordsman','assassin','magistrate','kingpin'];
 // Use the same Spring, Summer, Fall, Winter order in every role picker.
 const SHIKI_PAIRS = Object.freeze([
@@ -288,7 +288,7 @@ function nextTurn(room) { const a=alive(room); if(a.length<2)return null; const 
 // Public snapshots and player-private information
 function publicLog(room){
   // Display-only compatibility for old saved games.
-  return room.log.slice(-30).map(line=>line
+  return room.log.slice(-PUBLIC_LOG_LINES).map(line=>line
     .replace(/(claims Shrine Maiden and declares |collects \d+ coins? through )Divinate\.$/,'$1Divine.')
     .replace(/ claims Shrine Maiden \(Purify\)\.$/,` claims Shrine Maiden (${ROLES.shrineMaiden.counter}).`)
     .replace(/ uses Purify to block (?=.+’s Curse\.$)/,` uses ${ROLES.shrineMaiden.counter} to block `));
@@ -1238,7 +1238,7 @@ const commands={
     intrigueReveal:(r,id,d)=>revealIntrigue(r,id,d.cardIndex,d.deselect),intrigueSharing:(r,id,d)=>chooseIntrigueSharing(r,id,d.share,d.indices),
     sharePrivateIntel:(r,id,d)=>sharePrivateIntel(r,id,d.targetId,d.slot),endTurn:(r,id)=>requestEndTurn(r,id)
   };
-const api={commands,cardInput,MAX_PLAYERS,BASE_ROLES,ROLE_COPIES,CURSE_MIN_COINS,defaultRoomName,startingEconomy,lobbySupply,wealthShortfall,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,earlyCounterOptions,openCounter,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,alignTurn,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,knownDecision,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
+const api={commands,cardInput,MAX_PLAYERS,BASE_ROLES,ROLE_COPIES,CURSE_MIN_COINS,PUBLIC_LOG_LINES,defaultRoomName,startingEconomy,lobbySupply,wealthShortfall,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,earlyCounterOptions,openCounter,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,alignTurn,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,knownDecision,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
 
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.URAMAKU_GAME=api;

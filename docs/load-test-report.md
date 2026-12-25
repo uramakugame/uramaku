@@ -81,4 +81,4 @@ The stress matrix with seed 1234567 generated 92,148 in-play samples across 1,56
 
 The spectator estimate includes the larger public roster in every message. Reloading the serialized room preserved the first seat's packet size in every sample. Across all setups, the mean of the per-snapshot player averages was 8,566 bytes. The median stored log used 1,920 bytes and the 95th percentile used 5,583 bytes. For complete saved states the corresponding figures were 5,958 and 10,507 bytes.
 
-Use the private room counters to compare these synthetic workloads with long-running games. Keep full recovery snapshots and complete history pending production evidence. Empty human matches remain recoverable.
+Use the private room counters to compare these synthetic workloads with long-running games. The server now keeps the same 30 recent log lines that players receive. Pending choices, event history, private state and command receipts remain separate. Empty multiplayer matches can be recovered for five minutes after the last player or spectator disconnects.

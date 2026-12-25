@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {Database}=require('node:sqlite');
-const {ROLES,startingEconomy,lobbySupply,alignTurn,knownDecision}=require('./game');
+const {ROLES,PUBLIC_LOG_LINES,startingEconomy,lobbySupply,alignTurn,knownDecision}=require('./game');
 const VERSION=1,SCHEMA_VERSION=2;
 const engagement=require('./engagement');
 
@@ -10,6 +10,17 @@ const engagement=require('./engagement');
 // never part of the snapshot. Credentials are already one-way hashes.
 function encode(room){const {seatTokens,...state}=room;return JSON.stringify(state);}
 function cloneRoom(room){return {...JSON.parse(encode(room)),seatTokens:new Map(room.seatTokens||[])};}
+// Trim only between complete engine operations. Income counts its lines
+// while running, and a treasury change can insert its cause before its result.
+function trimHistory(room){
+  const excess=room.log.length-PUBLIC_LOG_LINES;
+  if(excess<=0)return;
+  room.log=room.log.slice(excess);
+  if(Number.isInteger(room.treasuryLine)){
+    if(room.treasuryLine<excess)delete room.treasuryLine;
+    else room.treasuryLine-=excess;
+  }
+}
 // Earlier Shiki rooms allowed 5–9 for either hand. Only repair a waiting
 // lobby. A dealt game keeps its actual balances, supply and victory goal.
 function previousShikiSupply(room){
@@ -22,6 +33,7 @@ function readSnapshot(json){
     room.treasuryCoinsPerPlayer=lobbySupply(room);
   }
   validate(room);
+  trimHistory(room);
   alignTurn(room);
   return room;
 }
@@ -137,4 +149,4 @@ class RoomStore{
   healthy(){return !this.closed&&!this.writeError&&this.db.prepare('SELECT 1 AS ok').get().ok===1;}
   close(){if(this.closed)return;this.db.exec('PRAGMA wal_checkpoint(TRUNCATE)');this.db.close();this.closed=true;}
 }
-module.exports={RoomStore,cloneRoom,encode,readSnapshot,validateSnapshot:validate,SNAPSHOT_VERSION:VERSION,SCHEMA_VERSION};
+module.exports={RoomStore,cloneRoom,encode,trimHistory,readSnapshot,validateSnapshot:validate,SNAPSHOT_VERSION:VERSION,SCHEMA_VERSION};

@@ -1,10 +1,11 @@
 'use strict';
 const {randomUUID,createHash}=require('node:crypto');
-const {cloneRoom,encode}=require('./room-store');
+const {cloneRoom,encode,trimHistory}=require('./room-store');
 const {updateLifecycle}=require('./room-lifecycle');
 function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().filter(k=>value[k]!==undefined).map(k=>[k,canonical(value[k])]));return value;}
 function fingerprint(event,data){return createHash('sha256').update(JSON.stringify([event,canonical(data)])).digest('hex');}
 function stamp(next,previous){
+  trimHistory(next);
   const q=next.pending,p=previous?.pending;
   if(q&&(!q.decisionId||q.kind!==p?.kind||q.stage!==p?.stage))q.decisionId=randomUUID();
   if(q&&['claim','counterOffer'].includes(q.kind)&&!q.responseDecisionId)q.responseDecisionId=q.decisionId;
