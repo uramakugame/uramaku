@@ -16,15 +16,16 @@ Disconnecting alone never forfeits a player, transfers ownership or pauses a cha
 | --- | --- |
 | Waiting lobby with anyone connected | Keep, regardless of inactivity |
 | Waiting lobby with no connected players or spectators | Delete after five continuous minutes; any member reconnecting resets the countdown |
-| Active match, including everyone disconnected | Retain indefinitely until explicit departure/forfeit completes it; challenge deadlines continue normally |
+| Active multiplayer match | Keep while any player or spectator remains connected. Close after five continuous minutes empty. Challenge deadlines continue normally. |
+| Solo match | Keep for the configured lobby timeout while the owner is offline |
 | Completed match with anyone connected | Keep, including connected spectators |
 | Completed match with nobody connected | Delete on the final departure/disconnect; maintenance retries if storage is temporarily unavailable |
 
-An internal `emptyLobbySince` snapshot field tracks abandonment, independently of the database's last-write time. On restart, an already empty lobby keeps its existing timestamp. A lobby which previously had connected users begins a fresh empty period when the server restores it with no live connections. Empty completed rooms are removed at startup; an active match is never deleted on startup because its users are offline.
+The server tracks empty periods independently of the last database write. Waiting lobbies and solo games use `emptyLobbySince`. Active multiplayer matches use `emptyMatchSince`. A connection clears the timestamp. After a restart, saved empty periods continue from their original timestamps. Previously occupied rooms start their empty period on restoration. Startup removes expired matches and empty completed rooms before scheduling any pending decisions.
 
 Removal commits room deletion, seat-credential revocation, command-receipt deletion and removal of prepared entries for that code together. Room codes can then be reused without an old token recovering the new room. Prepared entries expire after two minutes and are swept without needing another join request. Live/retained room credentials do not expire merely because of their age; explicit leave, kick or room deletion revokes them. Session storage still covers refresh/back navigation rather than guaranteed recovery after closing a tab.
 
-Maintenance checks every five seconds by default, so abandoned-lobby removal can lag the threshold by one check interval. Unchanged rooms do not get rewritten, active snapshots are not cloned on every maintenance tick, and expired-entry deletion writes only when needed. Failed cleanup is retried without publishing uncommitted deletion.
+Maintenance runs every five seconds by default. Physical removal can lag by one sweep. Multiplayer admission checks the deadline before joining, confirming or resuming a seat, so an expired match cannot be revived during that interval. Unchanged rooms do not get rewritten, active snapshots are not cloned on every maintenance tick, and expired-entry deletion writes only when needed. Failed cleanup is retried without publishing uncommitted deletion.
 
 ## Configurable limits
 
@@ -32,7 +33,7 @@ All values are positive whole numbers, except `TRUSTED_PROXY_HOPS`, which also a
 
 | Environment variable | Default | Meaning |
 | --- | --- | --- |
-| `EMPTY_LOBBY_TTL_MS` | `300000` | Continuously empty waiting-lobby lifetime; maximum 30 days |
+| `EMPTY_LOBBY_TTL_MS` | `300000` | Continuously empty waiting-lobby and solo game lifetime, up to 30 days |
 | `ROOM_CLEANUP_INTERVAL_MS` | `5000` | Maintenance interval; maximum 60 seconds |
 | `MAX_ROOMS` | `500` | Total saved/active rooms admitted; existing rooms are preserved when this cap is lowered |
 | `MAX_SPECTATORS_PER_ROOM` | `32` | Spectator seats, including reserved disconnected seats; resume does not consume another seat |

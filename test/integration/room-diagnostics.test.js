@@ -17,11 +17,12 @@ const bots=require('../../server/bots');
   a.disconnect();b.disconnect();
   assert.equal(roomReport(h.rooms,500).emptyHumanMatches,0);
   viewer.disconnect();
-  const [saved]=h.store.loadAll(),now=saved.emptyMatchSince+86400000;
-  assert.equal(shouldRemove(saved,now,1),false);
+  const [saved]=h.store.loadAll(),now=saved.emptyMatchSince+299999;
+  assert.equal(shouldRemove(saved,now,1),false,'A custom lobby timeout does not shorten match recovery');
+  assert.equal(shouldRemove(saved,now+1,86400000),true,'A custom lobby timeout does not extend match recovery');
   assert.equal(game.publicState(saved).emptyMatchSince,undefined);
   const result=roomReport(h.rooms,500,now);
-  assert.deepEqual(result,{used:1,capacity:500,emptyHumanMatches:1,oldestEmptyMs:86400000,
+  assert.deepEqual(result,{used:1,capacity:500,emptyHumanMatches:1,oldestEmptyMs:299999,
     longestLogLines:saved.log.length,largestLogBytes:Buffer.byteLength(JSON.stringify(saved.log))});
   assert(h.client('back').send('resumeSession',{code,token:resumeToken}).ok);
   assert.equal(roomReport(h.rooms,500).oldestEmptyMs,null);

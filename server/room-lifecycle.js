@@ -1,12 +1,11 @@
 'use strict';
 // These timestamps are internal snapshot metadata, never public activity/chat.
 function connected(room){return [...room.players,...(room.spectators||[])].some(p=>!p.bot&&p.connected===true);}
-function expiresWhenEmpty(room){return room.status==='lobby'||room.players.some(p=>p.bot);}
-// Measure retained human games separately. Only emptyLobbySince is ever
-// consulted by the expiration policy. A first observation is a lower bound.
+const EMPTY_MATCH_TTL_MS=5*60*1000;
+// Keep the human match grace period independent of lobby and solo settings.
 function emptySinceKey(room){
   if(connected(room))return null;
-  if(expiresWhenEmpty(room))return 'emptyLobbySince';
+  if(room.status==='lobby'||room.players.some(p=>p.bot))return 'emptyLobbySince';
   return room.status==='playing'?'emptyMatchSince':null;
 }
 function needsUpdate(room){
@@ -22,8 +21,10 @@ function updateLifecycle(room,now=Date.now()){
   }else delete room.emptyMatchSince;
 }
 function shouldRemove(room,now,lobbyTtl){
-  if(connected(room))return false;
-  if(room.status==='finished')return true;
-  return expiresWhenEmpty(room)&&Number.isFinite(room.emptyLobbySince)&&now-room.emptyLobbySince>=lobbyTtl;
+  if(room.status==='finished')return !connected(room);
+  const key=emptySinceKey(room);
+  if(!key||!Number.isFinite(room[key]))return false;
+  const ttl=key==='emptyMatchSince'?EMPTY_MATCH_TTL_MS:lobbyTtl;
+  return now-room[key]>=ttl;
 }
 module.exports={connected,needsUpdate,updateLifecycle,shouldRemove};

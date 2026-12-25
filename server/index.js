@@ -182,12 +182,15 @@ function cleanupRoom(code,now=Date.now()){
   const timer=decisionTimers.get(code);if(timer)clearTimeout(timer.timer);decisionTimers.delete(code);cancelBot(code);
   notifyDirectory();return true;
 }
+function maintainRoom(room){
+  if(needsUpdate(room))transitions.run(room.code,null,'lifecycle',{},()=>({ok:true}));
+  return cleanupRoom(room.code);
+}
 function sweepRooms(){
   if(shuttingDown)return;
   try{store.cleanupEntries();}catch{console.error('Entry cleanup could not be saved.');}
   for(const room of rooms.values())try{
-    if(needsUpdate(room))transitions.run(room.code,null,'lifecycle',{},()=>({ok:true}));
-    cleanupRoom(room.code);
+    maintainRoom(room);
   }catch{console.error('Room cleanup could not be saved.');}
   abuse.sweep();
   cleanupTimer=setTimeout(sweepRooms,config.cleanupInterval);cleanupTimer.unref();
@@ -267,11 +270,20 @@ io.on('connection',socket=>{
     if(shuttingDown)return reply(socket,cb,{ok:false,error:'The server is restarting. Please reconnect.'});
     return handler(data,cb);
   },(event,data)=>abuse.allow(socket,event,data));
+  // The gap between sweeps must not extend an empty match's recovery window.
+  // Check fresh joins, prepared entries, lost acknowledgements and resumes.
+  const onEntry=(event,handler)=>on(event,(data,cb)=>{
+    if(typeof data.code==='string'){
+      const code=data.code.trim().toUpperCase();
+      if(rooms.get(code)?.emptyMatchSince!=null)cleanupRoom(code);
+    }
+    return handler(data,cb);
+  });
   const alreadyJoined=()=>Boolean(socket.data.room||socket.data.playerId);
   const guardEntry=cb=>{if(!alreadyJoined())return false;cb({error:'Leave your current room before joining another.'});return true;};
   // Compatibility for older clients. The served browser uses prepare/confirm,
   // which retains its recovery credential BEFORE a seat can be committed.
-  for(const [event,kind] of [['createRoom','create'],['joinRoom','join'],['joinSpectator','spectator']])on(event,(data,cb)=>{
+  for(const [event,kind] of [['createRoom','create'],['joinRoom','join'],['joinSpectator','spectator']])onEntry(event,(data,cb)=>{
     if(guardEntry(cb))return;
     const code=kind==='create'?nextCode():data.code.trim().toUpperCase();
     const token=randomBytes(32).toString('hex');
@@ -292,7 +304,7 @@ io.on('connection',socket=>{
     if(data.visibility!==undefined)room.visibility=data.visibility;
     return {ok:true};
   },cb));
-  on('prepareEntry',(data,cb)=>{
+  onEntry('prepareEntry',(data,cb)=>{
     if(guardEntry(cb))return;
     if(data.kind==='create'&&rooms.size>=config.maxRooms)return cb({error:'The server is full. Please try again later.'});
     const code=data.kind==='create'?nextCode():data.code?.trim().toUpperCase();
@@ -300,14 +312,14 @@ io.on('connection',socket=>{
     const token=randomBytes(32).toString('hex'),intent={id:randomUUID(),code,kind:data.kind,seatId:randomUUID(),name:data.nickname.trim(),tokenHash:tokenHash(token),expiresAt:Date.now()+120000};
     store.prepareEntry(intent);cb({code,resumeToken:token,intentId:intent.id});
   });
-  on('confirmEntry',(data,cb)=>{
+  onEntry('confirmEntry',(data,cb)=>{
     const bound=rooms.get(socket.data.room);
     if(bound?.code===data.code.trim().toUpperCase()&&tokenMatches(data.token,bound.seatTokens.get(socket.data.playerId)))return cb({ok:true,code:bound.code});
     if(guardEntry(cb))return;
     const result=confirmEntry(socket,data);
     if(reply(socket,cb,result))emitRoom(result.code);
   });
-  on('resumeSession',(data,cb)=>{
+  onEntry('resumeSession',(data,cb)=>{
     if(guardEntry(cb))return;
     const code=data.code.trim().toUpperCase(),room=rooms.get(code);
     const match=[...(room?.seatTokens||[])].find(([,hash])=>tokenMatches(data.token,hash));
@@ -408,8 +420,9 @@ io.on('connection',socket=>{
     emitRoom(code);
   });
 });
-// Replay no commands or randomness: restore and expire each saved deadline once.
-for(const room of rooms.values()){if(cleanupRoom(room.code))continue;expireRoom(room.code);syncDecisionTimer(room);}
+// Persist a first observation immediately so a second restart cannot renew it.
+// Clean expired matches before resolving or scheduling any saved challenge.
+for(const room of rooms.values()){if(maintainRoom(room))continue;expireRoom(room.code);syncDecisionTimer(room);}
 cleanupTimer=setTimeout(sweepRooms,config.cleanupInterval);cleanupTimer.unref();
 telemetry?.start(()=>({connections:abuse.total,rooms:rooms.size}));
 server.listen(runtime.port,runtime.host,()=>console.log(`Uramaku running on http://localhost:${server.address().port}`));
