@@ -2,6 +2,7 @@
 // Browser acceptance checks run against an ephemeral loopback server. No
 // deployed rooms, existing browser profiles or environment credentials.
 const assert=require('node:assert/strict');
+const {createHash}=require('node:crypto');
 const {chromium}=require('playwright-core');
 const {launch}=require('../test/helpers/live-server');
 
@@ -12,6 +13,40 @@ function watchBacks(page){
     if(path.startsWith('/assets/card-backs/'))requests.add(path.split('/').pop());
   });
   return requests;
+}
+
+// Read the final crop in its real stylesheet scope. The Table has its own
+// shadow styles, and the expansion's printed cards have a separate trim.
+async function checkPortraits(page,selector,count,standard='50% 20%',expanded='50% 4%'){
+  const images=page.locator(selector+'[src*="/assets/portraits/"]');
+  const crops=await images.evaluateAll(nodes=>Promise.all(nodes.map(async image=>{
+    await image.decode();
+    const {objectFit,objectPosition}=getComputedStyle(image);
+    return {objectFit,objectPosition,printed:image.src.endsWith('.png')};
+  })));
+  assert.equal(crops.length,count,selector);
+  for(const crop of crops){
+    assert.equal(crop.objectFit,'cover',selector);
+    assert.equal(crop.objectPosition,crop.printed?expanded:standard,selector);
+  }
+}
+
+// Use only fixed public scenes for screenshot comparisons between builds.
+async function portraitPreview(page,selector){
+  const shot=await page.locator(selector).screenshot({animations:'disabled'});
+  console.log('Portrait preview',selector,createHash('sha256').update(shot).digest('hex'));
+}
+
+async function guidedPortraits(browser,url){
+  const page=await browser.newPage({reducedMotion:'reduce'});
+  try{
+    await page.goto(new URL('/tutorial-guided.html',url).href);
+    await page.locator('#startTutorial').click();
+    await page.locator('#continueLesson').waitFor();
+    await checkPortraits(page,'.t-board .player-roles .room-role-card>img',2);
+    await checkPortraits(page,'.t-shell .action-portrait',6);
+    await portraitPreview(page,'.t-shell .game-actions-panel .actions');
+  }finally{await page.close();}
 }
 
 async function coldHome(browser,url){
@@ -28,6 +63,8 @@ async function coldHome(browser,url){
       firstPaintMs:Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime||0),
       loadMs:Math.round(performance.now())
     }));
+    await checkPortraits(page,'.fan-influence img',3);
+    await portraitPreview(page,'.front-art');
     assert.equal(requests.size,0,'Home should not request any card backs');
     console.log('Cold mobile home',JSON.stringify({...metrics,cardBackRequests:requests.size}));
   }finally{await page.close();}
@@ -66,6 +103,7 @@ async function match(server,browsers,factions){
     return page;
   }));
   const [owner,peer]=pages;
+  await checkPortraits(owner,'.deck-sample img',4);
   await owner.locator('#start').click();
   if(factions){
     // Real opening draft with slow images. Only the active seat gets a deck choice.
@@ -88,8 +126,11 @@ async function match(server,browsers,factions){
     await Promise.all(pages.map(p=>p.close()));
     return;
   }
+  await owner.locator('.self .cards .card-flipping').first().waitFor({state:'detached'});
   for(const width of [360,390,570,860,900,1280]){
     await owner.setViewportSize({width,height:844});
+    await checkPortraits(owner,'.self .cards .room-role-card>img',3,'50% 10%','50% 0%');
+    await checkPortraits(owner,'.dock .move img',8,'50% 14%');
     const button=owner.locator('#matchMenuToggle');
     assert.equal(await button.isVisible(),width<=860);
     if(width<=860){
@@ -110,6 +151,8 @@ async function match(server,browsers,factions){
   await owner.locator('#matchRules').tap();
   await owner.locator('#guide-actions').click();
   assert.match(await owner.locator('#guide-page').innerText(),/Retaliate/i);
+  await checkPortraits(owner,'.guide-character img',8);
+  await portraitPreview(owner,'[data-guide-role="swordsman"] img');
   await owner.keyboard.press('Escape');
   await owner.locator('#rulesReferenceOverlay').waitFor({state:'hidden'});
 
@@ -151,6 +194,7 @@ async function main(){
   try{
     for(let i=0;i<2;i++)browsers.push(await chromium.launch({channel:'chrome',headless:true}));
     await coldHome(browsers[0],server.url);
+    await guidedPortraits(browsers[0],server.url);
     await match(server,browsers,false);
     await match(server,browsers,true);
   }finally{
