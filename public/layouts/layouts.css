@@ -70,8 +70,8 @@ footer a:hover {text-decoration:underline}
 .room-role-card>img {width:100%;height:82%;object-fit:cover;object-position:50% 10%;display:block}
 .default-hidden-art,.card-back-image {width:100%;height:100%;display:block}
 .role-card-bottom {position:absolute;bottom:0;width:100%;min-height:24%;display:grid;justify-items:center;align-content:center;
-  color:#302218;background:linear-gradient(#eedbc300,#f3e3ce 18%,#efdfc9);padding:6% 1% 4%;font-size:clamp(9px,calc(var(--card)*.135),23px)}
-.role-card-bottom small {font:600 clamp(8px,calc(var(--card)*.069),13px)/1.35 var(--sans);margin-top:3px;color:#7f361f}
+  color:#fff1d8;background:linear-gradient(#231f1b00,#231f1b 18%,#151412);padding:6% 1% 4%;font-size:clamp(9px,calc(var(--card)*.135),23px)}
+.role-card-bottom small {font:600 clamp(8px,calc(var(--card)*.069),13px)/1.35 var(--sans);margin-top:3px;color:#f3c999}
 .lost .room-role-card {filter:grayscale(1);opacity:.72}
 .lost:after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(126deg,transparent 48.8%,#852c26 49%,#852c26 51%,transparent 51.2%)}
 .face,.self .cards>:is(.room-role-card,.lost,.selected-card) {transition:transform .18s ease,box-shadow .18s ease}
