@@ -3,12 +3,15 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const vm = require('node:vm');
 const rolesRoot=path.join(__dirname,'../../public/assets/portraits');
 const catalog=require('../../public/js/config/action-assets.js');
 const roleCards=require('../../public/js/components/role-cards.js');
 const manifest=JSON.parse(fs.readFileSync(path.join(rolesRoot,'artwork-manifest.json'),'utf8'));
 const mapping={lord:'tax',courtesan:'intrigue',assassin:'assassinate',swordsman:'hireBlade',kingpin:'extort',magistrate:'summon',shrineMaiden:'divinate',abbot:'curse'};
 assert.equal(manifest.roles.length,8,'Eight approved character portraits must exist');
+assert.equal(manifest.ember.roles.length,8);
+assert.deepEqual(fs.readdirSync(path.join(rolesRoot,'ember')).sort(),Object.keys(mapping).map(id=>id+'.webp').sort());
 for(const [role,action] of Object.entries(mapping)){
  const item=manifest.roles.find(r=>r.roleId===role);
  assert.ok(item,`Missing portrait metadata for ${role}`);
@@ -29,7 +32,34 @@ for(const [role,action] of Object.entries(mapping)){
    assert.deepEqual(item.dimensionsPx,[620,670]);
  }
  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),item.assetSHA256);
+ const ember=manifest.ember.roles.find(r=>r.roleId===role);
+ assert.equal(ember.asset,'/assets/portraits/ember/'+role+'.webp');
+ const webp=fs.readFileSync(path.join(rolesRoot,'ember',role+'.webp'));
+ assert.equal(webp.toString('ascii',8,16),'WEBPVP8 ');
+ assert.deepEqual([webp.readUInt16LE(26),webp.readUInt16LE(28)],manifest.ember.dimensionsPx);
+ assert.equal(webp.length,ember.bytes);
+ assert.equal(crypto.createHash('sha256').update(webp).digest('hex'),ember.assetSHA256);
 }
+// A new page restores the local choice, even if opened directly on a tutorial.
+function page(localStorage){
+ const window={URAMAKU_ROLES:require('../../shared/roles')};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../../public/js/config/action-assets'),'utf8'),{window,localStorage});
+ return window;
+}
+const saved=new Map();
+const storage={getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value)};
+page(storage).URAMAKU_ARTWORK.toggle();
+const restored=page(storage);
+for(const [role,action] of Object.entries(mapping)){
+ assert.equal(restored.URAMAKU_ACTION_ART[action],'/assets/portraits/ember/'+role+'.webp');
+}
+restored.URAMAKU_ARTWORK.toggle();
+assert.equal(page(storage).URAMAKU_ACTION_ART.tax,catalog.tax);
+function blocked(){throw Error('Storage blocked');}
+const privatePage=page({getItem:blocked,setItem:blocked});
+assert.equal(privatePage.URAMAKU_ACTION_ART.tax,catalog.tax);
+privatePage.URAMAKU_ARTWORK.toggle();
+assert.equal(privatePage.URAMAKU_ACTION_ART.tax,'/assets/portraits/ember/lord.webp');
 assert.equal(manifest.roles.find(r=>r.roleId==='assassin').sourceFile,'All_Cards_Warmer.png');
 const bannerBytes=fs.readFileSync(path.join(__dirname,'../../public/assets/images/lobby-banner.png'));
 assert.equal(crypto.createHash('sha256').update(bannerBytes).digest('hex'),manifest.banner.sourceSHA256);

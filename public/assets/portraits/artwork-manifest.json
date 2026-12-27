@@ -192,5 +192,82 @@
     ],
     "assetSHA256": "bf5746c9e8bd11362e2afc478c0992002f1e3069cd5742630db295d9ba4f0614",
     "bytes": 4001428
+  },
+  "ember": {
+    "edition": "Ember Final / Art-only",
+    "sourceDimensionsPx": [
+      1254,
+      1254
+    ],
+    "dimensionsPx": [
+      704,
+      704
+    ],
+    "roles": [
+      {
+        "roleId": "lord",
+        "sourceFile": "01-Lord.png",
+        "sourceSHA256": "99bf14d811b18fdb3cc8991d1067d7eeee00918594d91a5c172c45308c13b427",
+        "asset": "/assets/portraits/ember/lord.webp",
+        "bytes": 194356,
+        "assetSHA256": "746cedd70d70105ca556243d3023c1821fcc5b9d3e327df4e808a1af23e4617d"
+      },
+      {
+        "roleId": "courtesan",
+        "sourceFile": "02-Courtesan.png",
+        "sourceSHA256": "e8c792539f471c2190cf001466fb4a126bf996daf4e63a35a30db2b8dbb55fc6",
+        "asset": "/assets/portraits/ember/courtesan.webp",
+        "bytes": 176558,
+        "assetSHA256": "6c02a62274e6ad08ac1fbdbd99c58ab2cd6174616466c2a0c4a67616cd0d3752"
+      },
+      {
+        "roleId": "shrineMaiden",
+        "sourceFile": "03-Shrine-Maiden.png",
+        "sourceSHA256": "d9903da91ae99e679f892f0230407ea67fcc9620c2ffa928e7c21c13c49941d3",
+        "asset": "/assets/portraits/ember/shrineMaiden.webp",
+        "bytes": 207294,
+        "assetSHA256": "f6507e8a4a5d12891915ea56c9acb7bc69cdf6fd5aec26f5d39e4c849fe34edd"
+      },
+      {
+        "roleId": "abbot",
+        "sourceFile": "04-Abbot.png",
+        "sourceSHA256": "6a7d4dbd6dae9fdbc60684c86d086ee6221d3a34162924002b04dc6bf6a61966",
+        "asset": "/assets/portraits/ember/abbot.webp",
+        "bytes": 202970,
+        "assetSHA256": "e19d4129785c423000c03c5f9820f1c048e49ffe73b4ad2b552ae29dbe8f9b1c"
+      },
+      {
+        "roleId": "swordsman",
+        "sourceFile": "05-Swordsman.png",
+        "sourceSHA256": "cd79f8a2920c7703473ce992d75ebd4d37bb7b170832357767097591d0284bb5",
+        "asset": "/assets/portraits/ember/swordsman.webp",
+        "bytes": 193520,
+        "assetSHA256": "802fd048ea152b25601f327262940c1e305ffb3fa836fc37628618f89d073622"
+      },
+      {
+        "roleId": "assassin",
+        "sourceFile": "06-Assassin.png",
+        "sourceSHA256": "fa3cc18d6c3730af58cc25252a747b58c92928c5843905363d5069683a983619",
+        "asset": "/assets/portraits/ember/assassin.webp",
+        "bytes": 189572,
+        "assetSHA256": "4b1861e28ed27e6f3990e84923dbdcad281379ebd3a20e84d81698236c2e44dc"
+      },
+      {
+        "roleId": "magistrate",
+        "sourceFile": "07-Magistrate.png",
+        "sourceSHA256": "32b5aabf646dae3b6760c900e58fb822d0fb2f9392608d5487bebd0e95abac90",
+        "asset": "/assets/portraits/ember/magistrate.webp",
+        "bytes": 194210,
+        "assetSHA256": "82c619c3ab649db12e30d6385262f086ce977db60d8f09aa999877fdb77e64d2"
+      },
+      {
+        "roleId": "kingpin",
+        "sourceFile": "08-Kingpin.png",
+        "sourceSHA256": "fc19a9c72062746ed1743b02dbac66ebb32daa6918cfd3ad0d9c50c134774205",
+        "asset": "/assets/portraits/ember/kingpin.webp",
+        "bytes": 193674,
+        "assetSHA256": "24f70bda77d86ac270f19f3b6a99ab0fa83b1c5c2171be2bbd2a319e45e916e4"
+      }
+    ]
   }
 }
