@@ -49,11 +49,13 @@ To publish a new approved edition, run `split -b 10800000 -a 1 filename.pdf rule
 
 How to Play opens first. Actions always comes first in the tab order. Seasons, Factions and Riot appear when enabled in that room. Each browser tab remembers the last guide page separately for setup and the current match. A rematch starts on How to Play. The Actions tab shows base rules in the lobby. During play it updates the affected actions and counters for the current season. The guide follows the selected characters and treasury state. Reading the guide does not pause the challenge timer.
 
-**Play with 3 bots** opens a private lobby with one player named **You**. Choose the match settings and select **Play with 3 bots** in the lobby to add the bots and begin. This works on both branches.
+**Play with 3 bots** opens a private lobby with **You**, Mei, Akira and Sora already seated. Share the code to invite friends. Bots are ready immediately and count toward the six seats. The host can kick any bot before the match. For example, remove two bots to play with four friends and one bot. Once everyone is ready, select **Start match**. In an empty private lobby, **Play with 3 bots** seats the bots and leaves the lobby open.
 
-Solo opponents weigh influence, available attacks, turn order and wealth before choosing a target. They usually let attacks on a stronger rival proceed, and take fewer speculative challenges early. A known bluff, a last influence at risk or an immediate win can change that decision. The [strategy and personalities](shared/bot-strategy.js) use public information and the acting seat’s own observations.
+A solo match starts with the human player. With friends, seats shuffle as usual. The remaining bots stay for a rematch. Another human can inherit the room if the host leaves.
 
-The [solo server](server/bots.js) allows 3 seconds before the first bot responds to a claim targeting you. You can respond immediately. Ordinary results stay up for 1.7 seconds, with separate [display times](shared/solo-pace.js) for challenges, verdicts and losses. Human-only games keep their existing timers.
+Bots weigh influence, available attacks, turn order and wealth before choosing a target. They usually let attacks on a stronger rival proceed, and take fewer speculative challenges early. A known bluff, a last influence at risk or an immediate win can change that decision. The [strategy and personalities](shared/bot-strategy.js) use public information and the acting seat’s own observations.
+
+The [bot scheduler](server/bots.js) allows 3 seconds before the first bot responds to a claim targeting a human. You can respond immediately. Ordinary results stay up for 1.7 seconds, with separate [display times](shared/solo-pace.js) for challenges, verdicts and losses. Human-only games keep their existing timers.
 
 During a Seasons match the guide follows the table’s colors. At 860px and below the match toolbar is hidden to give the board more space.
 
@@ -131,7 +133,7 @@ This build includes Stage A correctness fixes, Stage B durable game state/reconn
 
 Use fresh rooms after rule changes. Keep `data/` for ordinary persistence and metrics. There is no migration for an in-progress game from another rules version. Updates within a match use durable decision IDs and private, seat-specific snapshots.
 
-After a match, the owner can choose **Play again** in the result dialog or on the completed board. Everyone returns to the same lobby with the same code, settings and valid seats, including spectators. Every player marks ready again before a fresh deal; old hands and private information are cleared. Players who left or were kicked are not restored.
+After a match, the owner can choose **Play again** in the result dialog or on the completed board. Everyone returns to the same lobby with the same code, settings and valid seats, including spectators. Human players mark ready again before a fresh deal. Bots are ready automatically. Old hands and private information are cleared. Players who left or were kicked are not restored.
 
 During a match, the owner can kick an offline guest through the existing forfeit flow. Multiplayer matches expire after five uninterrupted minutes with no connected players or spectators. Reconnecting before the deadline resets the countdown and restores the current game. Waiting lobbies and solo games use the same five-minute default. Completed rooms close when everyone leaves. Disconnects do not transfer ownership.
 

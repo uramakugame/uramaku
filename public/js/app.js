@@ -19,8 +19,9 @@ const roleTooltips=window.URAMAKU_TOOLTIPS.install({getState:()=>state,getLangua
 const reactionSession=window.URAMAKU_PLAYER_REACTIONS.install({container:app,socket,getRoom:()=>state,getYou:()=>me,getLanguage:()=>referenceLanguage,clock:()=>Date.now()+serverClockOffset,report:message=>show(message)});
 function matchToolbar(){
  const kicks=state.players.filter(kickEligible).map(p=>`<button type="button" data-kick-id="${esc(p.id)}">Kick ${esc(p.name)}</button>`).join('');
- const solo=state.players.some(p=>p.bot);
- return `${solo?'<span class="solo-label">Solo · 3 bots</span>':`<button type="button" id="matchCode" aria-label="Copy room code">${esc(state.code)}</button>`}
+ const solo=window.URAMAKU_GAME.isSolo(state);
+ const botCount=state.players.filter(p=>p.bot).length;
+ return `${solo?`<span class="solo-label">Solo · ${botCount} ${botCount===1?'bot':'bots'}</span>`:`<button type="button" id="matchCode" aria-label="Copy room code">${esc(state.code)}</button>`}
    <div class="live-tools-end">${kicks}${rematchButtonMarkup()}<button type="button" id="matchRules">${esc(t('howTo'))}</button>
    </div><button type="button" id="matchExit">${esc(t('leaveMatch'))}</button>`;
 }
@@ -182,7 +183,7 @@ function exitCurrentRoom(){
  const dialog=document.createElement('dialog');
  dialog.id='leaveDialog';dialog.className='victory-backdrop';
  dialog.setAttribute('aria-labelledby','leaveHeading');
- const warning=t(state.players.some(p=>p.bot)?'leaveSoloWarning':'leaveWarning');
+ const warning=t(window.URAMAKU_GAME.isSolo(state)?'leaveSoloWarning':'leaveWarning');
  dialog.innerHTML=`<section class="victory-panel"><div class="result-label">Uramaku</div>
    <h2 id="leaveHeading">${esc(t('leaveQuestion'))}</h2><p>${esc(warning)}</p>
    <div class="victory-actions"><button class="primary" id="stayMatch" autofocus>${esc(t('stayMatch'))}</button>
@@ -412,7 +413,8 @@ function openEntryDialog(mode){
   error.hidden=true;submitting=true;
   form.querySelectorAll('[data-entry-action]').forEach(b=>b.disabled=true);
   const fail=message=>{backdrop.classList.remove('solo-starting');submitting=false;form.querySelectorAll('[data-entry-action]').forEach(b=>b.disabled=false);error.textContent=window.URAMAKU_I18N?.translate(message,referenceLanguage)||message;error.hidden=false;};
-  socket.emit('prepareEntry',{kind:creating?'create':action==='spectator'?'spectator':'join',nickname,...(creating?{}:{code:room})},prepared=>{
+  const kind=creating?(options.bots?'createBots':'create'):action==='spectator'?'spectator':'join';
+  socket.emit('prepareEntry',{kind,nickname,...(creating?{}:{code:room})},prepared=>{
    if(!backdrop.isConnected)return;
    if(prepared?.error)return fail(prepared.error);
    if(rememberSeat(prepared)===false)return fail('Your browser could not save the reconnect token. Enable session storage and try again.');
@@ -430,7 +432,7 @@ function openEntryDialog(mode){
  };
  if(creating&&options.bots){
    backdrop.classList.add('solo-starting');
-   // Create one private seat. Only the lobby's Play with 3 bots button starts the match.
+   // The room opens with all four seats ready. Only Start match deals cards.
    nick.value='You';
    form.querySelector('#roomEntryTitle').textContent=t('playBots')+'…';
    form.querySelector('[data-entry-action="create"]').textContent=t('playBots');
@@ -553,7 +555,7 @@ function render(){
  }).join('');
  if(state.status==='lobby'){
   const owner=state.hostId===meId;
-  const solo=!exampleLobby&&owner&&state.players.length===1&&state.visibility==='private'&&!state.spectators?.length&&(state.maxPlayers??6)>=4;
+  const canAddBots=!exampleLobby&&owner&&state.players.length===1&&state.visibility==='private'&&!state.spectators?.length&&(state.maxPlayers??6)>=4;
   const waiting=state.players.filter(p=>!p.ready).length;
   const readyCount=state.players.length-waiting;
   // Room updates can arrive while the host is typing, including joins and readiness.
@@ -562,7 +564,7 @@ function render(){
   const saved=roomNameDraft?.code===state.code&&roomNameDraft?.submitted===state.name;
   if(!owner||roomNameDraft?.code!==state.code||saved)roomNameDraft=null;
 
-  const lobbyRoster=state.players.map(p=>`<div class="lobby-seat ${p.ready?'is-ready':'is-waiting'}"><div class="lobby-seat-monogram">${esc(p.name.slice(0,1).toUpperCase())}</div><div class="lobby-seat-detail"><strong>${esc(p.name)}${p.id===meId&&p.name!=='You'?` <span class="lobby-you">${esc(t('you'))}</span>`:''}</strong><small>${p.id===state.hostId?'Host · ':''}${p.connected?'Connected':'Offline'}</small></div><span class="lobby-seat-status">${p.ready?'Ready':'Not ready'}</span>${!kickPendingId&&kickEligible(p)?`<button class="lobby-kick" type="button" data-kick-id="${esc(p.id)}" data-kick-name="${esc(p.name)}" aria-label="Kick ${esc(p.name)}">Kick</button>`:''}</div>`).join('');
+  const lobbyRoster=state.players.map(p=>`<div class="lobby-seat ${p.ready?'is-ready':'is-waiting'}"><div class="lobby-seat-monogram">${esc(p.name.slice(0,1).toUpperCase())}</div><div class="lobby-seat-detail"><strong>${esc(p.name)}${p.id===meId&&p.name!=='You'?` <span class="lobby-you">${esc(t('you'))}</span>`:''}</strong><small>${p.id===state.hostId?'Host · ':''}${p.bot?'Bot':p.connected?'Connected':'Offline'}</small></div><span class="lobby-seat-status">${p.ready?'Ready':'Not ready'}</span>${!kickPendingId&&kickEligible(p)?`<button class="lobby-kick" type="button" data-kick-id="${esc(p.id)}" data-kick-name="${esc(p.name)}" aria-label="Kick ${esc(p.name)}">Kick</button>`:''}</div>`).join('');
   const keepOpen=id=>{
     const node=app.querySelector('#'+id);
     return node?.open&&node.dataset.room===state.code?'open':'';
@@ -593,7 +595,7 @@ function render(){
           <button id="guidedTutorialButton" type="button" class="small">${esc(t('tutorials'))}</button>
         </div>
       </section>
-      <section class="panel lobby-roster-panel">${rosterSettings(owner)}<div class="lobby-roster-head"><div><div class="section-title">Players</div><h2>${state.players.length} / ${state.maxPlayers??6} joined</h2></div><div class="lobby-roster-tools"><span class="lobby-ready-count">${readyCount} ready</span></div></div><div class="lobby-roster">${lobbyRoster}</div>${state.spectators?.length?`<p class="lobby-spectators">Spectators: ${state.spectators.map(p=>esc(p.name)).join(', ')}</p>`:''}<div class="lobby-ready-footer">${me?`<button id="ready" type="button" class="${state.players.find(p=>p.id===meId)?.ready?'':'primary'}">${state.players.find(p=>p.id===meId)?.ready?'✓ Ready · click to change':'Mark ready'}</button>`:'<span>Watching as spectator</span>'}${solo?`<button id="botStart" type="button" class="primary">${esc(t('playBots'))}</button>`:''}${owner?`<button id="start" type="button" class="primary" ${solo?'hidden':''} ${exampleLobby||state.players.length<2||waiting?'disabled':''}>Start match</button>`:''}</div><p class="lobby-detail">${exampleLobby?esc(t('sampleHelp')):solo?esc(t('soloHelp')):state.players.length<2?'Invite at least one more player to begin.':waiting?`${waiting} player${waiting!==1?'s':''} still preparing.`:'Everyone is ready. The host can start the match.'}</p></section>
+      <section class="panel lobby-roster-panel">${rosterSettings(owner)}<div class="lobby-roster-head"><div><div class="section-title">Players</div><h2>${state.players.length} / ${state.maxPlayers??6} joined</h2></div><div class="lobby-roster-tools"><span class="lobby-ready-count">${readyCount} ready</span></div></div><div class="lobby-roster">${lobbyRoster}</div>${state.spectators?.length?`<p class="lobby-spectators">Spectators: ${state.spectators.map(p=>esc(p.name)).join(', ')}</p>`:''}<div class="lobby-ready-footer">${me?`<button id="ready" type="button" class="${state.players.find(p=>p.id===meId)?.ready?'':'primary'}">${state.players.find(p=>p.id===meId)?.ready?'✓ Ready · click to change':'Mark ready'}</button>`:'<span>Watching as spectator</span>'}${canAddBots?`<button id="addBots" type="button" class="primary">${esc(t('playBots'))}</button>`:''}${owner?`<button id="start" type="button" class="primary" ${canAddBots?'hidden':''} ${exampleLobby||state.players.length<2||waiting?'disabled':''}>Start match</button>`:''}</div><p class="lobby-detail">${exampleLobby?esc(t('sampleHelp')):canAddBots?esc(t('soloHelp')):state.players.length<2?'Invite at least one more player to begin.':waiting?`${waiting} player${waiting!==1?'s':''} still preparing.`:owner&&window.URAMAKU_GAME.isSolo(state)?esc(t('soloHelp')):'Everyone is ready. The host can start the match.'}</p></section>
     </div>
   </div>`);
   localizeRoom();bindLanguageToggle();
@@ -631,7 +633,7 @@ function render(){
   document.getElementById('treasuryMode')?.addEventListener('change',e=>send('setTreasuryMode',{enabled:e.target.checked}));
   document.getElementById('treasuryCoinsPerPlayer')?.addEventListener('change',e=>send('setTreasuryMode',{coinsPerPlayer:Number(e.target.value)}));
   document.getElementById('ready')?.addEventListener('click',()=>send('ready',{ready:!state.players.find(p=>p.id===meId)?.ready}));
-  document.getElementById('botStart')?.addEventListener('click',()=>send('startGame',{bots:3}));
+  document.getElementById('addBots')?.addEventListener('click',()=>send('addBots'));
   document.getElementById('start')?.addEventListener('click',()=>send('startGame'));
   document.getElementById('lobbyRulesButton')?.addEventListener('click',showRules);
   document.getElementById('guidedTutorialButton')?.addEventListener('click',()=>{window.location.href='/tutorial.html';});

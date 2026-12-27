@@ -12,9 +12,10 @@ const reactions=require('../shared/reactions');
 const {startingEconomy}=require('./game');
 // The engine checks the submitted supply against the current starting hand.
 const supplies=new Set([2,3].flatMap(handSize=>startingEconomy({handSize}).supplies));
+const createsRoom=kind=>kind==='create'||kind==='createBots';
 const shapes={
   createRoom:{nickname:name}, joinRoom:{code,nickname:name}, joinSpectator:{code,nickname:name},
-  prepareEntry:{kind:value=>['create','join','spectator'].includes(value),code:optional(code),nickname:name},
+  prepareEntry:{kind:value=>createsRoom(value)||value==='join'||value==='spectator',code:optional(code),nickname:name},
   confirmEntry:{code,token:value=>typeof value==='string'&&/^[a-f0-9]{64}$/i.test(value),intentId:id},
   resumeSession:{code,token:value=>typeof value==='string'&&/^[a-f0-9]{64}$/i.test(value),intentId:optional(id)},
   listRooms:{query:optional(value=>typeof value==='string'&&value.length<=64&&!/[\u0000-\u001f\u007f-\u009f]/u.test(value)),offset:optional(value=>Number.isInteger(value)&&value>=0&&value<=1000000),subscribe:optional(boolean)},
@@ -30,7 +31,7 @@ const shapes={
   setRevealFactions:{enabled:boolean}, setTreasuryMode:{enabled:optional(boolean),coinsPerPlayer:optional(value=>supplies.has(value))},
   setChallengeTimer:{enabled:optional(boolean),seconds:optional(value=>Number.isInteger(value)&&value>=10&&value<=60)},
   setMaxPlayers:{maxPlayers:value=>Number.isInteger(value)&&value>=2&&value<=6},
-  ready:{ready:boolean}, startGame:{bots:optional(v=>v===3)}, rematch:{},
+  ready:{ready:boolean}, addBots:{}, startGame:{bots:optional(v=>v===3)}, rematch:{},
   action:{action:word,targetId:optional(id)},
   passChallenge:{}, challenge:{}, openCounter:{expectedDecision:id}, loseInfluence:{cardIndex:slot,deselect:optional(boolean)}, declineCounter:{},
   counter:{counter:word},
@@ -68,4 +69,4 @@ function onInput(socket,event,handler,guard){
     catch { return reject('The request could not be completed.'); }
   });
 }
-module.exports={onInput,validatePacket};
+module.exports={onInput,validatePacket,createsRoom};

@@ -124,6 +124,11 @@ function configureMaxPlayers(room,id,maxPlayers){
 const clone = x => JSON.parse(JSON.stringify(x));
 function shuffle(a) { for (let i=a.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 // Room setup and the reusable card deck
+// Bot seats count toward capacity. A second human makes this a multiplayer match,
+// even while one of the players is reconnecting or has lost their last card.
+function isSolo(room){
+  return room.players.some(p=>p.bot)&&room.players.filter(p=>!p.bot).length===1;
+}
 function defaultRoomName(name){return name==='You'?'Your room':`${name}'s room`;}
 function createGame(code, host) { return { code, name:defaultRoomName(host.name),visibility:'private',matchNumber:1,maxPlayers:MAX_PLAYERS,hostId: host.id, status:'lobby', challengeTimerEnabled:true,challengeDurationSeconds:15,revealFactions:false,shiki:false,seasons:false, treasuryMode:false, treasuryCoinsPerPlayer:ECONOMIES[2].supplies[0],treasuryCoins:null, totalCoins:null, economyWinThreshold:null, mandatoryPurge:false, turnNumber:0, roundNumber:0, lastTurnSeat:null, events:[],stateTransitionNumber:0,stateTransitions:[], cardMoveNumber:0, cardMoves:[], players:[host], spectators:[], deck:[], discard:[], revealedCards:[], sharedInvestigations:[], turn:0, pending:null, challengeLosses:[], log:[`${host.name} created the room.`], winner:null }; }
 // Each faction has its own LIFO order in the persisted arrays. No draw or
@@ -1238,7 +1243,7 @@ const commands={
     intrigueReveal:(r,id,d)=>revealIntrigue(r,id,d.cardIndex,d.deselect),intrigueSharing:(r,id,d)=>chooseIntrigueSharing(r,id,d.share,d.indices),
     sharePrivateIntel:(r,id,d)=>sharePrivateIntel(r,id,d.targetId,d.slot),endTurn:(r,id)=>requestEndTurn(r,id)
   };
-const api={commands,cardInput,MAX_PLAYERS,BASE_ROLES,ROLE_COPIES,CURSE_MIN_COINS,PUBLIC_LOG_LINES,defaultRoomName,startingEconomy,lobbySupply,wealthShortfall,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,earlyCounterOptions,openCounter,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,alignTurn,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,knownDecision,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
+const api={commands,cardInput,MAX_PLAYERS,BASE_ROLES,ROLE_COPIES,CURSE_MIN_COINS,PUBLIC_LOG_LINES,isSolo,defaultRoomName,startingEconomy,lobbySupply,wealthShortfall,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,earlyCounterOptions,openCounter,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,alignTurn,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,knownDecision,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
 
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.URAMAKU_GAME=api;

@@ -70,6 +70,56 @@ async function coldHome(browser,url){
   }finally{await page.close();}
 }
 
+// Exercise the real invite flow with two browsers and three additional human
+// sockets. Removing two bots must leave exactly one computer at the table.
+async function mixedLobby(server,browsers){
+  const pages=await Promise.all(browsers.map(browser=>browser.newPage({reducedMotion:'reduce'})));
+  const [owner,friend]=pages,clients=[],errors=[];
+  try{
+    for(const page of pages){
+      page.setDefaultTimeout(10000);
+      page.on('pageerror',error=>errors.push(error.message));
+      await page.goto(server.url);
+    }
+    await owner.locator('#playBots').click();
+    const code=(await owner.locator('.lobby-code').innerText()).trim();
+    const names=owner.locator('.lobby-seat-detail strong');
+    assert.deepEqual(await names.allTextContents(),['You','Mei','Akira','Sora']);
+    for(const name of ['Mei','Akira']){
+      owner.once('dialog',dialog=>dialog.accept());
+      await owner.locator('[data-kick-name="'+name+'"]').click();
+      await names.filter({hasText:name}).waitFor({state:'detached'});
+    }
+    await owner.reload();
+    await owner.locator('[data-kick-name="Sora"]').waitFor();
+    assert.deepEqual(await names.allTextContents(),['You','Sora']);
+    await friend.locator('#join').click();
+    await friend.locator('#entryNickname').fill('North');
+    await friend.locator('#entryCode').fill(code);
+    await friend.locator('[data-entry-action="player"]').click();
+    await friend.locator('#ready').click();
+    assert.equal(await friend.locator('[data-kick-id]').count(),0);
+    for(const nickname of ['East','South','West']){
+      const guest=await server.connect();
+      clients.push(guest);
+      assert((await guest.timeout(5000).emitWithAck('joinRoom',{nickname,code})).ok);
+      assert((await guest.timeout(5000).emitWithAck('ready',{ready:true})).ok);
+    }
+    await names.nth(5).waitFor();
+    await owner.locator('#start').click();
+    for(const page of pages){
+      await page.locator('.stage.table .seat').nth(5).waitFor();
+      assert.equal(await page.locator('#matchCode').innerText(),code);
+      assert.equal(await page.locator('.solo-label').count(),0);
+    }
+    assert.deepEqual(errors,[]);
+    console.log('Mixed lobby passed: kicked two bots, reloaded, invited four players and dealt six hands.');
+  }finally{
+    for(const client of clients)client.disconnect();
+    await Promise.all(pages.map(page=>page.close()));
+  }
+}
+
 async function match(server,browsers,factions){
   const a=await server.connect(),b=await server.connect();
   const send=async(client,event,data)=>{
@@ -195,6 +245,7 @@ async function main(){
     for(let i=0;i<2;i++)browsers.push(await chromium.launch({channel:'chrome',headless:true}));
     await coldHome(browsers[0],server.url);
     await guidedPortraits(browsers[0],server.url);
+    await mixedLobby(server,browsers);
     await match(server,browsers,false);
     await match(server,browsers,true);
   }finally{

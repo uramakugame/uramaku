@@ -5,7 +5,7 @@ const http=require('http');
 const express=require('express');
 const {Server}=require('socket.io');
 const {tokenHash,tokenMatches}=require('./session');
-const {onInput}=require('./socket-input');
+const {onInput,createsRoom}=require('./socket-input');
 const {RoomStore}=require('./room-store');
 const {RoomTransitions}=require('./room-transitions');
 const game=require('./game');
@@ -212,7 +212,7 @@ function nextCode(){
 function seat(id,name,ready=false){return {id,name:name.trim(),coins:0,influences:[],alive:true,ready,connected:true,commandSequence:0};}
 function validateJoin(room,name,spectator=false){
   if(!room)return {ok:false,error:'Room not found.'};
-  if(room.players.some(p=>p.bot))return {ok:false,error:'This is a solo game.'};
+  if(room.status!=='lobby'&&game.isSolo(room))return {ok:false,error:'This is a solo game.'};
   if(!spectator&&room.status!=='lobby')return {ok:false,error:'This game has already started. Join as a spectator instead.'};
   if(spectator&&(room.spectators||[]).length>=config.maxSpectators)return {ok:false,error:'This room has reached its spectator limit.'};
   if(!spectator&&room.players.length>=Math.min(game.MAX_PLAYERS,room.maxPlayers??game.MAX_PLAYERS))return {ok:false,error:'This room is full.'};
@@ -221,10 +221,15 @@ function validateJoin(room,name,spectator=false){
 }
 function enter(socket,{code,name,id,kind,hash},consumeIntent){
   let result;
-  if(kind==='create'){
+  if(createsRoom(kind)){
     if(rooms.size>=config.maxRooms)return {ok:false,error:'The server is full. Please try again later.'};
     if(rooms.has(code))return {ok:false,error:'This entry has expired. Please try again.'};
     const room=game.createGame(code,seat(id,name,true));room.seatTokens=new Map([[id,hash]]);
+    // Store the whole initial roster in the same commit as the host seat.
+    // Recovering a lost confirmation must never re-add kicked bots.
+    if(kind==='createBots'){
+      const added=bots.add(room,id);if(!added.ok)return added;
+    }
     result=transitions.create(room,{consumeIntent});
   }else{
     result=transitions.run(code,null,'entry',{},room=>{
@@ -306,9 +311,10 @@ io.on('connection',socket=>{
   },cb));
   onEntry('prepareEntry',(data,cb)=>{
     if(guardEntry(cb))return;
-    if(data.kind==='create'&&rooms.size>=config.maxRooms)return cb({error:'The server is full. Please try again later.'});
-    const code=data.kind==='create'?nextCode():data.code?.trim().toUpperCase();
-    if(data.kind!=='create'){const valid=validateJoin(rooms.get(code),data.nickname,data.kind==='spectator');if(!valid.ok)return cb({error:valid.error});}
+    const creating=createsRoom(data.kind);
+    if(creating&&rooms.size>=config.maxRooms)return cb({error:'The server is full. Please try again later.'});
+    const code=creating?nextCode():data.code?.trim().toUpperCase();
+    if(!creating){const valid=validateJoin(rooms.get(code),data.nickname,data.kind==='spectator');if(!valid.ok)return cb({error:valid.error});}
     const token=randomBytes(32).toString('hex'),intent={id:randomUUID(),code,kind:data.kind,seatId:randomUUID(),name:data.nickname.trim(),tokenHash:tokenHash(token),expiresAt:Date.now()+120000};
     store.prepareEntry(intent);cb({code,resumeToken:token,intentId:intent.id});
   });
@@ -334,7 +340,10 @@ io.on('connection',socket=>{
     const code=socket.data.room,id=socket.data.playerId,room=rooms.get(code);
     if(!room||!member(room,id))return cb({error:'You are not in a room.'});
     expireRoom(code);
-    const closing=room.hostId===id&&((room.status==='lobby'&&room.players.length===1)||room.players.some(p=>p.bot));
+    // An offline human can still reclaim their seat and inherit ownership.
+    // A forfeited seat or a bot cannot keep an otherwise abandoned table alive.
+    const closing=room.hostId===id&&(room.status==='lobby'||room.players.some(p=>p.bot))&&
+      !room.players.some(p=>!p.bot&&p.id!==id&&room.seatTokens.has(p.id));
     const result=transitions.run(code,id,'leaveRoom',data,next=>{
       const p=next.players.find(p=>p.id===id);
       if(next.status==='playing'&&p?.alive){const r=game.forfeitPlayer(next,id);if(!r.ok)return r;}
@@ -394,16 +403,21 @@ io.on('connection',socket=>{
     const result=require('./rematch').returnToLobby(room,id);
     return result.ok?applyLobbyFeatures(room):result;
   },cb));
+  on('addBots',(data,cb)=>run(socket,'addBots',data,(room,id)=>bots.add(room,id),cb));
   on('startGame',(data,cb)=>run(socket,'startGame',data,(room,id)=>{
     if(room.hostId!==id)return {ok:false,error:'Only the host can start the game.'};
     if(room.status!=='lobby')return {ok:false,error:'This match has already started.'};
+    // Older clients add the three bots at start, before any friends join.
     if(data.bots===3){const added=bots.add(room,id);if(!added.ok)return added;}
     if(room.players.length<2)return {ok:false,error:'At least 2 players are required.'};
     if(room.players.length>Math.min(game.MAX_PLAYERS,room.maxPlayers??game.MAX_PLAYERS))return {ok:false,error:'Room capacity exceeded.'};
     if(room.players.some(p=>p.connected===false))return {ok:false,error:'Everyone must be connected to start.'};
     if(room.players.some(p=>!p.ready))return {ok:false,error:'Everyone must be ready.'};
     if(room.shiki&&!runtime.shikiEnabled)return {ok:false,error:'This setting is unavailable.'};
-    game.startGame(room,{shuffleSeats:data.bots!==3});return {ok:true};
+    const solo=game.isSolo(room);
+    // After a transfer or a rematch the sole remaining human may be seated last.
+    if(solo)room.players.sort((a,b)=>Number(!!a.bot)-Number(!!b.bot));
+    game.startGame(room,{shuffleSeats:!solo});return {ok:true};
   },cb));
   const actions=game.commands;
   for(const [event,operation] of Object.entries(actions))on(event,(data,cb)=>run(socket,event,data,(room,id,now)=>operation(room,id,data,now),cb));

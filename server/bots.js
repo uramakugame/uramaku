@@ -36,8 +36,8 @@ function thinkTime(room){
   if(q.stage==='challenge'){
     // Keep the first response readable, then let quiet passes go by quickly.
     if(q.passedBy?.length)return 700;
-    const host=room.players.find(p=>!p.bot&&p.alive);
-    if(host&&host.id!==q.claimantId)return q.targetId===host.id?3000:2400;
+    const humans=room.players.filter(p=>!p.bot&&p.alive&&p.id!==q.claimantId);
+    if(humans.length)return humans.some(p=>p.id===q.targetId)?3000:2400;
   }
   return 1400;
 }

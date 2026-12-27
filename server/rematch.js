@@ -5,10 +5,14 @@ const game=require('./game');
 function returnToLobby(room,requesterId){
  if(room.status!=='finished')return{ok:false,error:'The match must finish before playing again.'};
  if(room.hostId!==requesterId)return{ok:false,error:'Only the owner can return the room to the lobby.'};
- const players=room.players.filter(p=>room.seatTokens.has(p.id));
+ const players=room.players.filter(p=>p.bot||room.seatTokens.has(p.id));
  const owner=players.find(p=>p.id===requesterId);
  if(!owner)return{ok:false,error:'You are not in this room.'};
- const clean=p=>({id:p.id,name:p.name,coins:0,influences:[],alive:true,ready:false,connected:p.connected===true,commandSequence:p.commandSequence||0});
+ const clean=p=>({
+   id:p.id,name:p.name,coins:0,influences:[],alive:true,
+   ...(p.bot?{bot:true,ready:true,connected:true,commandSequence:0}
+     :{ready:false,connected:p.connected===true,commandSequence:p.commandSequence||0})
+ });
  const next=game.createGame(room.code,clean(owner));
  for(const key of ['name','visibility','maxPlayers','shiki','seasons','cast','handSize','revealFactions','treasuryMode','treasuryCoinsPerPlayer','challengeTimerEnabled','challengeDurationSeconds'])if(key in room)next[key]=room[key];
  next.treasuryCoinsPerPlayer=game.lobbySupply(next);

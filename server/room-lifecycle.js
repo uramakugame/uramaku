@@ -1,11 +1,12 @@
 'use strict';
+const {isSolo}=require('./game');
 // These timestamps are internal snapshot metadata, never public activity/chat.
 function connected(room){return [...room.players,...(room.spectators||[])].some(p=>!p.bot&&p.connected===true);}
 const EMPTY_MATCH_TTL_MS=5*60*1000;
 // Keep the human match grace period independent of lobby and solo settings.
 function emptySinceKey(room){
   if(connected(room))return null;
-  if(room.status==='lobby'||room.players.some(p=>p.bot))return 'emptyLobbySince';
+  if(room.status==='lobby'||isSolo(room))return 'emptyLobbySince';
   return room.status==='playing'?'emptyMatchSince':null;
 }
 function needsUpdate(room){

@@ -1,5 +1,6 @@
 'use strict';
 const {isIP}=require('node:net');
+const {createsRoom}=require('./socket-input');
 function integer(env,key,fallback,min=1,max=1000000){
   if(env[key]===undefined||env[key]==='')return fallback;
   const n=Number(env[key]);if(!Number.isSafeInteger(n)||n<min||n>max)throw Error(`Invalid ${key}`);return n;
@@ -64,7 +65,7 @@ class AbuseGuard{
     const ip=address(socket,this.config.trustedProxyHops,this.config.trustRailwayProxy),c=this.config;
     if(!this.take(`ip:${ip}:packets`,c.ipPackets,1000)||!this.take(`socket:${socket.id}:packets`,c.packets,1000))return false;
     let group,limit,period=60000;
-    if(event==='createRoom'||event==='prepareEntry'&&data?.kind==='create'){group='create';limit=c.create;period=600000;}
+    if(event==='createRoom'||event==='prepareEntry'&&createsRoom(data?.kind)){group='create';limit=c.create;period=600000;}
     else if(['prepareEntry','confirmEntry','joinRoom','joinSpectator','resumeSession'].includes(event)){group='entry';limit=c.entry;}
     else if(event==='listRooms'){group='browse';limit=c.browse;}
     else if(event==='reaction'){

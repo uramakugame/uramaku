@@ -135,7 +135,10 @@ async function main(){
       ['lord','courtesan','kingpin','assassin','abbot','shrineMaiden'],
       ['lord','courtesan','kingpin','assassin','abbot','shrineMaiden','swordsman']
     ])assert(host.send('setShiki',{enabled:true,handSize:2,cast}).error);
-    h.click('#botStart');send();
+    h.click('#addBots');send();
+    assert.equal(latest().room.status,'lobby');
+    assert.equal(h.app.querySelectorAll('.lobby-seat').length,4);
+    h.click('#start');send();
     assert.equal(s.rooms.get(code).totalCoins,24);
     assert.equal(s.store.loadAll()[0].totalCoins,24);
     assert.equal(latest().room.economyWinThreshold,14);

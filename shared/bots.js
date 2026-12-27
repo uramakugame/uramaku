@@ -24,15 +24,15 @@ function add(room,id){
 // Identify a single seat that can respond now, including simultaneous decisions.
 function actor(room){
   if(room.status!=='playing'||!room.players.some(p=>p.bot))return;
-  const host=room.players.find(p=>p.id===room.hostId);
-  if(!host?.connected)return;
+  const humans=room.players.filter(p=>!p.bot);
+  if(!humans.some(p=>p.connected))return;
   const bots=room.players.filter(p=>p.bot&&p.alive);
   const eligible=id=>bots.find(p=>p.id===id)?.id;
   if(room.challengeLosses?.length)return room.challengeLosses.map(q=>eligible(q.loserId)).find(Boolean);
   const q=room.pending;
   if(!q){
     // Leave the private reveal up until the human closes it.
-    if(host.alive&&host.lastInvestigation)return;
+    if(humans.some(p=>p.alive&&p.connected&&p.lastInvestigation))return;
     return eligible(room.players.filter(p=>p.alive)[room.turn]?.id);
   }
   switch(q.kind){

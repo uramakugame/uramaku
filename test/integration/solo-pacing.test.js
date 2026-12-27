@@ -45,6 +45,9 @@ for(const action of ['earn','tax']){
   assert.equal(bots.delay(room,0),3000);
   room.pending.targetId='c';
   assert.equal(bots.delay(room,0),2400);
+  room.players.push({id:'friend',alive:true});
+  room.pending.targetId='friend';
+  assert.equal(bots.delay(room,0),3000,'Give any targeted human the same time to respond');
   room.pending.passedBy=['c'];
   assert.equal(bots.delay(room,0),700);
   room.pending={kind:'deckChoice',purpose:'proof'};
