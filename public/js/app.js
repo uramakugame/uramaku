@@ -412,7 +412,7 @@ function openEntryDialog(mode){
   if(!creating&&(!room||room.length!==4)){error.textContent='Enter the four-character room code.';error.hidden=false;code.focus();return;}
   error.hidden=true;submitting=true;
   form.querySelectorAll('[data-entry-action]').forEach(b=>b.disabled=true);
-  const fail=message=>{backdrop.classList.remove('solo-starting');submitting=false;form.querySelectorAll('[data-entry-action]').forEach(b=>b.disabled=false);error.textContent=window.URAMAKU_I18N?.translate(message,referenceLanguage)||message;error.hidden=false;};
+  const fail=message=>{submitting=false;form.querySelectorAll('[data-entry-action]').forEach(b=>b.disabled=false);error.textContent=window.URAMAKU_I18N?.translate(message,referenceLanguage)||message;error.hidden=false;};
   const kind=creating?(options.bots?'createBots':'create'):action==='spectator'?'spectator':'join';
   socket.emit('prepareEntry',{kind,nickname,...(creating?{}:{code:room})},prepared=>{
    if(!backdrop.isConnected)return;
@@ -430,17 +430,9 @@ function openEntryDialog(mode){
    };confirm();
   });
  };
- if(creating&&options.bots){
-   backdrop.classList.add('solo-starting');
-   // The room opens with all four seats ready. Only Start match deals cards.
-   nick.value='You';
-   form.querySelector('#roomEntryTitle').textContent=t('playBots')+'…';
-   form.querySelector('[data-entry-action="create"]').textContent=t('playBots');
-   submit('create');
- }
  form.addEventListener('submit',e=>{e.preventDefault();submit(creating?'create':'player');});
  form.querySelector('[data-entry-action="spectator"]')?.addEventListener('click',()=>submit('spectator'));
- if(!options.bots)nick.focus();
+ nick.focus();
 }
 function copyRoomCode(button){
  if(!state?.code||!navigator.clipboard?.writeText)return;

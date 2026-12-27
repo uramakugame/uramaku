@@ -49,7 +49,7 @@ To publish a new approved edition, run `split -b 10800000 -a 1 filename.pdf rule
 
 How to Play opens first. Actions always comes first in the tab order. Seasons, Factions and Riot appear when enabled in that room. Each browser tab remembers the last guide page separately for setup and the current match. A rematch starts on How to Play. The Actions tab shows base rules in the lobby. During play it updates the affected actions and counters for the current season. The guide follows the selected characters and treasury state. Reading the guide does not pause the challenge timer.
 
-**Play with 3 bots** opens a private lobby with **You**, Mei, Akira and Sora already seated. Share the code to invite friends. Bots are ready immediately and count toward the six seats. The host can kick any bot before the match. For example, remove two bots to play with four friends and one bot. Once everyone is ready, select **Start match**. In an empty private lobby, **Play with 3 bots** seats the bots and leaves the lobby open.
+**Play with 3 bots** asks for your nickname just like **Create room**. Once you submit it, you and three bots are seated in a private lobby. Share the code to invite friends. Bots are ready immediately and count toward the six seats. The host can kick any bot before the match. For example, remove two bots to play with four friends and one bot. Once everyone is ready, select **Start match**. In an empty private lobby, **Play with 3 bots** seats the bots and leaves the lobby open.
 
 A solo match starts with the human player. With friends, seats shuffle as usual. The remaining bots stay for a rematch. Another human can inherit the room if the host leaves.
 

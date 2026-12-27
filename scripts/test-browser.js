@@ -82,9 +82,16 @@ async function mixedLobby(server,browsers){
       await page.goto(server.url);
     }
     await owner.locator('#playBots').click();
+    await owner.locator('#entryNickname').waitFor();
+    assert.equal(await owner.locator('#entryNickname').inputValue(),'');
+    await owner.keyboard.press('Escape');
+    await owner.locator('#roomEntryDialog').waitFor({state:'detached'});
+    await owner.locator('#playBots').click();
+    await owner.locator('#entryNickname').fill('Hana');
+    await owner.locator('[data-entry-action="create"]').click();
     const code=(await owner.locator('.lobby-code').innerText()).trim();
     const names=owner.locator('.lobby-seat-detail strong');
-    assert.deepEqual(await names.allTextContents(),['You','Mei','Akira','Sora']);
+    assert.deepEqual(await names.allTextContents(),['Hana (you)','Mei','Akira','Sora']);
     for(const name of ['Mei','Akira']){
       owner.once('dialog',dialog=>dialog.accept());
       await owner.locator('[data-kick-name="'+name+'"]').click();
@@ -92,12 +99,13 @@ async function mixedLobby(server,browsers){
     }
     await owner.reload();
     await owner.locator('[data-kick-name="Sora"]').waitFor();
-    assert.deepEqual(await names.allTextContents(),['You','Sora']);
+    assert.deepEqual(await names.allTextContents(),['Hana (you)','Sora']);
     await friend.locator('#join').click();
     await friend.locator('#entryNickname').fill('North');
     await friend.locator('#entryCode').fill(code);
     await friend.locator('[data-entry-action="player"]').click();
     await friend.locator('#ready').click();
+    assert.equal(await friend.locator('.lobby-seat-detail strong').first().textContent(),'Hana');
     assert.equal(await friend.locator('[data-kick-id]').count(),0);
     for(const nickname of ['East','South','West']){
       const guest=await server.connect();

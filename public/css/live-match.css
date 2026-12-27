@@ -1,7 +1,5 @@
 /* Room controls sit above the board, leaving the center for decisions. */
-.room-entry-backdrop.solo-starting .room-entry-dialog>:not(.room-entry-dialog-head),.lobby-ready-footer #start[hidden] {display:none}
-.room-entry-backdrop.solo-starting {cursor:progress;animation:show-solo-progress .15s .25s backwards}
-@keyframes show-solo-progress {from{opacity:0}to{opacity:1}}
+.lobby-ready-footer #start[hidden] {display:none}
 .lobby-entry-buttons #playBots {grid-column:1/-1;background:#203c35;color:#fff3db;border-color:#617567}
 .lobby-entry-buttons #playBots:hover {background:#2b5147}
 .live-match {--live-tools:56px;background:#132825;min-height:100svh}
