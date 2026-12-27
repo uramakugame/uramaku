@@ -17,44 +17,18 @@ const roomGuide=window.URAMAKU_GUIDE.create({document,getRoom:()=>state,getLangu
 function showRules(){roomGuide.toggle();}
 const roleTooltips=window.URAMAKU_TOOLTIPS.install({getState:()=>state,getLanguage:()=>referenceLanguage});
 const reactionSession=window.URAMAKU_PLAYER_REACTIONS.install({container:app,socket,getRoom:()=>state,getYou:()=>me,getLanguage:()=>referenceLanguage,clock:()=>Date.now()+serverClockOffset,report:message=>show(message)});
-function artworkButton(){
- return '<button type="button" class="small" id="matchArtwork"></button>';
-}
-function bindArtworkButton(){
- const button=app.querySelector('#matchArtwork'),art=window.URAMAKU_ARTWORK;
- function label(){
-   const current=t(art.ember?'emberArt':'ivoryArt');
-   button.textContent=current+' ⇄';
-   button.title=t(art.ember?'switchToIvory':'switchToEmber');
-   button.setAttribute('aria-label',current+'. '+button.title);
- }
- label();
- button.onclick=()=>{
-   // Swap only known face images in place. Preserve selections, timers,
-   // animation nodes and every hidden influence on the shared table.
-   const replacements=art.toggle();
-   for(const scope of [document,app.querySelector('#liveBoard')?.shadowRoot]){
-     if(!scope)continue;
-     for(const image of scope.querySelectorAll('img')){
-       const next=replacements.get(image.getAttribute('src'));
-       if(next)image.setAttribute('src',next);
-     }
-   }
-   label();
- };
-}
 function matchToolbar(){
  const kicks=state.players.filter(kickEligible).map(p=>`<button type="button" data-kick-id="${esc(p.id)}">Kick ${esc(p.name)}</button>`).join('');
  const solo=state.players.some(p=>p.bot);
  return `${solo?'<span class="solo-label">Solo · 3 bots</span>':`<button type="button" id="matchCode" aria-label="Copy room code">${esc(state.code)}</button>`}
-   <div class="live-tools-end">${kicks}${rematchButtonMarkup()}${artworkButton()}<button type="button" id="matchRules">${esc(t('howTo'))}</button>
+   <div class="live-tools-end">${kicks}${rematchButtonMarkup()}<button type="button" id="matchRules">${esc(t('howTo'))}</button>
    </div><button type="button" id="matchExit">${esc(t('leaveMatch'))}</button>`;
 }
 function bindMatchToolbar(){
  app.querySelector('#matchCode')?.addEventListener('click',event=>copyRoomCode(event.currentTarget));
  app.querySelector('#matchRules').onclick=showRules;
  app.querySelector('#matchExit').onclick=exitCurrentRoom;
- bindKickControls();bindRematchButtons();bindArtworkButton();
+ bindKickControls();bindRematchButtons();
 }
 let announcedWinnerRoom=null,rematchPending=false;
 let targetSelectionAction=null;
@@ -669,7 +643,7 @@ function render(){
  // Keep the event stream in the snapshots for announcements and animations.
  const roomControls=`<div class="game-room-code panel"><div class="room-code-heading"><span class="section-title">ROOM CODE</span><strong class="room-code-value" aria-label="Room code">${esc(state.code)}</strong></div><div class="room-code-controls"><button id="copy" class="small" type="button">Copy code</button><button id="exitRoom" class="small" type="button">Leave room</button></div></div>`;
  const actions=`<section class="panel game-actions-panel"><div class="row" style="justify-content:space-between"><div class="section-title">Actions</div></div><div class="actions">${window.URAMAKU_PANELS.actions({room:state,you:me,lang:referenceLanguage})}</div><button id="rulesButton" class="small actions-rules-bottom">${esc(t('howTo'))}</button></section>`;
- const board=`<section class="panel game-players-panel"><div class="game-board-header${state.treasuryMode?' has-treasury':''}"><div class="section-title">Players & Influences</div>${window.URAMAKU_PANELS.boardTreasury({room:state,lang:referenceLanguage})}<div class="row game-board-controls">${rematchButtonMarkup()}${artworkButton()}${languageToggleMarkup()}${window.URAMAKU_PLAYER_REACTIONS.controls({room:state,you:me,lang:referenceLanguage})}</div></div>${mandatoryPurgeExplainer()}${window.URAMAKU_PANELS.board({room:state,you:me,lang:referenceLanguage,players})}${state.spectators?.length?`<div class="spectator-list"><b>Spectators:</b> ${state.spectators.map(s=>`${esc(s.name)}${s.connected?'':' (disconnected)'}`).join(' · ')}</div>`:''}</section>`;
+ const board=`<section class="panel game-players-panel"><div class="game-board-header${state.treasuryMode?' has-treasury':''}"><div class="section-title">Players & Influences</div>${window.URAMAKU_PANELS.boardTreasury({room:state,lang:referenceLanguage})}<div class="row game-board-controls">${rematchButtonMarkup()}${languageToggleMarkup()}${window.URAMAKU_PLAYER_REACTIONS.controls({room:state,you:me,lang:referenceLanguage})}</div></div>${mandatoryPurgeExplainer()}${window.URAMAKU_PANELS.board({room:state,you:me,lang:referenceLanguage,players})}${state.spectators?.length?`<div class="spectator-list"><b>Spectators:</b> ${state.spectators.map(s=>`${esc(s.name)}${s.connected?'':' (disconnected)'}`).join(' · ')}</div>`:''}</section>`;
  app.innerHTML=shell(`<div class="game-layout live-layout">
    <aside class="game-actions-sidebar">${roomControls}${actions}</aside>
    <div class="game-main">${renderActionFlow()}${board}</div>
@@ -718,7 +692,7 @@ function render(){
  window.URAMAKU_FEEDBACK.decorateActions(app,{room:state,you:me,lang:referenceLanguage});
  updateChallengeCountdown();
  positionActionAnnouncements();
- bindRematchButtons();bindArtworkButton();localizeRoom();bindLanguageToggle();
+ bindRematchButtons();localizeRoom();bindLanguageToggle();
  if($('#copy'))$('#copy').onclick=e=>copyRoomCode(e.currentTarget);
  if($('#exitRoom'))$('#exitRoom').onclick=exitCurrentRoom;
  if($('#revealFactions'))$('#revealFactions').onchange=e=>send('setRevealFactions',{enabled:e.target.checked});

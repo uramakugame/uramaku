@@ -34,30 +34,6 @@ function fixture(){
   g.startGame(r,{shuffleSeats:false});
   return r;
 }
-for(const lang of ['en','jp']){
-  const r=fixture(),p=r.players[0],h=roomHarness(lang,lang==='jp',true);
-  p.influences=['lord','shrineMaiden','assassin'];
-  h.value("roomCode='LIVE'");
-  const paint=()=>h.handlers.state({room:g.publicState(r),you:g.privateState(r,p.id)});
-  const find=selector=>h.app.querySelector(selector);
-  const sources=()=>h.app.querySelectorAll('img').map(el=>el.getAttribute('src'));
-  paint();
-  if(lang==='en')h.click('.face[data-value="tax"]');
-  const before=sources(),prompt=find('.prompt');
-  assert(before.some(src=>src.startsWith('/assets/card-backs/')));
-  assert.match(find('#matchArtwork').textContent,lang==='en'?/Ink on Ivory/:/象牙色と墨/);
-  h.click('#matchArtwork');
-  assert.match(find('#matchArtwork').textContent,lang==='en'?/Ember/:/残り火/);
-  assert.equal(find('.prompt'),prompt);
-  assert.deepEqual(sources(),before.map(src=>src.replace(/^\/assets\/portraits\/(\w+)\.(jpg|png)$/,'/assets/portraits/ember/$1.webp')));
-  assert.equal(new Set(sources().filter(src=>src.endsWith('.webp'))).size,8);
-  if(lang==='en')h.click('[data-do="back"]');
-  paint();
-  assert(sources().includes('/assets/portraits/ember/assassin.webp'));
-  h.click('#matchArtwork');
-  assert.deepEqual(sources().filter(src=>src.includes('/portraits/')),before.filter(src=>src.includes('/portraits/')));
-  assert.deepEqual(h.sent,[]);
-}
 {
   const r=fixture(),p=r.players[0];
   p.coins=1;p.influences=['swordsman','assassin','abbot'];

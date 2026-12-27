@@ -1,11 +1,11 @@
 /* The original card exports retain their complete printed rules. Frame only
    the illustration inside the shared card and action components. */
-.room-role-card:is(.portrait-shrineMaiden,.portrait-abbot)>img[src$=".png"] {
+.room-role-card:is(.portrait-shrineMaiden,.portrait-abbot)>img {
   object-fit:cover!important;object-position:50% 0!important;width:100%!important;height:100%!important;
   transform-origin:50% 0;transform:scale(1.21) translateY(-3.6%);clip-path:inset(0 0 29% 0);
 }
 .room-role-card:is(.portrait-shrineMaiden,.portrait-abbot)>.role-card-bottom {z-index:1}
-img:is(.portrait-shrineMaiden,.portrait-abbot)[src$=".png"],.move:is([data-value=divinate],[data-value=curse]) img[src$=".png"],
+img:is(.portrait-shrineMaiden,.portrait-abbot),.move:is([data-value=divinate],[data-value=curse]) img,
 .action-flight[src$="/abbot.png"],.action-flight[src$="/shrineMaiden.png"] {
   object-fit:cover!important;object-position:50% 4%!important;
 }

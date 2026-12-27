@@ -145,21 +145,7 @@ async function match(server,browsers,factions){
       assert(await button.evaluate(el=>el===document.activeElement));
     }else assert(await owner.locator('#matchRules').isVisible());
   }
-  const art=owner.locator('#matchArtwork');
-  const portraits='img[src^="/assets/portraits/ember/"]';
-  await art.click();
-  assert.equal(await owner.evaluate(()=>localStorage.getItem('uramaku-artwork')),'ember');
-  assert.equal(await owner.locator('.self .cards '+portraits).count(),3);
-  assert.equal(await owner.locator('.dock .move '+portraits).count(),8);
-  assert.equal(await peer.locator(portraits).count(),0);
-  await checkPortraits(owner,'.self .cards .room-role-card>img',3,'50% 10%');
-  await checkPortraits(owner,'.dock .move img',8,'50% 14%');
   await owner.setViewportSize({width:390,height:844});
-  await owner.locator('#matchMenuToggle').tap();
-  await art.tap();
-  await owner.locator('#matchControls').waitFor({state:'hidden'});
-  assert.equal(await owner.locator(portraits).count(),0);
-  await checkPortraits(owner,'.self .cards .room-role-card>img',3,'50% 10%','50% 0px');
   await owner.locator('#matchMenuToggle').tap();
   await owner.locator('#matchRules').waitFor();
   await owner.locator('#matchRules').tap();
