@@ -202,6 +202,7 @@
         finish?.();
       };
       const started=cards.animate(el,{kind:'replace',fromRole:own?old.you.influences[move.slot]:move.shownRole,
+        fromArt:own?old.you.influenceArt?.[move.slot]:move.shownArt,
         oldFaction:faction(old.room.players.find(x=>x.id===p.id),move.slot),faction:faction(p,move.slot),
         reveal:own,revealDiscard:!own&&!!move.shownRole,onComplete:complete});
       if(!started)complete();

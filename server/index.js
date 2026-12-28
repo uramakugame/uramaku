@@ -45,6 +45,7 @@ function applyLobbyFeatures(room){
   return {ok:true};
 }
 for(const room of store.loadAll()){
+  if(runtime.previews)game.assignCardArt(room);
   for(const p of [...room.players,...(room.spectators||[])])p.connected=!!p.bot;
   rooms.set(room.code,room);
   if(room.status==='lobby'&&room.shiki&&(!runtime.shikiEnabled||!game.validShikiCast(room.cast,room.handSize))){
@@ -417,7 +418,7 @@ io.on('connection',socket=>{
     const solo=game.isSolo(room);
     // After a transfer or a rematch the sole remaining human may be seated last.
     if(solo)room.players.sort((a,b)=>Number(!!a.bot)-Number(!!b.bot));
-    game.startGame(room,{shuffleSeats:!solo});return {ok:true};
+    game.startGame(room,{shuffleSeats:!solo,illustrated:runtime.previews});return {ok:true};
   },cb));
   const actions=game.commands;
   for(const [event,operation] of Object.entries(actions))on(event,(data,cb)=>run(socket,event,data,(room,id,now)=>operation(room,id,data,now),cb));

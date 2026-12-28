@@ -79,6 +79,7 @@
  function openingDeal(room){
   return (room?.players||[]).flatMap((p,seat)=>Array.from({length:p.influenceCount},(_,slot)=>({id:p.id,kind:'deal',slot,faction:room.revealFactions?p.influenceFactions?.[slot]:null,delay:seat*75+slot*120})));
  }
+ function origin(role,art){return art?{fromRole:role,fromArt:art}:{fromRole:role};}
  function changes(before,after,oldYou,you,replacementChoice=null){
   const result={sounds:[],coins:[],transfers:[],targets:[],cards:[],attacks:[],flips:[],motions:[],intel:[]};
   if(!before||before.code!==after?.code)return result;
@@ -152,7 +153,7 @@
    for(let index=oldLost;index<lost.length;index++){
     const role=lost[index].role,revealDiscard=!Object.values(previous).includes(role);
     const faction=before.revealFactions?after.roles?.[role]?.factionId:null;
-    result.motions.push({id:p.id,kind:'loss',revealIndex:index,fromRole:role,revealDiscard,oldFaction:faction});
+    result.motions.push({id:p.id,kind:'loss',revealIndex:index,...origin(role,lost[index].art),revealDiscard,oldFaction:faction});
     if(revealDiscard)result.flips.push({id:p.id,kind:'loss',revealIndex:index,faction});
    }
   }
@@ -160,35 +161,37 @@
    if(card.type==='draw')result.flips.push({id:card.id,kind:'draw'});
    if(card.type==='replace'&&ownHand){
     const index=you.influenceSlots?you.influenceSlots.indexOf(card.slot):card.slot;
-    if(index>=0&&oldYou.influences[index])result.flips.push({id:card.id,kind:'replace',slot:card.slot,fromRole:oldYou.influences[index]});
+    if(index>=0&&oldYou.influences[index])result.flips.push({id:card.id,kind:'replace',slot:card.slot,...origin(oldYou.influences[index],oldYou.influenceArt?.[index])});
    }
   }
   const missedExchanges=(after.cardMoveNumber||0)-(before.cardMoveNumber||0)>1;
   for(const move of missedExchanges?[]:after.cardMoves||[]){
    if(move.number<=(before.cardMoveNumber||0))continue;
    const previous=visibleRoles(before,oldYou,move.playerId),oldPlayer=before.players?.find(p=>p.id===move.playerId),nextPlayer=after.players?.find(p=>p.id===move.playerId);
-   result.motions.push({id:move.playerId,kind:'replace',slot:move.slot,fromRole:move.shownRole||previous[move.slot]||null,revealDiscard:!!move.shownRole&&!previous[move.slot],oldFaction:before.revealFactions?oldPlayer?.influenceFactions?.[move.slot]:null,faction:after.revealFactions?nextPlayer?.influenceFactions?.[move.slot]:null});
+   result.motions.push({id:move.playerId,kind:'replace',slot:move.slot,...origin(move.shownRole||previous[move.slot]||null,move.shownArt||visibleArt(before,oldYou,move.playerId)[move.slot]),revealDiscard:!!move.shownRole&&!previous[move.slot],oldFaction:before.revealFactions?oldPlayer?.influenceFactions?.[move.slot]:null,faction:after.revealFactions?nextPlayer?.influenceFactions?.[move.slot]:null});
   }
   for(const card of result.cards){
    if(card.type==='replace'&&!missedExchanges&&!result.motions.some(m=>m.id===card.id&&m.slot===card.slot)){
     const index=you?.influenceSlots?you.influenceSlots.indexOf(card.slot):card.slot;
     const oldPlayer=before.players?.find(p=>p.id===card.id),nextPlayer=after.players?.find(p=>p.id===card.id);
-    result.motions.push({id:card.id,kind:'replace',slot:card.slot,fromRole:oldYou?.influences?.[index]||null,oldFaction:before.revealFactions?oldPlayer?.influenceFactions?.[index]:null,faction:after.revealFactions?nextPlayer?.influenceFactions?.[index]:null});
+    result.motions.push({id:card.id,kind:'replace',slot:card.slot,...origin(oldYou?.influences?.[index]||null,oldYou?.influenceArt?.[index]),oldFaction:before.revealFactions?oldPlayer?.influenceFactions?.[index]:null,faction:after.revealFactions?nextPlayer?.influenceFactions?.[index]:null});
    }
    if(card.type==='draw')result.motions.push({id:card.id,kind:'draw',faction:after.revealFactions?after.roles?.[you?.summonDrawnRole]?.factionId:null});
-   if(card.type==='discard'&&oldYou?.summonDrawnRole)result.motions.push({id:card.id,kind:'discard',fromRole:oldYou.summonDrawnRole,faction:after.revealFactions?after.discardPile?.topFaction:null});
+   if(card.type==='discard'&&oldYou?.summonDrawnRole)result.motions.push({id:card.id,kind:'discard',...origin(oldYou.summonDrawnRole,oldYou.summonDrawnArt),faction:after.revealFactions?after.discardPile?.topFaction:null});
   }
   if(events.some(e=>e.type==='summonDiscard')&&!result.motions.some(m=>m.kind==='discard')){result.pileDiscard=true;result.pileDiscardFaction=after.revealFactions?after.discardPile?.topFaction:null;}
   if(after.pending?.kind==='summon'&&before.pending?.kind!=='summon'&&after.pending.claimantId!==you?.id)result.pileDraw=true;
   if(events.some(e=>e.type==='shuffle'))result.reshuffle=true;
   return result;
  }
- function visibleRoles(room,you,id){
-  if(you?.id===id)return Object.fromEntries((you.influences||[]).map((role,index)=>[index,role]));
+ function visibleSlots(room,you,id,hand,field,privateField){
+  if(you?.id===id)return {...you[hand]};
   const known={};
-  for(const observation of room.sharedInvestigations||[])if(observation.playerId===id)(observation.roles||[]).forEach((role,index)=>{known[observation.indices?.[index]??index]=role;});
-  return Object.assign(known,you?.privateInvestigations?.[id]||{});
+  for(const observation of room.sharedInvestigations||[])if(observation.playerId===id)(observation[field]||[]).forEach((value,index)=>{known[observation.indices?.[index]??index]=value;});
+  return Object.assign(known,you?.[privateField]?.[id]||{});
  }
+ function visibleRoles(room,you,id){return visibleSlots(room,you,id,'influences','roles','privateInvestigations');}
+ function visibleArt(room,you,id){return visibleSlots(room,you,id,'influenceArt','art','privateInvestigationArt');}
  // A completed turn has two public coin events: its action, then the next
  // player's Income. Render the action balance before presenting that Income.
  function timeline(before,after,oldYou,you){
@@ -311,7 +314,7 @@
   for(const [enabled,kind] of [[effects.pileDraw,'draw'],[effects.pileDiscard,'discard']])if(enabled){const done=flow?.hold(container);if(!motion?.pileMotion(container,{kind,faction:kind==='discard'?effects.pileDiscardFaction:null,onComplete:done}))done?.();}
   if(effects.reshuffle)for(const el of container.querySelectorAll('[data-card-pile]'))pulse(el,[{opacity:.5,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],280);
   for(const item of effects.motions||[]){
-   if(item.kind==='discard'){const complete=flow?.hold(container);if(!motion?.discardPreview({rect:previewRect,fromRole:item.fromRole,faction:item.faction,lang,container,onComplete:complete}))complete?.();continue;}
+   if(item.kind==='discard'){const complete=flow?.hold(container);if(!motion?.discardPreview({rect:previewRect,fromRole:item.fromRole,fromArt:item.fromArt,faction:item.faction,lang,container,onComplete:complete}))complete?.();continue;}
    if(item.kind==='draw'&&flow?.whenSummonReady&&container.querySelector('#summonTray')?.hidden){
     const preview=container.querySelector('#summonTray .summon-drawn-card');if(preview)moving.add(preview);
     flow.whenSummonReady(container,tray=>{const el=tray.querySelector('.summon-drawn-card'),complete=flow.hold(container);if(!el||!motion?.animate(el,{...item,lang,pileContainer:container,onComplete:complete}))complete();});continue;
@@ -326,7 +329,7 @@
    const el=flip.kind==='draw'?container.querySelector('#summonTray .summon-drawn-card'):flip.kind==='loss'?find(flip.id)?.querySelector(`.eliminated-role-card[data-reveal-index="${flip.revealIndex}"]`):find(flip.id)?.querySelector(`.room-role-card[data-influence-slot="${flip.slot}"]`);
    if(el&&!moving.has(el)){
     const complete=flow?.hold(container);
-    if(flipCard?.animate(el,{fromRole:flip.fromRole,faction:flip.faction,lang,delay:flip.kind==='loss'?flow?.revealDelay(container,flip.id)||0:0,onComplete:complete})){flipped.add(el);if(flip.kind==='loss')lossFlips.set(flip.id,el);}else complete?.();
+    if(flipCard?.animate(el,{fromRole:flip.fromRole,fromArt:flip.fromArt,faction:flip.faction,lang,delay:flip.kind==='loss'?flow?.revealDelay(container,flip.id)||0:0,onComplete:complete})){flipped.add(el);if(flip.kind==='loss')lossFlips.set(flip.id,el);}else complete?.();
    }
   }
   for(const {id,type,slot} of effects.cards||[]){
@@ -374,7 +377,7 @@
   if(events.length&&!cardMotion&&!cues.some(cue=>cue.startsWith('attack')||['victory','defeat','draw','replace','discard'].includes(cue)))cues.push(root?.UramakuAudio?.gameEvent(events.at(-1)));
   [...new Set(cues)].filter(Boolean).filter(cue=>cue!=='turn'||!container||!root?.URAMAKU_PRESENTATION?.deferTurn(container)).slice(0,3).forEach((cue,index)=>{const play=()=>root?.UramakuAudio?.play(cue,{delay:index*.22});if(container&&['victory','defeat'].includes(cue)&&root?.URAMAKU_PRESENTATION)root.URAMAKU_PRESENTATION.whenIdle(container,play);else play();});
  }
- const api={get costs(){return pricesFor(null);},requirementReason,unavailableReason,challengeCopy,decisionKey,newEvents,newLogEntries,openingDeal,changes,timeline,present,visibleRoles,decorateActions,animate,playSounds};
+ const api={get costs(){return pricesFor(null);},requirementReason,unavailableReason,challengeCopy,decisionKey,newEvents,newLogEntries,openingDeal,changes,timeline,present,visibleRoles,visibleArt,decorateActions,animate,playSounds};
  if(root)root.URAMAKU_FEEDBACK=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:null);

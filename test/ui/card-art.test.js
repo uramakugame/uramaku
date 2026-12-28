@@ -36,7 +36,8 @@ for(const {asset,assetSHA256} of manifest.roles){
 function preview(localStorage){
   const h=harness();
   h.window.localStorage=localStorage;
-  for(const file of ['server/development/card-art.js','public/js/components/role-cards.js','public/js/components/game-panels.js']){
+  for(const file of ['server/development/card-art.js','public/js/components/role-cards.js','public/js/components/game-panels.js',
+    'public/js/components/guide.js','public/layouts/board.js','public/layouts/scenes.js','public/layouts/views.js']){
     vm.runInContext(read(file),h.context,{filename:file});
   }
   return h;
@@ -45,41 +46,70 @@ const storage=new Map();
 const saved={getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)};
 const {window:w,document:doc,dispatchDocument}=preview(saved);
 const cards=w.URAMAKU_ROLE_CARDS,art=w.URAMAKU_ACTION_ART;
-const original={...art};
-assert.equal(cards.portrait('abbot'),'/assets/portraits/abbot.png');
-assert.match(w.URAMAKU_CARD_ART.selector('en'),/Ink & Ivory/);
+const original=require('../../public/js/config/action-assets');
+const src=(id,copy='a')=>'/layouts/portraits/vermilion/'+copy+'/'+id+'.webp';
+const selector=w.URAMAKU_CARD_ART.selector('en');
+assert.match(selector,/Ink & Ivory/);
+assert.match(selector,/value="vermilion" selected/);
 assert.match(w.URAMAKU_CARD_ART.selector('jp'),/カードの絵柄/);
+for(const {id,actionId} of Object.values(w.URAMAKU_ROLES)){
+  for(const copy of ['a','b','c']){
+    assert(assets.has(src(id,copy)));
+    assert.equal(cards.portrait(id,copy),src(id,copy));
+  }
+  assert.equal(art[actionId],src(id));
+  assert.equal(cards.portrait(id),src(id));
+}
+
+// Tutorial tables, reference lists and the action dock use A, even for
+// a role whose actual physical copy is B or C in the player's hand.
+const table=doc.createElement('div');
+const fixture=w.URAMAKU_SCENES.create('turn',4,{shiki:true}).snapshot();
+const sources=selector=>table.querySelectorAll(selector).map(img=>img.getAttribute('src'));
+const checkA=(selector,count)=>{
+  const portraits=sources(selector).filter(s=>s.includes('/portraits/'));
+  assert.equal(portraits.length,count);
+  assert(portraits.every(s=>s.includes('/vermilion/a/')));
+};
+table.innerHTML=w.URAMAKU_VIEWS.render(fixture,'table');
+checkA('.self .cards img',3);
+fixture.you.influenceArt=['b','c','a'];
+table.innerHTML=w.URAMAKU_VIEWS.render(fixture,'table');
+assert.deepEqual(sources('.self .cards img'),Array.from(fixture.you.influences,(role,i)=>src(role,fixture.you.influenceArt[i])));
+checkA('.dock .move img',8);
+for(const lang of ['en','jp']){
+  table.innerHTML=w.URAMAKU_GUIDE.content(fixture.room,lang,'actions');
+  checkA('.guide-character img',8);
+}
 
 const host=doc.createElement('div');
 host.id='liveBoard';
 doc.body.appendChild(host);
-host.innerHTML='<img src="'+art.tax+'">';
+const cover=['swordsman','courtesan','lord'].map(w.URAMAKU_CARD_ART.cover);
+assert.deepEqual(cover,[src('swordsman','c'),src('courtesan'),src('lord','c')]);
+host.innerHTML='<img src="'+art.tax+'"><div class="fan-influence"><img src="'+cover[0]+'"></div>';
 const scope=host.shadowRoot=doc.createElement('div');
-scope.innerHTML=cards.revealed({role:'abbot',name:'Abbot'})+cards.hidden({faction:'order'})+
-  '<img src="'+art.earn+'"><button data-do="play">Confirm</button>';
-const [face,back,earn]=scope.querySelectorAll('img'),confirm=scope.querySelector('button');
+scope.innerHTML=['a','b','c'].map(art=>cards.revealed({role:'abbot',art,name:'Abbot'})).join('')+
+  cards.hidden({faction:'order'})+'<img src="'+art.earn+'"><button data-do="play">Confirm</button>';
+const [a,b,c,back,earn]=scope.querySelectorAll('img'),confirm=scope.querySelector('button');
+const faces=()=>[a,b,c].map(el=>el.getAttribute('src'));
 const change=value=>dispatchDocument('change',{target:{id:'cardArt',value}});
-for(const set of ['a','b','c']){
-  change(set);
-  for(const {id,actionId} of Object.values(w.URAMAKU_ROLES)){
-    const src='/layouts/portraits/vermilion/'+set+'/'+id+'.webp';
-    assert(assets.has(src));
-    assert.equal(cards.portrait(id),src);
-    assert.equal(art[actionId],src);
-  }
-  assert.equal(host.querySelector('img').getAttribute('src'),art.tax);
-  assert.equal(face.getAttribute('src'),art.curse);
-  assert.equal(back.getAttribute('src'),cards.backPath('order'));
-  assert.equal(earn.getAttribute('src'),original.earn);
-  assert.equal(scope.querySelector('button'),confirm);
-}
-change('unknown');
-assert.match(art.tax,/vermilion\/c\/lord/);
-assert.equal(preview(saved).window.URAMAKU_ACTION_ART.tax,art.tax);
+const expected=['a','b','c'].map(copy=>src('abbot',copy));
+assert.deepEqual(faces(),expected);
 change('ivory');
 assert.deepEqual({...art},original);
-assert.equal(face.getAttribute('src'),original.curse);
+assert.deepEqual(faces(),Array(3).fill(original.curse));
+assert.equal(preview(saved).window.URAMAKU_ACTION_ART.tax,original.tax);
+assert.equal(host.querySelector('.fan-influence img').getAttribute('src'),cover[0]);
+change('vermilion');
+assert.deepEqual(faces(),expected);
+assert.equal(host.querySelector('img').getAttribute('src'),src('lord'));
+assert.equal(back.getAttribute('src'),cards.backPath('order'));
+assert(!back.hasAttribute('data-print'));
+assert.equal(earn.getAttribute('src'),original.earn);
+assert.equal(scope.querySelector('button'),confirm);
+assert.equal(preview({getItem:()=>'c'}).window.URAMAKU_ACTION_ART.tax,src('lord'));
 const blocked=preview({getItem(){throw Error()},setItem(){throw Error()}});
-blocked.dispatchDocument('change',{target:{id:'cardArt',value:'b'}});
-assert.match(blocked.window.URAMAKU_ACTION_ART.tax,/vermilion\/b\/lord/);
-console.log('Development card art, switching, storage and 24 artwork files passed.');
+blocked.dispatchDocument('change',{target:{id:'cardArt',value:'ivory'}});
+assert.equal(blocked.window.URAMAKU_ACTION_ART.tax,original.tax);
+console.log('Mixed art, fixed cover, role references, hidden cards and all 24 files passed.');

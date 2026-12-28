@@ -135,20 +135,46 @@ function createGame(code, host) { return { code, name:defaultRoomName(host.name)
 // inspection can cross factions. Both must run out before either is recycled.
 function faction(role){return ROLES[role].factionId;}
 function counts(cards){return Object.fromEntries(FACTIONS.map(f=>[f,cards.filter(k=>faction(k)===f).length]));}
+// Keep the three printings separate from role IDs and game decisions. A print
+// travels with its copy. Only a visible face may include it in a snapshot.
+// This also labels existing development matches without redealing their cards.
+function assignCardArt(room){
+  if(room.art||room.status==='lobby')return;
+  const copies=new Map();
+  function take(role){
+    if(!copies.has(role))copies.set(role,shuffle(['a','b','c']));
+    return copies.get(role).pop();
+  }
+  const q=room.pending;
+  room.art={
+    deck:room.deck.map(take),discard:room.discard.map(take),
+    hands:Object.fromEntries(room.players.map(p=>[p.id,p.influences.map(take)])),
+    drawn:(q?.drawnRoles||(q?.drawnRole?[q.drawnRole]:[])).map(take)
+  };
+  for(const card of room.revealedCards)card.art=take(card.role);
+}
 function refill(room){
   if(room.deck.length||!room.discard.length)return;
   const recycled=room.discard.splice(0);
-  room.deck=room.revealFactions?FACTIONS.flatMap(f=>shuffle(recycled.filter(r=>faction(r)===f))):shuffle(recycled);
+  // Shuffle positions so the role and its illustration always move together.
+  const positions=recycled.map((_,i)=>i);
+  const order=room.revealFactions?FACTIONS.flatMap(f=>shuffle(positions.filter(i=>faction(recycled[i])===f))):shuffle(positions);
+  room.deck=order.map(i=>recycled[i]);
+  if(room.art){
+    room.art.deck=order.map(i=>room.art.discard[i]);
+    room.art.discard=[];
+  }
   noteEvent(room,'shuffle');
   room.log.push('The discard pile was shuffled to form a new deck.');
 }
-function draw(room,from){
+function draw(room,from,artTarget){
   refill(room);
-  if(!room.revealFactions)return room.deck.pop()??null;
-  const i=room.deck.findLastIndex(role=>faction(role)===from);
-  return i<0?null:room.deck.splice(i,1)[0];
+  const i=room.revealFactions?room.deck.findLastIndex(role=>faction(role)===from):room.deck.length-1;
+  if(i<0)return null;
+  if(room.art)artTarget.push(room.art.deck.splice(i,1)[0]);
+  return room.deck.splice(i,1)[0];
 }
-function startGame(room,{shuffleSeats=true}={}) {
+function startGame(room,{shuffleSeats=true,illustrated=false}={}) {
   const n=room.players.length, size=handSize(room);
   if(n<2||n>Math.min(MAX_PLAYERS,room.maxPlayers??MAX_PLAYERS))throw new Error('Room capacity exceeded.');
   if(cast(room).length*ROLE_COPIES<n*size+2)throw new Error('Invalid Shiki setup.');
@@ -166,8 +192,12 @@ function startGame(room,{shuffleSeats=true}={}) {
   Object.assign(room,{lastChallenge:null,lastCoinAction:null,mandatoryPurge:false,turnNumber:0,roundNumber:0,lastTurnSeat:null,events:[],stateTransitionNumber:0,stateTransitions:[],cardMoveNumber:0,cardMoves:[],status:'playing',turn:0,pending:null,challengeLosses:[],finishAfterChallengesId:null,pendingWealthWinnerId:null});
   for(const p of room.players)Object.assign(p,{influences:[],coins,alive:true,ready:true,connected:true,intrigueVisibility:[],lastInvestigation:null,privateInvestigations:{}});
   room.log.push(`The game has begun. Everyone starts with ${coins} coin${coins===1?'':'s'}.`);
+  delete room.art;
+  if(illustrated)assignCardArt(room);
   if(room.revealFactions)return continueDraft(room);
-  for(let pass=0;pass<size;pass++)for(const p of room.players){p.influences.push(draw(room));p.intrigueVisibility.push(0);}
+  for(let pass=0;pass<size;pass++)for(const p of room.players){
+    p.influences.push(draw(room,null,room.art?.hands[p.id]));p.intrigueVisibility.push(0);
+  }
   beginTurn(room);
 }
 // The first seat starts each pass, including the third pass in Shiki.
@@ -334,6 +364,13 @@ function publicDecision(room){
   out.targetName=player(room,out.targetId)?.name;
   return out;
 }
+function visibleObservation(room,observation){
+  const result=clone(observation);
+  if(room.art&&observation.indices){
+    result.art=observation.indices.map(slot=>room.art.hands[observation.playerId]?.[slot]);
+  }
+  return result;
+}
 function publicState(room) {
   return { code:room.code,shiki:!!room.shiki,seasons:!!room.seasons,season:season(room),rules:rules(room),cast:cast(room).slice(),handSize:handSize(room),
     ...(room.revealFactions?{factionPiles:{draw:counts(room.deck),discard:counts(room.discard)}}:{}),name:room.name||defaultRoomName(player(room,room.hostId)?.name||room.code),visibility:room.visibility==='public'?'public':'private',revision:room.revision||0,matchNumber:room.matchNumber||1,status:room.status,maxPlayers:room.maxPlayers??MAX_PLAYERS,revealFactions:room.revealFactions===true,treasuryMode:isTreasury(room),treasuryCoins:room.treasuryCoins,totalCoins:room.totalCoins,economyWinThreshold:room.economyWinThreshold,riot:isRiot(room),purgeCost:purgeCost(room),mandatoryPurge:room.mandatoryPurge===true,turnNumber:room.turnNumber||0,roundNumber:room.roundNumber||1,winType:room.winType||null,hostId:room.hostId,turnPlayerId:current(room)?.id||null,nextTurnPlayerId:nextTurn(room)?.id||null,
@@ -352,7 +389,7 @@ function publicState(room) {
     stateTransitionNumber:room.stateTransitionNumber||0,stateTransitions:clone(room.stateTransitions||[]),
     discardPile:{count:room.discard.length,topFaction:room.revealFactions===true&&room.discard.length?ROLES[room.discard.at(-1)]?.factionId||null:null},
     drawPile:{count:room.deck.length,topFaction:null,reshufflePending:room.deck.length===0&&room.discard.length>0},
-    log:publicLog(room),revealedCards:clone(room.revealedCards||[]),sharedInvestigations:clone(room.sharedInvestigations||[]),winner:room.winner,roles:Object.fromEntries(cast(room).map(k=>[k,ROLES[k]]).map(([k,v])=>[k,{factionId:v.factionId,name:v.name,jp:v.jp,faction:v.faction,action:v.action,actionJp:v.actionJp,effect:v.effect,effectJp:v.effectJp,counter:v.counter,counterJp:v.counterJp,counterEffect:v.counterEffect,counterEffectJp:v.counterEffectJp}])) };
+    log:publicLog(room),revealedCards:clone(room.revealedCards||[]),sharedInvestigations:(room.sharedInvestigations||[]).map(o=>visibleObservation(room,o)),winner:room.winner,roles:Object.fromEntries(cast(room).map(k=>[k,ROLES[k]]).map(([k,v])=>[k,{factionId:v.factionId,name:v.name,jp:v.jp,faction:v.faction,action:v.action,actionJp:v.actionJp,effect:v.effect,effectJp:v.effectJp,counter:v.counter,counterJp:v.counterJp,counterEffect:v.counterEffect,counterEffectJp:v.counterEffectJp}])) };
 }
 function privateState(room,id) {
   const p=player(room,id);
@@ -360,7 +397,14 @@ function privateState(room,id) {
   const pending=room.pending,loss=lossDecision(room,id);
   return {
     id:p.id,commandSequence:p.commandSequence||0,influences:clone(p.influences),intrigueVisibility:clone(p.intrigueVisibility||p.influences.map(()=>0)),
-    coins:p.coins,alive:p.alive,investigated:p.lastInvestigation?clone(p.lastInvestigation):null,
+    coins:p.coins,alive:p.alive,investigated:p.lastInvestigation?visibleObservation(room,p.lastInvestigation):null,
+    ...(room.art?{
+      influenceArt:room.art.hands[id].slice(),
+      privateInvestigationArt:Object.fromEntries(Object.entries(p.privateInvestigations||{}).map(([target,known])=>
+        [target,Object.fromEntries(Object.keys(known).map(slot=>[slot,room.art.hands[target]?.[slot]]))])),
+      ...(pending?.claimantId===id&&['inspect','winterSummon'].includes(pending.kind)?{privateDrawArt:room.art.drawn.slice()}:{}),
+      ...(pending?.claimantId===id&&pending.kind==='summon'?{summonDrawnArt:room.art.drawn[0]}:{})
+    }:{}),
     intelKnownBy:p.influences.map((role,slot)=>room.players.filter(other=>other.id!==id&&other.privateInvestigations?.[id]?.[slot]===role).map(other=>other.id)),
     lookId:p.lookId||0,privateInvestigations:clone(p.privateInvestigations||{}),intrigueEligibleTargets:intrigueEligibleTargets(room,id),
     privateDraw:pending?.claimantId===id&&['inspect','winterSummon'].includes(pending.kind)?clone(pending.drawnRoles):null,
@@ -421,9 +465,10 @@ function recordInvestigation(room,investigator,target,indices){
 }
 // Presentation metadata exposes only which physical slot was exchanged. Proof
 // roles are already public; Summon exchanges never include either card identity.
-function noteCardExchange(room,playerId,slot,reason,shownRole){
+function noteCardExchange(room,playerId,slot,reason,shownRole,shownArt){
   const move={number:(room.cardMoveNumber||0)+1,playerId,slot,reason};
   if(reason==='proof'||(reason==='renounce'&&!rules(room).privateRenounce))move.shownRole=shownRole;
+  if(move.shownRole&&shownArt)move.shownArt=shownArt;
   room.cardMoveNumber=move.number;(room.cardMoves||=[]).push(move);
   if(room.cardMoves.length>24)room.cardMoves.splice(0,room.cardMoves.length-24);
 }
@@ -494,6 +539,7 @@ function challenge(room,id,now=Date.now()) {
   // Only the claim and its verdict are public, never the proof slot or draw.
   room.lastChallenge={number:(room.lastChallenge?.number||0)+1,challengerId:id,
     claimantId:q.claimantId,role:q.role,proved:idx!==-1,counter:q.wasCounter};
+  if(room.art&&idx!==-1)room.lastChallenge.art=room.art.hands[claimant.id][idx];
   noteEvent(room,'challenge',room.lastChallenge);
   if(idx===-1) {
     // A failed Retaliate or False Trail bluff costs one influence
@@ -796,6 +842,7 @@ function resolveLoss(room,q,slots) {
     const index=remaining.indexOf(slot);
     remaining.splice(index,1);
     const [card]=p.influences.splice(index,1);
+    const art=room.art?.hands[p.id].splice(index,1)[0];
     oldVisibility.splice(index,1);
     for(const investigator of room.players){
       const known=investigator.privateInvestigations?.[p.id];
@@ -819,7 +866,7 @@ function resolveLoss(room,q,slots) {
       observation.indices=next.map(x=>x.slot);
       observation.roles=next.map(x=>x.role);
     }
-    (room.revealedCards ||= []).push({role:card,playerId:p.id,playerName:p.name,lossCause:q.lossCause,lossAction:q.lossAction,reason:q.reason||'Influence lost'});lost.push(card);
+    (room.revealedCards ||= []).push({role:card,...(art?{art}:{}),playerId:p.id,playerName:p.name,lossCause:q.lossCause,lossAction:q.lossAction,reason:q.reason||'Influence lost'});lost.push(card);
   }
   p.intrigueVisibility=oldVisibility;
   room.sharedInvestigations=(room.sharedInvestigations||[]).filter(x=>x.playerId!==p.id||x.roles.length);
@@ -909,6 +956,14 @@ function collectExtort(room,claimant,target){
 // Multi-card draws reserve the first card until the second deck is chosen.
 // No private role is delivered until all picks are committed. A held proof
 // or Renounce discard cannot be shuffled back into its own replacement.
+function exchangeArt(room,id,slot){
+  if(!room.art)return;
+  const {hands,drawn,discard}=room.art;
+  const shown=hands[id][slot];
+  discard.push(shown);
+  hands[id][slot]=drawn.shift();
+  return shown;
+}
 function startDraw(room,p,purpose,count,extra={}){
   const q={kind:'deckChoice',claimantId:p.id,action:purpose,purpose,count,drawnRoles:[],...extra};
   return drawNext(room,q);
@@ -928,13 +983,14 @@ function drawNext(room,q,from){
       }
       from=from||options[0];
     }
-    q.drawnRoles.push(draw(room,from));
+    q.drawnRoles.push(draw(room,from,room.art?.drawn));
     from=null;
   }
   const drawn=q.drawnRoles,first=drawn[0];
   room.pending=null;
   if(q.purpose==='draft'){
     p.influences.push(first);p.intrigueVisibility.push(0);
+    if(room.art)room.art.hands[p.id].push(room.art.drawn.shift());
     continueDraft(room);return {ok:true};
   }
   if(q.purpose==='proof'||q.purpose==='renounce'){
@@ -943,7 +999,8 @@ function drawNext(room,q,from){
       invalidateInfluenceKnowledge(room,p.id,q.slot);
       p.influences[q.slot]=first;
       room.discard.push(shown);
-      noteCardExchange(room,p.id,q.slot,q.purpose,shown);
+      const shownArt=exchangeArt(room,p.id,q.slot);
+      noteCardExchange(room,p.id,q.slot,q.purpose,shown,shownArt);
     }
     if(q.purpose==='proof'){
       if(first)room.log.push(`${p.name} draws a replacement and discards the proved ${ROLES[shown].name}.`);
@@ -978,6 +1035,10 @@ function returnInspection(room,id,reverse=false){
   if(room.status!=='playing'||q?.kind!=='inspect'||q.claimantId!==id||typeof reverse!=='boolean'||(reverse&&!q.canReorder))
     return {ok:false,error:'Invalid inspection choice.'};
   room.deck.push(...(reverse?q.drawnRoles:q.drawnRoles.slice().reverse()));
+  if(room.art){
+    const prints=room.art.drawn.splice(0);
+    room.art.deck.push(...(reverse?prints:prints.reverse()));
+  }
   noteEvent(room,'returnInspection',{playerId:id});
   room.log.push(`${player(room,id).name} returns the inspected cards face down.`);
   return finishTurn(room,id);
@@ -996,32 +1057,45 @@ function chooseCard(room,id,index,deselect=false){
   if(q?.claimantId!==id)return invalid;
   if(q.kind==='renounce'&&index<n&&!deselect){
     const role=p.influences[index];
-    noteEvent(room,'renounce',{playerId:id,...(rules(room).privateRenounce?{}:{role})});
+    const shown=rules(room).privateRenounce?{}:{role};
+    if(shown.role&&room.art)shown.art=room.art.hands[id][index];
+    noteEvent(room,'renounce',{playerId:id,...shown});
     room.log.push(rules(room).privateRenounce?`${p.name} uses Renounce and discards privately.`:
       `${p.name} uses Renounce and publicly discards ${ROLES[role].name}.`);
     return startDraw(room,p,'renounce',1,{slot:index,targetId:q.targetId});
   }
   if(q.kind!=='winterSummon'||index>=n+q.drawnRoles.length||!editSelection(q,q.chosen,index,deselect))return invalid;
   if(q.chosen.length<2)return {ok:true};
-  const pool=[...p.influences,...q.drawnRoles];
-  const kept=q.drawnRoles.filter((_,i)=>!q.chosen.includes(n+i));
-  for(const i of q.chosen){
-    room.discard.push(pool[i]);
-    if(i<n){
-      invalidateInfluenceKnowledge(room,id,i);
-      p.influences[i]=kept.shift();
-      noteCardExchange(room,id,i,'summon');
+  // Apply the very same ordered slot selection to roles and prints.
+  function exchange(hand,drawn,discard){
+    const pool=[...hand,...drawn];
+    const kept=drawn.filter((_,i)=>!q.chosen.includes(n+i));
+    for(const i of q.chosen){
+      discard.push(pool[i]);
+      if(i<n)hand[i]=kept.shift();
     }
   }
+  for(const i of q.chosen)if(i<n){
+    invalidateInfluenceKnowledge(room,id,i);
+    noteCardExchange(room,id,i,'summon');
+  }
+  exchange(p.influences,q.drawnRoles,room.discard);
+  if(room.art)exchange(room.art.hands[id],room.art.drawn.splice(0),room.art.discard);
   noteEvent(room,'summonWinter',{playerId:p.id});
   room.log.push(`${p.name} discards two cards with Summon.`);
   return finishTurn(room,id);
 }
 function discardSummonDraw(room) {
   const q=room.pending;
+  const inspected=q?.kind==='inspect'||q?.purpose==='divinate';
   if(q?.kind==='summon'&&q.drawnRole)room.discard.push(q.drawnRole);
-  if(q?.kind==='inspect'||q?.purpose==='divinate')room.deck.push(...q.drawnRoles.slice().reverse());
+  if(inspected)room.deck.push(...q.drawnRoles.slice().reverse());
   else if(q?.drawnRoles)room.discard.push(...q.drawnRoles);
+  if(room.art){
+    const prints=room.art.drawn.splice(0);
+    if(inspected)room.art.deck.push(...prints.reverse());
+    else room.art.discard.push(...prints);
+  }
 }
 function chooseSummon(room,id,choice,cardIndex) {
   const q=room.pending;
@@ -1040,6 +1114,7 @@ function chooseSummon(room,id,choice,cardIndex) {
     room.discard.push(p.influences[cardIndex]);
     invalidateInfluenceKnowledge(room,id,cardIndex);
     p.influences[cardIndex]=q.drawnRole;
+    exchangeArt(room,id,cardIndex);
     noteCardExchange(room,id,cardIndex,'summon');
     noteEvent(room,'summonReplace',{playerId:p.id});
     room.log.push(`${p.name} replaces an influence with Summon.`);
@@ -1139,7 +1214,11 @@ function forfeitPlayer(room,id){
  const hadDebts=debts.length>0;
  const quittingCurrent=currentId===id;
  const from=previousAlive.findIndex(p=>p.id===id);
- for(const role of quitter.influences){(room.revealedCards||=[]).push({role,playerId:id,playerName:quitter.name,lossCause:'forfeit',reason:'Forfeit'});}
+ for(const [i,role] of quitter.influences.entries()){
+   const art=room.art?.hands[id][i];
+   (room.revealedCards||=[]).push({role,...(art?{art}:{}),playerId:id,playerName:quitter.name,lossCause:'forfeit',reason:'Forfeit'});
+ }
+ if(room.art)room.art.hands[id]=[];
  quitter.influences=[];quitter.intrigueVisibility=[];quitter.alive=false;
  quitter.lastInvestigation=null;quitter.privateInvestigations={};
  for(const other of room.players){
@@ -1243,7 +1322,7 @@ const commands={
     intrigueReveal:(r,id,d)=>revealIntrigue(r,id,d.cardIndex,d.deselect),intrigueSharing:(r,id,d)=>chooseIntrigueSharing(r,id,d.share,d.indices),
     sharePrivateIntel:(r,id,d)=>sharePrivateIntel(r,id,d.targetId,d.slot),endTurn:(r,id)=>requestEndTurn(r,id)
   };
-const api={commands,cardInput,MAX_PLAYERS,BASE_ROLES,ROLE_COPIES,CURSE_MIN_COINS,PUBLIC_LOG_LINES,isSolo,defaultRoomName,startingEconomy,lobbySupply,wealthShortfall,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,earlyCounterOptions,openCounter,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,alignTurn,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,knownDecision,publicState,privateState,startGame,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
+const api={commands,cardInput,MAX_PLAYERS,BASE_ROLES,ROLE_COPIES,CURSE_MIN_COINS,PUBLIC_LOG_LINES,isSolo,defaultRoomName,startingEconomy,lobbySupply,wealthShortfall,SHIKI_PAIRS,rolesInPlay,validShikiCast,counterOptions,earlyCounterOptions,openCounter,requiresTarget,configureShiki,rules,closeLook,choosePayment,chooseDeck,chooseCard,returnInspection,configureMaxPlayers,lossDecision,alignTurn,beginTurn,configureChallengeTimer,configureTreasuryMode,expireChallenge,ROLES,createGame,knownDecision,publicState,privateState,startGame,assignCardArt,treasuryInvariant,performAction,challenge,passChallenge,loseInfluence,chooseCounter,declineCounter,chooseSummon,revealIntrigue,chooseIntrigueSharing,sharePrivateIntel,finishTurn,requestEndTurn,performDeferredAction,addSpectator,forfeitPlayer,removeLobbyPlayer};
 
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.URAMAKU_GAME=api;

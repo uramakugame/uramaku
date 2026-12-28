@@ -270,7 +270,7 @@
      message=inspect?t(pair?(q.canReorder?'inspectPair':'inspectSplit'):'inspect'):influenceChoice('discard',2,selected,lang);
      controls=`<div class="private-draw">${(you.privateDraw||[]).map((role,i)=>{
         const index=i+you.influences.length,chosen=you.selectedSlots?.includes(index);
-        const card=cards.revealed({role,name:i18n.role(role,lang),classes:chosen?['card-chosen']:[],
+        const card=cards.revealed({role,art:you.privateDrawArt?.[i],name:i18n.role(role,lang),classes:chosen?['card-chosen']:[],
           status:chosen?t('deselectInfluence'):'',
           select:inspect?null:{type:'choose',index,label:t(chosen?'deselectInfluence':'pickDiscard')},tooltip:roleHint(room,role,lang)});
         if(!pair)return card;
@@ -284,7 +284,7 @@
  function ownsSummon(room,you){return room.pending?.kind==='summon'&&room.pending.claimantId===you?.id&&!!you.summonDrawnRole;}
  function summonCard({room,you,lang='en'}){
   if(!ownsSummon(room,you))return '';
-  return `<div id="summonTray" class="player-roles deck-draw" hidden inert>${cards.revealed({role:you.summonDrawnRole,name:i18n.role(you.summonDrawnRole,lang),classes:['summon-drawn-card'],tooltip:roleHint(room,you.summonDrawnRole,lang)})}</div>`;
+  return `<div id="summonTray" class="player-roles deck-draw" hidden inert>${cards.revealed({role:you.summonDrawnRole,art:you.summonDrawnArt,name:i18n.role(you.summonDrawnRole,lang),classes:['summon-drawn-card'],tooltip:roleHint(room,you.summonDrawnRole,lang)})}</div>`;
  }
  function summon({room,you,lang='en',allowDiscard=true}){
   if(!ownsSummon(room,you))return '';

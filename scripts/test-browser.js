@@ -254,11 +254,15 @@ async function developmentArt(browser){
     page.setDefaultTimeout(12000);
     const picker=page.locator('#cardArt');
     await page.goto(server.url);
-    assert.equal(await picker.inputValue(),'ivory');
-    await picker.selectOption('a');
+    assert.equal(await picker.inputValue(),'vermilion');
+    const cover=()=>page.locator('.fan-influence img').evaluateAll(images=>images.map(img=>img.getAttribute('src').split('/vermilion/').pop()));
+    const lineup=['c/swordsman.webp','a/courtesan.webp','c/lord.webp'];
+    assert.deepEqual(await cover(),lineup);
+    await picker.selectOption('ivory');
     await page.reload();
-    assert.equal(await picker.inputValue(),'a');
-    assert.equal(await page.locator('.fan-influence img[src*="/vermilion/a/"]').count(),3);
+    assert.equal(await picker.inputValue(),'ivory');
+    assert.deepEqual(await cover(),lineup);
+    await picker.selectOption('vermilion');
 
     await page.locator('#playBots').click();
     await page.locator('#entryNickname').fill('Hana');
@@ -272,21 +276,31 @@ async function developmentArt(browser){
     const names=()=>page.locator('.self .cards .role-card-name').allTextContents();
     const dealt=await names();
     assert.equal(dealt.length,3);
-    for(const set of ['a','b','c']){
-      await picker.selectOption(set);
-      const portraits=page.locator('.dock .move img[src*="/vermilion/'+set+'/"]');
+    const sources=()=>hand.evaluateAll(images=>images.map(image=>image.getAttribute('src')));
+    const dealtArt=await sources();
+    assert.equal(new Set(dealtArt).size,3);
+    assert(await hand.evaluateAll(images=>images.every(image=>image.dataset.print&&
+      image.src.includes('/vermilion/'+image.dataset.print+'/'))));
+    const checkReferences=async selector=>{
+      const portraits=page.locator(selector+'[src*="/vermilion/a/"]');
       await portraits.nth(7).waitFor({state:'attached'});
       await portraits.evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
-      assert(await hand.evaluateAll((images,set)=>images.length===3&&images.every(image=>image.src.includes('/vermilion/'+set+'/')),set));
-      assert.deepEqual(await names(),dealt);
-    }
+    };
+    await checkReferences('.dock .move img');
+    await page.locator('#matchRules').click();
+    await page.locator('#guide-actions').click();
+    await checkReferences('.guide-character img');
+    await page.keyboard.press('Escape');
+    await page.locator('#rulesReferenceOverlay').waitFor({state:'hidden'});
     await page.setViewportSize({width:390,height:844});
     await page.locator('#matchMenuToggle').click();
     await picker.waitFor();
     await picker.selectOption('ivory');
     await checkPortraits(page,'.self .cards .room-role-card>img',3,'50% 10%','50% 0px');
     assert.deepEqual(await names(),dealt);
-    console.log('Development card art passed in Chrome with all 24 portraits, saved selection and mobile match menu.');
+    await picker.selectOption('vermilion');
+    assert.deepEqual(await sources(),dealtArt);
+    console.log('Vermilion deal, cover, A portraits for actions and guide, and mobile switch passed.');
   }finally{
     await page.close();
     await server.stop();

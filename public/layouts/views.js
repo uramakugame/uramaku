@@ -29,7 +29,7 @@
   const byAction=id=>Object.values(game.ROLES).find(r=>r.actionId===id);
   const coin=n=>`<span class="coin" aria-label="${n} coins"><i aria-hidden="true"></i>${n}</span>`;
   const cmd=(id,name,value='',cl='')=>`<button class="cmd ${cl}" data-do="${id}" data-value="${value}">${name}</button>`;
-  const roleCard=(role,slot,status='')=>cards.revealed({role,slot,name:game.ROLES[role].name,status});
+  const roleCard=(role,slot,art,status='')=>cards.revealed({role,slot,art,name:game.ROLES[role].name,status});
   const escape=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const effect=text=>text.split('\n').at(-1).replace(/; /g,'. ');
 
@@ -58,7 +58,7 @@
     const choice=chosen?i18n.get('deselectInfluence',i18n.getLanguage()):
       {lose:'Lose',summon:'Replace',gossip:'Show',information:'Hide',winterSummon:'Discard',renounce:'Discard'}[v.kind];
     const caption=select?choice:v.layout==='hand'?role.action+' · '+role.counter:'';
-    const art=roleCard(id,i,caption);
+    const art=roleCard(id,i,v.you.influenceArt?.[i],caption);
     if(select&&!board.canPick(v,i))return art;
     if(!select&&v.kind!=='turn')return art;
     const reason=select?'':feedback.unavailableReason(v.room,v.you,role.actionId,'en');
@@ -72,7 +72,7 @@
     const hand=Array.from({length:p.influenceCount},(_,i)=>own?face(v,you.influences[i],i):
       cards.hidden({slot:i,faction:p.influenceFactions?.[i]}));
     for(const card of room.revealedCards.filter(c=>c.playerId===p.id)){
-      hand.push(`<div class="lost">${roleCard(card.role,hand.length,'Lost')}</div>`);
+      hand.push(`<div class="lost">${roleCard(card.role,hand.length,card.art,'Lost')}</div>`);
     }
     while(hand.length<room.handSize)hand.push('<span class="empty-card" aria-label="Waiting for an influence"></span>');
     const reactions=own&&v.live&&root?.URAMAKU_PLAYER_REACTIONS?.controls({room,you,compact:true});
@@ -138,7 +138,7 @@
     if(v.announcement){
       const text='<div role="status"><h2>'+escape(v.headline)+'</h2>'+(v.message?'<p>'+escape(v.message)+'</p>':'')+'</div>';
       if(!v.revealRole)return top+text;
-      const card=cards.revealed({role:v.revealRole,name:i18n.role(v.revealRole,v.announcementLanguage)});
+      const card=cards.revealed({role:v.revealRole,art:v.revealArt,name:i18n.role(v.revealRole,v.announcementLanguage)});
       return top+`<div class="drawn" data-reveal="${v.announcement}">${card}${text}</div>`;
     }
     if(kind==='finished')return '<div class="kicker">Match complete</div>'+title(escape(v.headline),escape(v.message||''));
@@ -189,7 +189,7 @@
       const reason=loss?.lossCount===1?lossCause(loss,loss.lossCount).action||loss.reason:loss?.reason;
       return top+title('Lose an influence',(reason?escape(reason)+' · ':'')+'Select one of your influences to turn face up permanently.');
     }
-    if(kind==='summon')return top+`<div class="drawn">${roleCard(you.summonDrawnRole,2)}
+    if(kind==='summon')return top+`<div class="drawn">${roleCard(you.summonDrawnRole,2,you.summonDrawnArt)}
       <div>${title('Summon','Select an influence in your hand to replace.') }${cmd('discard','Discard draw')}</div></div>`;
     if(kind==='information'){
       if(v.chooseCard)return top+title(result||'Intrigue',panels.influenceChoice('hide',room.pending.hideCount||1,you.selectedSlots.length,i18n.getLanguage()));
@@ -201,7 +201,7 @@
       const hint=v.hint||(room.pending?.kind==='look'?(room.pending.action==='gossip'?
         'The next turn starts when both of you return the influences.':'Return the influences to end your turn.'):'');
       return `<div class="kicker">${turn} · Private look · ${escape(intel.playerName)}</div>${hint?`<p class="step-hint">${escape(hint)}</p>`:''}<div class="drawn">
-        ${intel.roles.map((r,i)=>roleCard(r,i)).join('')}${cmd('close','Return influences')}</div>`;
+        ${intel.roles.map((r,i)=>roleCard(r,i,intel.art?.[i])).join('')}${cmd('close','Return influences')}</div>`;
     }
     if(v.lessonResult){
       const {passed,detail,last}=v.lessonResult;
@@ -315,12 +315,12 @@
     const t=(key,params)=>i18n.get(key,lang,params);
     const name=id=>id===you.id?(lang==='jp'?'あなた':'You'):room.players.find(p=>p.id===id)?.name;
     const frames=[];
-    function add(base,announcement,headline,message,duration,revealRole){
+    function add(base,announcement,headline,message,duration,revealRole,revealArt){
       // A payment or loss may already contain the next turn or the winner.
       // Keep the acting seat until every announcement for this turn has played.
       frames.push({...base,room:{...base.room,turnPlayerId:before.turnPlayerId,pending:null,challengeLosses:[]},
         kind:'waiting',action:null,drawer:false,eligible:[],target:null,chooseCard:false,
-        announcement,announcementLanguage:lang,headline,message,duration,revealRole});
+        announcement,announcementLanguage:lang,headline,message,duration,revealRole,revealArt});
     }
     if(fresh){
       const own=event.claimantId===you.id;
@@ -336,7 +336,7 @@
             {...p,influenceFactions:room.players[i].influenceFactions});
           proof={...old,room:{...before,players,cardMoves:moves,cardMoveNumber:moves.at(-1).number,
             discardPile:room.discardPile,drawPile:room.drawPile,factionPiles:room.factionPiles},
-            you:own?{...old.you,influences:you.influences}:old.you};
+            you:own?{...old.you,influences:you.influences,influenceArt:you.influenceArt}:old.you};
         }
       }
       // The final opponent owes their last influence. There is no exchange
@@ -344,7 +344,7 @@
       const revealRole=finalProof&&proof===old?event.role:null;
       add(proof,event.proved?'proof':'bluff',t(event.proved?'challengeTrue':'challengeFalse'),
         t(event.proved?(own?'challengeRevealYou':'challengeReveal'):'challengeBluff',
-          {player:name(event.claimantId),role:i18n.role(event.role,lang)}),1500,revealRole);
+          {player:name(event.claimantId),role:i18n.role(event.role,lang)}),1500,revealRole,revealRole?event.art:undefined);
     }
     const pending=new Set(losses.keys());
     let revealed=before.revealedCards.length;
@@ -370,7 +370,7 @@
     if(discard){
       const message=t(discard.playerId===you.id?'discardRevealYou':'discardReveal',
         {player:name(discard.playerId),role:i18n.role(discard.shownRole,lang)});
-      add(next,'renounce',i18n.action('renounce',lang),message,1500,discard.shownRole);
+      add(next,'renounce',i18n.action('renounce',lang),message,1500,discard.shownRole,discard.shownArt);
     }
     if(result&&!showWithLoss)add(next,coins.payment?'payment':'coins',coins.title,coins.detail,1500);
     return frames;

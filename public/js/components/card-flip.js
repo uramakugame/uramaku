@@ -5,7 +5,7 @@
  const cards=node?require('./role-cards'):root.URAMAKU_ROLE_CARDS;
  const i18n=node?require('../../../shared/i18n'):root.URAMAKU_I18N;
  const active=new WeakMap();
- function animate(element,{fromRole=null,faction=null,lang='en',duration=650,delay=0,onComplete=null}={}){
+ function animate(element,{fromRole=null,fromArt,faction=null,lang='en',duration=650,delay=0,onComplete=null}={}){
   if(!element?.animate||root?.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return false;
   active.get(element)?.cancel();
   const doc=element.ownerDocument||document;
@@ -13,7 +13,7 @@
   const layer=doc.createElement('div');layer.className='card-flip-layer';layer.setAttribute('aria-hidden','true');layer.setAttribute('inert','');
   const turner=doc.createElement('div');turner.className='card-flip-turner';
   const back=doc.createElement('div');back.className='card-flip-face card-flip-back';
-  back.innerHTML=fromRole?cards.revealed({role:fromRole,name:i18n.role(fromRole,lang)}):cards.hidden({faction});
+  back.innerHTML=fromRole?cards.revealed({role:fromRole,art:fromArt,name:i18n.role(fromRole,lang)}):cards.hidden({faction});
   const face=doc.createElement('div');face.className='card-flip-face card-flip-front';
   const copy=element.cloneNode(true);copy.removeAttribute('id');
   for(const child of copy.querySelectorAll('[id]'))child.removeAttribute('id');

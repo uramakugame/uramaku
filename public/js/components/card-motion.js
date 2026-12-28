@@ -7,7 +7,7 @@
  const i18n=node?require('../../../shared/i18n'):root.URAMAKU_I18N;
  const active=new WeakMap(),pileSessions=new WeakMap();
  const reduced=()=>root?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- function animate(element,{kind='deal',fromRole=null,oldFaction=null,faction=null,reveal=true,revealDiscard=false,lang='en',delay=0,onComplete=null,pileContainer=null}={}){
+ function animate(element,{kind='deal',fromRole=null,fromArt,oldFaction=null,faction=null,reveal=true,revealDiscard=false,lang='en',delay=0,onComplete=null,pileContainer=null}={}){
   if(!element?.animate||reduced())return false;
   active.get(element)?.cancel();flip.cancel?.(element);
   // Summon turns the top card in place; only dealt and replacement cards arrive from above.
@@ -22,7 +22,7 @@
   let leaving=null;
   if(kind==='replace'||kind==='loss'){
    leaving=doc.createElement('div');leaving.className='card-motion-card card-discard';leaving.style.opacity='0';
-   leaving.innerHTML=kind==='loss'?cards.revealed({role:fromRole,name:i18n.role(fromRole,lang),status:i18n.get('eliminated',lang),classes:['eliminated-role-card']}):fromRole?cards.revealed({role:fromRole,name:i18n.role(fromRole,lang)}):cards.hidden({faction:oldFaction});layer.appendChild(leaving);
+   leaving.innerHTML=kind==='loss'?cards.revealed({role:fromRole,art:fromArt,name:i18n.role(fromRole,lang),status:i18n.get('eliminated',lang),classes:['eliminated-role-card']}):fromRole?cards.revealed({role:fromRole,art:fromArt,name:i18n.role(fromRole,lang)}):cards.hidden({faction:oldFaction});layer.appendChild(leaving);
   }
   for(const child of contents)child.classList.add('card-flip-covered');element.classList.add('card-flipping');element.appendChild(layer);
   let done=false;const animations=[],timers=[],pileJobs=[];
@@ -93,12 +93,12 @@
   const el=container?.querySelector('#summonTray .summon-drawn-card');if(!el)return null;
   const rect=el.getBoundingClientRect();return{left:rect.left,top:rect.top,width:rect.width,height:rect.height};
  }
- function discardPreview({rect,fromRole,faction=null,lang='en',onComplete=null,container=null}={}){
+ function discardPreview({rect,fromRole,fromArt,faction=null,lang='en',onComplete=null,container=null}={}){
   if(!rect||!fromRole||reduced()||typeof document==='undefined')return false;
   root?.UramakuAudio?.play('discard');
   const ghost=document.createElement('div');ghost.className='game-shell card-discard-float';ghost.style.opacity='0';ghost.setAttribute('aria-hidden','true');ghost.setAttribute('inert','');
   Object.assign(ghost.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
-  const layout=document.createElement('div');layout.className='game-layout';const roles=document.createElement('div');roles.className='player-roles';roles.innerHTML=cards.revealed({role:fromRole,name:i18n.role(fromRole,lang)});layout.appendChild(roles);ghost.appendChild(layout);document.body.appendChild(ghost);
+  const layout=document.createElement('div');layout.className='game-layout';const roles=document.createElement('div');roles.className='player-roles';roles.innerHTML=cards.revealed({role:fromRole,art:fromArt,name:i18n.role(fromRole,lang)});layout.appendChild(roles);ghost.appendChild(layout);document.body.appendChild(ghost);
   let done=false;const remove=()=>{if(done)return;done=true;ghost.remove();if(!pileMotion(container,{kind:'discard',faction,onComplete}))onComplete?.();};
   try{const animation=ghost.animate([{transform:'translateY(0px)',opacity:1},{transform:`translateY(${rect.height+24}px)`,opacity:0}],{duration:350,easing:'ease-in',fill:'forwards'});animation?.finished?.then(remove,remove);setTimeout(remove,450);}
   catch(error){remove();return false;}

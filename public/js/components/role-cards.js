@@ -10,10 +10,11 @@
   const node=typeof module==='object'&&module.exports;
   const roles=node?require('../../../shared/roles'):root.URAMAKU_ROLES;
   const art=node?require('../config/action-assets'):root.URAMAKU_ACTION_ART;
-  function portrait(role){
-    return art[roles[role].actionId];
+  function portrait(role,copy){
+    return root?.URAMAKU_CARD_ART?.portrait(role,copy)??art[roles[role].actionId];
   }
-  function revealed({role,name,status='',classes=[],tooltip=null,select=null,dataRole=null,slot=null,revealIndex=null,extraHtml=''}){
+  function revealed({role,art:copy,name,status='',classes=[],tooltip=null,select=null,dataRole=null,slot=null,revealIndex=null,extraHtml=''}){
+    const printAttr=copy?` data-print="${esc(copy)}"`:'';
     const selection=selectionStyles[select?.type];
     const selectionAttr=selection?`${selection.attribute}="${Number(select.index)}" tabindex="0" role="button"${classes.includes('card-chosen')?' aria-pressed="true"':''}`:'';
     const label=select?`${select.label}: ${name}`:(tooltip||`${name} role abilities`);
@@ -22,7 +23,7 @@
     const slotAttr=Number.isInteger(slot)&&slot>=0?`data-influence-slot="${slot}"`:'';
     const revealAttr=Number.isInteger(revealIndex)&&revealIndex>=0?`data-reveal-index="${revealIndex}"`:'';
     const classNames=['room-role-card',`portrait-${role}`,...classes,selection?.className].filter(Boolean).map(esc).join(' ');
-    return `<div class="${classNames}" ${selectionAttr} ${tooltipAttr} ${dataRoleAttr} ${slotAttr} ${revealAttr} aria-label="${esc(label)}"><img src="${esc(portrait(role))}" alt=""><div class="role-card-bottom"><span class="role-card-name">${esc(name)}</span>${status?`<small>${esc(status)}</small>`:''}${extraHtml}</div>${select?`<span class="influence-choice-overlay">${esc(select.label)}</span>`:''}</div>`;
+    return `<div class="${classNames}" ${selectionAttr} ${tooltipAttr} ${dataRoleAttr} ${slotAttr} ${revealAttr} aria-label="${esc(label)}"><img src="${esc(portrait(role,copy))}"${printAttr} alt=""><div class="role-card-bottom"><span class="role-card-name">${esc(name)}</span>${status?`<small>${esc(status)}</small>`:''}${extraHtml}</div>${select?`<span class="influence-choice-overlay">${esc(select.label)}</span>`:''}</div>`;
   }
   const backPath=id=>'/assets/card-backs/'+id+'.png';
   const warmed=new Map();

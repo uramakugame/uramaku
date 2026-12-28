@@ -467,7 +467,7 @@ function render(){
  if(!state?.presentationPhase)syncMandatoryPurgeTargeting();else targetSelectionAction=null; if(!state){
  app.innerHTML=shell(`<div class="lobby-welcome">
    <div class="front-art" aria-hidden="true">
-     ${['swordsman','courtesan','lord'].map(id=>`<div class="fan-influence"><img class="portrait-${id}" src="${esc(window.URAMAKU_ROLE_CARDS.portrait(id))}" alt=""></div>`).join('')}
+     ${['swordsman','courtesan','lord'].map(id=>`<div class="fan-influence"><img class="portrait-${id}" src="${esc(window.URAMAKU_CARD_ART?.cover(id)??window.URAMAKU_ROLE_CARDS.portrait(id))}" alt=""></div>`).join('')}
    </div>
    <div class="lobby-welcome-intro">
      <span class="lobby-eyebrow">${esc(t('homeFacts'))}</span>
@@ -515,7 +515,7 @@ function render(){
       const selectionType=selectingLoss?'lose':canConceal?'conceal':selectingReplacement?'replace':gossip||discard?'choose':null;
       const selectionLabel=chosen?t('deselectInfluence'):selectingLoss?t('loseInfluence'):canConceal?t('hideInfluence'):gossip?t('showCard'):discard?t('pickDiscard'):t('replaceInfluence');
       cards.push(window.URAMAKU_ROLE_CARDS.revealed({
-        role:r,name:roleName(r),status,slot:i,
+        role:r,art:me?.influenceArt?.[i],name:roleName(r),status,slot:i,
         classes:[chosen?'card-chosen':'',(visibility&2)?'shared-role-card':(visibility&1)?'private-revealed-role-card':'',selectingConceal&&!canConceal?'conceal-not-eligible':''],
         select:selectionType?{type:selectionType,index:i,label:selectionLabel}:null,
         tooltip:selectionType?null:roleHint(r)
@@ -526,7 +526,7 @@ function render(){
       const r=privateIntel[slot];
       seen.add(slot);
       cards[slot]=window.URAMAKU_ROLE_CARDS.revealed({
-        role:r,name:roleName(r),slot,status:shared?.indices?.includes(slot)?'Public intel':'Private intel',
+        role:r,art:me?.privateInvestigationArt?.[p.id]?.[slot],name:roleName(r),slot,status:shared?.indices?.includes(slot)?'Public intel':'Private intel',
         classes:['private-revealed-role-card'],tooltip:roleHint(r),
         extraHtml:state.status==='playing'?`<button type="button" class="private-intel-share-control" data-close-look>${esc(t('closeLook'))}</button>`:''
       });
@@ -535,12 +535,12 @@ function render(){
       const slot=shared?.indices?.[i]??i;
       if(seen.has(slot))return;
       seen.add(slot);
-      cards[slot]=window.URAMAKU_ROLE_CARDS.revealed({role:r,name:roleName(r),slot,status:'Public intel',classes:['shared-role-card'],tooltip:roleHint(r)});
+      cards[slot]=window.URAMAKU_ROLE_CARDS.revealed({role:r,art:shared.art?.[i],name:roleName(r),slot,status:'Public intel',classes:['shared-role-card'],tooltip:roleHint(r)});
     });
   }
   const liveCards=isMe?cards.join(''):Array.from({length:p.influenceCount},(_,slot)=>cards[slot]||window.URAMAKU_ROLE_CARDS.hidden({faction:state.revealFactions?p.influenceFactions?.[slot]:null,slot})).join('');
   const roleSlots=liveCards+
-   (state.revealedCards||[]).filter(c=>c.playerId===p.id||(!c.playerId&&c.playerName===p.name)).map((c,revealIndex)=>window.URAMAKU_ROLE_CARDS.revealed({role:c.role,name:roleName(c.role),revealIndex,status:'Eliminated',classes:['eliminated-role-card'],tooltip:roleHint(c.role)})).join('');
+   (state.revealedCards||[]).filter(c=>c.playerId===p.id||(!c.playerId&&c.playerName===p.name)).map((c,revealIndex)=>window.URAMAKU_ROLE_CARDS.revealed({role:c.role,art:c.art,name:roleName(c.role),revealIndex,status:'Eliminated',classes:['eliminated-role-card'],tooltip:roleHint(c.role)})).join('');
   const indicator=state.status==='lobby'&&p.id===state.hostId?'<span class="turn-badge owner-badge">OWNER</span>':'';
   const kick=!kickPendingId&&kickEligible(p)?`<button class="lobby-kick small" type="button" data-kick-id="${esc(p.id)}" data-kick-name="${esc(p.name)}">${esc(t('kick'))}</button>`:'';
   const offline=p.connected===false?`<span class="player-offline">${esc(t('offline'))}</span>`:'';

@@ -63,7 +63,7 @@
       if(!label&&challenge)label=panels.announcement(next.room,challenge);
       history.push({...next,label:label||feedback.newLogEntries(prior,next.room).at(-1)||'Decision confirmed'});
     }
-    game.startGame(room,{shuffleSeats:false});
+    game.startGame(room,{shuffleSeats:false,illustrated:!preset});
     if(preset){
       position(room,example);
       if(example==='proof'){
