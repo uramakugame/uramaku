@@ -82,6 +82,12 @@ for(const name of ['Mei','Akira','Sora','Ren']){
   start.room.revealedCards.push({role:'lord'});
   assert.equal(rate(),100);
 }
+// Each seat took Loot on its last turn, returning the same coin.
+function lootRotation(room){
+  room.turnNumber=room.players.length+1;
+  room.events=room.players.map((p,i)=>({id:i+1,turnNumber:i+1,type:'coins',action:'loot',
+    amount:1,toId:p.id,fromId:room.players.at(i-1).id}));
+}
 // A credible counter and a repeated Loot exchange both call for a change
 // of plan. Always take the immediate wealth win when it becomes available.
 {
@@ -96,8 +102,10 @@ for(const name of ['Mei','Akira','Sora','Ren']){
     const riot=position('Sora',[2,2],[coins,10-coins],['lord','magistrate'],{riot:true});
     riot.room.economyWinThreshold=10;
     assert.equal(riot.move()[1],'loot');
-    riot.room.events=[{id:1,type:'coins',action:'loot'},{id:2,type:'coins',action:'loot'}];
+    lootRotation(riot.room);
     assert.equal(riot.move()[1],coins===9?'loot':'overthrow');
+    riot.room.turnNumber+=2; // An intervening turn broke the cycle.
+    assert.equal(riot.move()[1],'loot');
   }
 }
 // Two-card Shiki Seasons without Shrine Maiden or Abbot. Compare the
@@ -105,17 +113,61 @@ for(const name of ['Mei','Akira','Sora','Ren']){
 {
   const p=position('Akira',[1,1,1],[2,4,0],['kingpin'],{round:5,classicCast:true});
   const tries=[];
-  for(let blocks=0;blocks<=3;blocks++){
+  for(let blocks=0;blocks<=4;blocks++){
+    if(blocks)p.room.events.push({id:blocks*2-1,type:'counter',playerId:'1',targetId:'0',role:'kingpin',action:'intimidate'},
+      {id:blocks*2,type:'block',playerId:'1',targetId:'0',action:'extort',role:'kingpin'});
     seed=123;
     let count=0;
     for(let i=0;i<300;i++)if(p.move(random)[1]==='extort')count++;
     tries.push(count);
-    p.room.events.push({id:blocks*2+1,type:'counter',playerId:'1',targetId:'0',role:'kingpin',action:'intimidate'},
-      {id:blocks*2+2,type:'block',playerId:'1',targetId:'0',action:'extort',role:'kingpin'});
   }
-  assert(tries[0]>tries[1]&&tries[1]>tries[2]&&tries[2]>=tries[3]&&tries[3]===0,JSON.stringify(tries));
+  assert(tries[0]>0);
+  assert.deepEqual(tries.slice(1),[0,0,0,0]);
   p.room.players[2].coins=4;
   assert.deepEqual(p.move(),['performAction','extort','2']);
+}
+for(const name of ['Mei','Akira','Sora','Ren']){
+  // Earn is better than wasting a turn. Both counters count, including
+  // defenses against a different player and Enforce without a block event.
+  for(const role of ['kingpin','magistrate']){
+    const p=position(name,[1,1],[2,4],['kingpin']);
+    const counter={id:1,type:'counter',playerId:'1',targetId:'0',role,action:game.ROLES[role].counterId};
+    p.room.events=[counter];
+    assert.equal(p.move()[1],'earn');
+    const other=position(name,[1,1,1],[2,4,4],['kingpin']);
+    other.room.events=[{...counter,targetId:'2'}];
+    assert.deepEqual(other.move(),['performAction','extort','2']);
+    // A lethal Purge next turn gives us one last try, never a third.
+    p.room.players[1].coins=6;
+    assert.equal(p.move()[1],'extort');
+    for(let i=2;i<=4;i++){
+      p.room.events.push({...counter,id:i});
+      assert.equal(p.move()[1],'earn');
+    }
+    // Take a guaranteed win first. Otherwise Loot prevents Overthrow
+    // without risking another counter.
+    const riot=position(name,[1,1],[5,5],['kingpin'],{riot:true});
+    riot.room.economyWinThreshold=10;
+    riot.room.events=[counter];
+    assert.equal(riot.move()[1],'overthrow');
+    riot.room.players[1].influenceCount=2;
+    assert.equal(riot.move()[1],'loot');
+  }
+  // Loot can take a rival below the price of Overthrow, even in Fall.
+  // Prefer that guaranteed transfer to Extort against a richer seat.
+  for(const round of [0,3]){
+    const coins=round?[2,8,6,4]:[2,7,6,5];
+    const p=position(name,[2,2,2,2],coins,['kingpin','lord'],{riot:true,round});
+    assert.deepEqual(p.move(),['performAction','loot','3']);
+  }
+  // A no-progress cycle can involve the whole table, or a last-card
+  // duel where both Loot and Overthrow prevent immediate defeat.
+  const table=position(name,[2,2,2,2],[7,4,4,5],['lord','magistrate'],{riot:true});
+  const duel=position(name,[1,2],[5,5],['kingpin'],{riot:true});
+  for(const p of [table,duel]){
+    lootRotation(p.room);
+    assert.equal(p.move()[1],'overthrow');
+  }
 }
 {
   const p=position('Sora',[1,1,1],[2,5,0],['courtesan'],{round:5,classicCast:true});

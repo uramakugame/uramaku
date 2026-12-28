@@ -275,6 +275,7 @@ function decide(room,you,random=Math.random,memory={}){
   const emergency=duel&&(future.canWin||future.purge);
   const ownNext=game.rules({seasons:room.seasons,roundNumber:room.roundNumber+1});
   const options=[];
+  let lastResort;
   const targets=others.map(p=>({p,threat:threat(p)}));
   const highest=Math.max(...targets.map(t=>t.threat));
   // About one or two spare influences of advantage, adjusted for coins,
@@ -300,11 +301,13 @@ function decide(room,you,random=Math.random,memory={}){
     return finish.canWin||finish.purge;
   }
   const behind=duel&&last&&!urgent&&losingRace();
-  // In an empty treasury, taking the same coins back each turn gains
-  // nothing. Break the exchange if an Overthrow is already affordable.
-  const events=room.events||[];
-  const lootCycle=duel&&riot&&you.coins>=costs.overthrow&&
-    events.filter(e=>e.type==='coins').slice(-2).filter(e=>e.action==='loot').length===2;
+  // A whole table can pass the same coin around. Break the cycle if we
+  // gained nothing over a rotation and can already afford Overthrow.
+  const seats=others.length+1;
+  const rotation=riot&&(room.events||[]).filter(e=>e.type==='coins').slice(-seats);
+  const lootCycle=riot&&you.coins>=costs.overthrow&&rotation.length===seats&&
+    rotation.every((e,i)=>e.action==='loot'&&e.turnNumber===room.turnNumber-seats+i)&&
+    rotation.reduce((net,e)=>net+(e.toId===you.id?e.amount:e.fromId===you.id?-e.amount:0),0)<=0;
   const riskCost=urgent ? .25:behind ? .5:lead>=4.5?2:lead>=2?1.5:lead<=-4.5 ? .6:lead<=-2 ? .8:1;
   function offer(action,role,target){
     const p=target?.p,price=costs[action]||0;
@@ -320,6 +323,8 @@ function decide(room,you,random=Math.random,memory={}){
     const kill=hit&&p.influenceCount===1;
     const amount=action==='loot'?Math.min(rules.loot,p.coins):action==='extort'?Math.min(rules.extort,p.coins):
       action==='curse'?rules.curse:action==='divinate'?gain(1):action==='tax'||action==='earn'?gain(rules[action]):0;
+    // Loot takes the same coins without risking a challenge or counter.
+    if(action==='extort'&&riot&&amount<=rules.loot)return;
     const profit=action==='curse'?0:amount;
     const defender=p&&facts.history(p.id);
     let repeats=0;
@@ -333,9 +338,11 @@ function decide(room,you,random=Math.random,memory={}){
       return chance+(1-chance)*Math.min(.9,.3+.2*count);
     }):[];
     const blocked=1-blocking.reduce((chance,n)=>chance*(1-n),1);
-    // Don't keep paying for the same blocked attack. Claims are forgotten
-    // when a hand changes. A forced last chance still permits the attempt.
     if(blocked===1)return;
+    // Switch targets or build coins after a credible block. Allow one
+    // last attempt only if it's the only way to avert immediate defeat.
+    const retry=action==='extort'&&repeats>0;
+    if(retry&&(repeats>1||!urgent||p!==next))return;
     if(!urgent&&repeats&&(hit||repeats>=3))return;
     let score=0;
     if(hit){
@@ -358,14 +365,20 @@ function decide(room,you,random=Math.random,memory={}){
       score=1.7+profit*2.25+rules.divinate+style.information;
     }else if(action==='curse'){
       score=2+amount*1.65;
+    }else if(action==='loot'){
+      // Both sides of the transfer are guaranteed. Prefer taking away
+      // the coin a rival needs for Overthrow, including Fall's discount.
+      score=2.5+2*amount*2.45;
+      const rival=forecast(room,p);
+      if(rival.purge&&rival.coins-amount<rival.rules.costs.overthrow)score+=3.5;
     }else{
-      score=2.5+profit*2.45+(action==='loot'||action==='extort'?amount*.85:0);
+      score=2.5+profit*2.45+(action==='extort'?amount*.85:0);
     }
     if(p){
       // Reward pressure on the leader without inflating every attack as
       // the table gets richer. Keep the full gap between potential targets.
       const pressure=target.threat-highest+Math.min(1.8,highest*.6);
-      score+=pressure*style.threat*(hit||action==='curse' ? 1:.5);
+      score+=pressure*style.threat*(hit||action==='curse'||action==='loot' ? 1:.5);
     }
     score-=blocked*(hit?8:5)*style.threat;
     if(repeats)score-=Math.min(3,repeats)*(urgent?1:2.5);
@@ -434,6 +447,10 @@ function decide(room,you,random=Math.random,memory={}){
     // Remove the last opponent or take an immediate wealth win before
     // spending another turn building a hand. Unchallengeable wins come first.
     const wins=duel&&kill||profit>0&&win(me,profit);
+    if(retry){
+      if(saves||wins)lastResort=['performAction',action,p.id];
+      return;
+    }
     if(wins){
       if(!bluff)score+=role?72:120;
       else{
@@ -442,7 +459,7 @@ function decide(room,you,random=Math.random,memory={}){
         score+=25*urgency*(1-blocked);
       }
     }
-    if(lootCycle&&action==='loot'&&!win(me,profit)&&!urgent)score-=12;
+    if(lootCycle&&action==='loot'&&!wins)score-=12;
     options.push({move:['performAction',action,p?.id],score:score+random()*style.noise,
       saves:saves||wins});
   }
@@ -457,6 +474,7 @@ function decide(room,you,random=Math.random,memory={}){
     }
   }
   // Never let personality or noise pick certain defeat over a legal out.
+  if(lastResort&&!options.some(option=>option.saves))return lastResort;
   const escapes=duel&&urgent?options.filter(option=>option.saves):[];
   return scoreBest(escapes.length?escapes:options,choice=>choice.score)?.move;
 }

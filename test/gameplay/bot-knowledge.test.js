@@ -118,7 +118,24 @@ function setup(){
   assert.deepEqual(defenses(),{});
   room.events.push({id:24,type:'counter',playerId:p.id,role:'magistrate',action:'enforce'});
   assert.equal(defenses().magistrate,1);
-  room.events.push({id:25,type:'loss',playerId:p.id,count:1});
+  room.revealedCards.push({playerId:p.id,role:'lord'});
+  room.events.push({id:25,type:'loss',playerId:p.id,count:1,first:0});
+  assert.equal(defenses().magistrate,1); // Losing Lord leaves Enforce plausible.
+  room.revealedCards.push({playerId:p.id,role:'magistrate'});
+  room.events.push({id:26,type:'loss',playerId:p.id,count:1,first:1});
+  assert.deepEqual(defenses(),{});
+}
+{
+  const {room,you,p}=setup(),memory={};
+  const defenses=()=>evidence(room,you,memory).history(p.id).defenses;
+  room.events=[{id:1,type:'counter',playerId:p.id,role:'kingpin',action:'intimidate'}];
+  assert.equal(defenses().kingpin,1);
+  for(const role of ['lord','kingpin']){
+    room.cardMoves.push({number:++room.cardMoveNumber,playerId:p.id,slot:0,reason:'proof',shownRole:role});
+    assert.deepEqual(defenses(),role==='kingpin'?{}:{kingpin:1});
+  }
+  room.events.push({id:2,type:'counter',playerId:p.id,role:'magistrate',action:'enforce'},
+    {id:3,type:'challenge',claimantId:p.id,challengerId:you.id,role:'magistrate',proved:false});
   assert.deepEqual(defenses(),{});
 }
 console.log('Seat privacy, physical odds, faction restrictions, inspections, exchanges, discards and rematch reset passed.');

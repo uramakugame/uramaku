@@ -8,6 +8,15 @@ const copies=game.ROLE_COPIES;
 const count=(list,role)=>list.filter(id=>id===role).length;
 const deckFor=(room,role)=>room.revealFactions?game.ROLES[role].factionId:'standard';
 
+// Losing a different, face-up influence doesn't explain away an earlier
+// Intimidate or Enforce. An unseen exchange could have removed either one.
+function handChanged(player,shown){
+  player.claims={};
+  for(const role of Object.keys(player.defenses)){
+    if(!shown||shown.includes(role)||!['kingpin','magistrate'].includes(role))delete player.defenses[role];
+  }
+}
+
 function observe(memory,room,you){
   const events=room.events||[],key=JSON.stringify([room.code,room.matchNumber,you.id]);
   if(memory.key!==key||memory.event>(events.at(-1)?.id||0)||memory.turn>room.turnNumber||
@@ -44,11 +53,14 @@ function observe(memory,room,you){
       const speaker=memory.players.get(event.claimantId);
       memory.players.get(event.challengerId).challenges++;
       if(event.proved)speaker.proofs++;
-      else{speaker.bluffs++;speaker.absent.add(event.role);}
+      else{speaker.bluffs++;speaker.absent.add(event.role);delete speaker.defenses[event.role];}
     }else if(event.type==='loss'||event.type==='elimination'){
       // Surviving slots may have shifted. The current private snapshot below
       // supplies any observations the rules engine can still confirm.
-      player.known={};player.claims={};player.defenses={};
+      player.known={};
+      const lost=event.type==='loss'&&Number.isInteger(event.first)?
+        room.revealedCards.slice(event.first,event.first+event.count):[];
+      handChanged(player,lost.length===event.count?lost.map(card=>card.role):null);
       if(event.playerId===you.id)memory.seenBy=[];
     }else if(event.type==='returnInspection'&&event.playerId===you.id&&previous?.kind==='inspect'){
       memory.inspected=previous.draw;
@@ -58,7 +70,8 @@ function observe(memory,room,you){
     const player=memory.players.get(move.playerId);
     delete player.known[move.slot];
     if(move.playerId===you.id)delete memory.seenBy[move.slot];
-    player.claims={};player.defenses={};player.absent.clear();
+    handChanged(player,move.shownRole?[move.shownRole]:null);
+    player.absent.clear();
     if(!previous&&(recycled||events[0]?.id>1))continue;
     if(move.shownRole)memory.publicDiscards.push(move.shownRole);
     else if(move.reason==='renounce'&&move.playerId===you.id&&previous?.hand[move.slot]){
