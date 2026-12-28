@@ -17,18 +17,24 @@
 #liveTools #matchCode {letter-spacing:.15em;border-color:#ffffff30;font-weight:700}
 #liveTools :is(#matchCode,.solo-label) {color:#efd39a}
 #liveTools button:disabled {opacity:.6;cursor:default}
+/* Pair the notice colors explicitly on both the Jade entrance and the table. */
+.lobby-shell.jade>.notice,#liveNotice,.game-shell>.notice {
+  background:var(--surface,#102925);color:var(--text,#fbf1dd);
+  border:1px solid #efca8670;border-left:4px solid var(--detail,#efca86);border-radius:9px;
+  box-shadow:0 4px 14px #05151240;font:600 15px/1.45 system-ui,sans-serif;
+  overflow-wrap:anywhere;padding:11px 15px
+}
+.lobby-shell.jade>.notice {margin:0 0 14px}
 /* An expired decision must not resize the board or intercept the next input. */
 #liveNotice,.game-shell>.notice {
   position:fixed;z-index:90;top:calc(var(--live-tools,0px) + 10px + env(safe-area-inset-top,0px));right:clamp(12px,2.6vw,40px);
-  max-width:min(360px,calc(100vw - 24px));margin:0;padding:8px 13px;pointer-events:none;overflow-wrap:anywhere;
-  background:#102925f5;color:#fbf1dd;border:1px solid #f4d29352;border-radius:9px;
-  box-shadow:0 4px 14px #05151240;font:400 13px/1.4 system-ui,sans-serif
+  max-width:min(380px,calc(100vw - 24px));margin:0;pointer-events:none
 }
 @media(prefers-reduced-motion:no-preference) {
   #liveNotice:not([hidden]) {animation:notice-in .15s ease-out}
 }
 @media(prefers-reduced-motion:reduce) {
-  .game-shell>.notice {animation:none}
+  .lobby-shell.jade>.notice,.game-shell>.notice {animation:none}
 }
 #liveTools #matchExit {order:1;min-height:36px;border-color:#d48d725e;color:#ffcbb3;background:#482d27;white-space:nowrap}
 #liveTools #matchExit:enabled:hover {background:#62352c;border-color:#ebad91}
@@ -57,7 +63,7 @@
   #matchControls .sound-controls {flex-wrap:wrap}
   #matchControls .sound-controls>button {min-height:44px}
   #matchControls .sound-settings-panel {position:static;width:100%;max-height:none;flex-basis:100%;padding:12px}
-  .live-match #liveNotice {top:54px}
+  .live-match #liveNotice {top:calc(54px + env(safe-area-inset-top,0px))}
 }
 
 /* The same dialog frame handles a result and an active player's exit. */
