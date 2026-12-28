@@ -20,12 +20,15 @@ function installPublicFiles(app,{previews,shikiEnabled}){
     const previewPage=file=>fs.readFileSync(path.join(site,file),'utf8')
       .replace('<!-- card-art-preview -->','<script src="/layouts/card-art.js"></script>')
       .replace('</head>','<link rel="stylesheet" href="/layouts/card-art.css">\n</head>');
-    const home=previewPage('index.html'),tutorial=previewPage('tutorial.html');
+    const home=previewPage('index.html');
     const sample=home.replace('<!-- lobby-preview -->','<script src="/layouts/entrance.js"></script>');
     app.get(['/', '/index.html'],(req,res)=>{
       res.set('Cache-Control','no-store').send(req.query.preview==='lobby'?sample:home);
     });
-    app.get('/tutorial.html',(_req,res)=>res.set('Cache-Control','no-store').send(tutorial));
+    for(const file of ['tutorial.html','tutorial-guided.html']){
+      const tutorial=previewPage(file);
+      app.get('/'+file,(_req,res)=>res.set('Cache-Control','no-store').send(tutorial));
+    }
   }
   app.use(express.static(site));
   app.use('/shared',express.static(path.join(__dirname,'../shared')));

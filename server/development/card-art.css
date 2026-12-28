@@ -26,3 +26,11 @@
 @media(max-width:385px){
   .jade .project-mast .card-art-picker span {display:none}
 }
+@media(max-width:1090px){
+  #reviewControls .card-art-picker span {display:none}
+  #reviewControls .card-art-picker select {padding-right:6px}
+}
+@media(max-width:660px){
+  #liveTools #reviewControls .live-tools-end {flex-wrap:wrap}
+  #reviewControls [data-art-control] {width:100%;text-align:center}
+}

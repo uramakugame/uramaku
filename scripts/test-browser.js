@@ -59,6 +59,7 @@ async function coldHome(browser,url){
     const requests=watchBacks(page);
     await page.goto(url);
     await page.locator('#create').waitFor();
+    assert.equal(await page.locator('#cardArt').count(),0);
     const metrics=await page.evaluate(()=>({
       firstPaintMs:Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime||0),
       loadMs:Math.round(performance.now())
@@ -246,6 +247,52 @@ async function match(server,browsers,factions){
   console.log('Two browsers passed Shiki deal, six header widths, guide, private Divine return after reload, challenge, loss and mobile recovery.');
 }
 
+async function developmentArt(browser){
+  const server=await launch(':memory:',{HOST:'127.0.0.1',SHIKI_ENABLED:'true',RAILWAY_GIT_BRANCH:'development',METRICS_PASSWORD:''});
+  const page=await browser.newPage({reducedMotion:'reduce'});
+  try{
+    page.setDefaultTimeout(12000);
+    const picker=page.locator('#cardArt');
+    await page.goto(server.url);
+    assert.equal(await picker.inputValue(),'ivory');
+    await picker.selectOption('a');
+    await page.reload();
+    assert.equal(await picker.inputValue(),'a');
+    assert.equal(await page.locator('.fan-influence img[src*="/vermilion/a/"]').count(),3);
+
+    await page.locator('#playBots').click();
+    await page.locator('#entryNickname').fill('Hana');
+    await page.locator('[data-entry-action="create"]').click();
+    await page.locator('.deck-tile:has(#shiki)').click();
+    await page.locator('.deck-tile.chosen #shiki').waitFor({state:'attached'});
+    await page.locator('#start').click();
+    const hand=page.locator('.self .cards .room-role-card>img');
+    await hand.nth(2).waitFor();
+    await page.locator('.self .card-flipping').first().waitFor({state:'detached'});
+    const names=()=>page.locator('.self .cards .role-card-name').allTextContents();
+    const dealt=await names();
+    assert.equal(dealt.length,3);
+    for(const set of ['a','b','c']){
+      await picker.selectOption(set);
+      const portraits=page.locator('.dock .move img[src*="/vermilion/'+set+'/"]');
+      await portraits.nth(7).waitFor({state:'attached'});
+      await portraits.evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
+      assert(await hand.evaluateAll((images,set)=>images.length===3&&images.every(image=>image.src.includes('/vermilion/'+set+'/')),set));
+      assert.deepEqual(await names(),dealt);
+    }
+    await page.setViewportSize({width:390,height:844});
+    await page.locator('#matchMenuToggle').click();
+    await picker.waitFor();
+    await picker.selectOption('ivory');
+    await checkPortraits(page,'.self .cards .room-role-card>img',3,'50% 10%','50% 0px');
+    assert.deepEqual(await names(),dealt);
+    console.log('Development card art passed in Chrome with all 24 portraits, saved selection and mobile match menu.');
+  }finally{
+    await page.close();
+    await server.stop();
+  }
+}
+
 async function main(){
   const server=await launch(':memory:',{HOST:'127.0.0.1',SHIKI_ENABLED:'true',RAILWAY_GIT_BRANCH:'main',METRICS_PASSWORD:''});
   const browsers=[];
@@ -256,6 +303,7 @@ async function main(){
     await mixedLobby(server,browsers);
     await match(server,browsers,false);
     await match(server,browsers,true);
+    await developmentArt(browsers[0]);
   }finally{
     await Promise.all(browsers.map(b=>b.close()));
     await server.stop();

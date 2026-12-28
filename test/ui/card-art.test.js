@@ -17,14 +17,14 @@ function routes(previews){
 }
 const development=routes(true);
 const regular=routes(false);
-for(const url of ['/','/index.html','/tutorial.html']){
+for(const url of ['/','/index.html','/tutorial.html','/tutorial-guided.html']){
   assert(!regular.has(url));
   let page;
   development.get(url)({query:{}},{set(){return this},send(html){page=html}});
   assert.match(page,/action-assets\.js[\s\S]*\/layouts\/card-art\.js[\s\S]*role-cards\.js/);
   assert.match(page,/\/layouts\/card-art\.css/);
 }
-for(const file of ['index.html','tutorial.html'])assert(!read('public/'+file).includes('/layouts/card-art'));
+for(const file of ['index.html','tutorial.html','tutorial-guided.html'])assert(!read('public/'+file).includes('/layouts/card-art'));
 assert.equal(manifest.roles.length,24);
 const assets=new Set();
 for(const {asset,assetSHA256} of manifest.roles){
