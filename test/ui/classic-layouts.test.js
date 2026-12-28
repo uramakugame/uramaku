@@ -149,8 +149,8 @@ for(const layout of ['table','hand']){
   assert.equal(find('.stage').getAttribute('data-season'),'summer');
   scene('turn');
   if(layout==='hand')click('[data-do="drawer"]');
-  assert(find('[data-value="curse"] img').getAttribute('src').endsWith('/abbot.png'));
-  assert(find('.move[data-value="divinate"] img').getAttribute('src').endsWith('/shrineMaiden.png'));
+  assert(find('[data-value="curse"] img').getAttribute('src').endsWith('/vermilion/a/abbot.webp'));
+  assert(find('.move[data-value="divinate"] img').getAttribute('src').endsWith('/vermilion/a/shrineMaiden.webp'));
   click('.move[data-value="summon"]');
   assert.equal(find('[data-do="play"]').textContent.trim(),'Claim Magistrate');
   click('[data-do="play"]');click('[data-deck="order"]');

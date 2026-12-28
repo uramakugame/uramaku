@@ -140,16 +140,23 @@ function counts(cards){return Object.fromEntries(FACTIONS.map(f=>[f,cards.filter
 // This also labels existing development matches without redealing their cards.
 function assignCardArt(room){
   if(room.art||room.status==='lobby')return;
+  const q=room.pending;
+  const drawn=q?.drawnRoles||(q?.drawnRole?[q.drawnRole]:[]);
+  // Older saves can contain a partial deck. Leave those snapshots untouched
+  // rather than assign a missing or duplicate print to a seat.
+  const cards=[...room.deck,...room.discard,...drawn,...room.players.flatMap(p=>p.influences),
+    ...room.revealedCards.map(card=>card.role)];
+  const roles=cast(room);
+  if(cards.length!==roles.length*ROLE_COPIES||roles.some(r=>cards.filter(id=>id===r).length!==ROLE_COPIES))return;
   const copies=new Map();
   function take(role){
     if(!copies.has(role))copies.set(role,shuffle(['a','b','c']));
     return copies.get(role).pop();
   }
-  const q=room.pending;
   room.art={
     deck:room.deck.map(take),discard:room.discard.map(take),
     hands:Object.fromEntries(room.players.map(p=>[p.id,p.influences.map(take)])),
-    drawn:(q?.drawnRoles||(q?.drawnRole?[q.drawnRole]:[])).map(take)
+    drawn:drawn.map(take)
   };
   for(const card of room.revealedCards)card.art=take(card.role);
 }

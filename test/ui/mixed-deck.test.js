@@ -39,6 +39,11 @@ function claim(r,action,target){
 {
   const standard=deal({illustrated:false});
   assert(!standard.art);
+  const partial=structuredClone(standard);
+  partial.deck.pop();
+  const original=structuredClone(partial);
+  g.assignCardArt(partial);
+  assert.deepEqual(partial,original);
   const id=claim(standard,'summon');
   const old=g.privateState(standard,id);
   assert(!old.influenceArt&&!old.summonDrawnArt);
