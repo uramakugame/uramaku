@@ -4,7 +4,7 @@
  const i18n=typeof module==='object'&&module.exports?require('../../../shared/i18n'):root.URAMAKU_I18N;
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const text=(key,lang)=>esc(i18n.get(key,lang));
- function header({lang='en'}={}){return `<header class="mast project-mast"><div class="jp">裏 幕</div><div class="project-wordmark">URAMAKU</div><div class="sub">${text('projectTagline',lang)}</div><span class="project-beta">${text('projectBeta',lang)}</span></header>`;}
+ function header({lang='en',controls=''}={}){return `<header class="mast project-mast"><div class="jp">裏 幕</div><div class="project-wordmark">URAMAKU</div><div class="sub">${text('projectTagline',lang)}</div><span class="project-beta">${text('projectBeta',lang)}</span>${controls}</header>`;}
  function disclosure({lang='en'}={}){return `<p class="project-disclosure">${text('projectDisclosure',lang)}</p>`;}
  function placeholder(key,lang){return `<a class="project-placeholder" href="#" aria-disabled="true" data-project-placeholder title="${text('projectLinkSoon',lang)}">${text(key,lang)} <small>(${text('projectSoon',lang)})</small></a>`;}
  function campaign({lang='en'}={}){return `<section class="panel project-campaign" aria-labelledby="campaignTitle"><div><span class="section-title">${text('projectPhysical',lang)}</span><h2 id="campaignTitle">${text('projectKickstarter',lang)}</h2><p>${text('projectCampaignIntro',lang)}</p></div><div class="project-campaign-links">${placeholder('projectFollow',lang)}<a href="/about.html#development">${text('projectDevelopment',lang)}</a></div></section>`;}

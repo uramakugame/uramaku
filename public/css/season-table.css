@@ -1,6 +1,6 @@
 /* The original card exports retain their complete printed rules. Frame only
    the illustration inside the shared card and action components. */
-.room-role-card:is(.portrait-shrineMaiden,.portrait-abbot)>img {
+.room-role-card:is(.portrait-shrineMaiden,.portrait-abbot)>img[src$=".png"] {
   object-fit:cover!important;object-position:50% 0!important;width:100%!important;height:100%!important;
   transform-origin:50% 0;transform:scale(1.21) translateY(-3.6%);clip-path:inset(0 0 29% 0);
 }
@@ -10,6 +10,15 @@ img:is(.portrait-shrineMaiden,.portrait-abbot),.move:is([data-value=divinate],[d
   object-fit:cover!important;object-position:50% 4%!important;
 }
 .reference-role img:is(.portrait-shrineMaiden,.portrait-abbot){aspect-ratio:1;height:auto!important}
+
+/* Reuse the localized name and status on the Vermilion ink band. */
+.room-role-card>img[src*="/portraits/vermilion/"] {height:81%;object-position:center}
+.room-role-card>img[src*="/portraits/vermilion/"] + .role-card-bottom {
+  color:#fff4df;background:radial-gradient(ellipse 94% 100% at 48% 100%,#211d1b 89%,#211d1bcc 96%,transparent),
+    linear-gradient(transparent,#211d1b 20%,#191614);
+}
+.room-role-card>img[src*="/portraits/vermilion/"] + .role-card-bottom small {color:#f2c589}
+
 
 @property --chaos-shade {syntax:"<number>";inherits:true;initial-value:0}
 @property --dusk {syntax:"<color>";inherits:true;initial-value:#151c20}

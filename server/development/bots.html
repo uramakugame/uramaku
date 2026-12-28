@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/css/live-match.css">
   <link rel="stylesheet" href="/layouts/review.css">
   <link rel="preload" as="style" href="/layouts/layouts.css">
+  <link rel="stylesheet" href="/layouts/card-art.css">
 </head>
 <body>
   <div id="app"><div class="loading">Loading bot table…</div></div>
@@ -23,6 +24,7 @@
       <b id="stepCount"></b><span id="stepLabel"></span>
     </div>
     <div class="live-tools-end">
+      <span data-art-control></span>
       <button id="watchSeat" type="button" aria-pressed="false">Watch bots</button>
       <button id="matchRules" type="button">How to Play</button>
       <button id="newMatch" type="button">New game</button>
@@ -57,6 +59,7 @@
   <script src="/js/config/action-assets.js"></script>
   <script src="/js/audio.js"></script>
   <script src="/js/components/game-feedback.js"></script>
+  <script src="/layouts/card-art.js"></script>
   <script src="/js/components/role-cards.js"></script>
   <script src="/js/components/card-flip.js"></script>
   <script src="/js/components/card-motion.js"></script>

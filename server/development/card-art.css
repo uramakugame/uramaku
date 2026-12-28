@@ -1,0 +1,28 @@
+/* The same preference lives in the lobby header and match menu. */
+.card-art-picker {
+  display:inline-flex;align-items:center;gap:10px;flex:none;margin:0;
+  color:#efca86;font:600 13px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+.card-art-picker #cardArt {
+  width:auto;max-width:100%;margin:0;padding:7px 28px 7px 11px;min-height:36px;
+  color:#fbf1de;background:#1b3732;border:1px solid #f3da9c52;border-radius:7px;
+  font:500 14px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  cursor:pointer;color-scheme:dark;
+}
+.card-art-picker #cardArt:hover {background:#294b43;border-color:#efca8699}
+.card-art-picker #cardArt:focus-visible {outline:2px solid #efca86;outline-offset:3px}
+.live-tools-end .card-art-picker {margin-inline:6px}
+@media(max-width:860px){
+  .jade .project-mast:has(.card-art-picker) .sub {display:none}
+  #matchControls .card-art-picker {justify-content:space-between;margin:0;padding-left:12px}
+  .card-art-picker #cardArt {min-height:44px;font-size:16px}
+}
+@media(max-width:560px){
+  .jade .project-mast:has(.card-art-picker) {flex-wrap:wrap;gap:8px;padding-block:10px}
+  .jade .project-mast:has(.card-art-picker) .project-wordmark {display:none}
+  .jade .project-mast .card-art-picker {margin-left:auto}
+  .jade .project-mast:has(.card-art-picker) .project-beta {margin-left:0}
+}
+@media(max-width:385px){
+  .jade .project-mast .card-art-picker span {display:none}
+}

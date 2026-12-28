@@ -7,12 +7,11 @@
     conceal:{className:'selectable-conceal',attribute:'data-intrigue-reveal'},
     replace:{className:'selectable-replace',attribute:'data-summon-replace'},
   };
+  const node=typeof module==='object'&&module.exports;
+  const roles=node?require('../../../shared/roles'):root.URAMAKU_ROLES;
+  const art=node?require('../config/action-assets'):root.URAMAKU_ACTION_ART;
   function portrait(role){
-    if(role==='shrineMaiden'||role==='abbot'){
-      const art=typeof module==='object'&&module.exports?require('../config/action-assets'):root.URAMAKU_ACTION_ART;
-      return art[role==='shrineMaiden'?'divinate':'curse'];
-    }
-    return '/assets/portraits/'+role+'.jpg';
+    return art[roles[role].actionId];
   }
   function revealed({role,name,status='',classes=[],tooltip=null,select=null,dataRole=null,slot=null,revealIndex=null,extraHtml=''}){
     const selection=selectionStyles[select?.type];

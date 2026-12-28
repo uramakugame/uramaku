@@ -8,6 +8,7 @@ const t=(key,params)=>i18n.get(key,referenceLanguage,params);
 const tl=(string)=>i18n.translate(string,referenceLanguage);
 const roleName=(id)=>i18n.role(id,referenceLanguage);
 const roleAction=(id)=>i18n.action(id,referenceLanguage);
+function cardArtMarkup(){return window.URAMAKU_CARD_ART?.selector(referenceLanguage)??'';}
 function languageToggleMarkup(){if(!i18n.languageToggleEnabled)return '';return `<button id="languageToggle" class="language-toggle small" type="button" aria-label="${t('languageToggleAria')}" title="${t('languageToggleAria')}"><span class="language-option ${referenceLanguage==='en'?'is-active':''}">EN</span><span class="language-switch-arrow" aria-hidden="true">⇄</span><span class="language-option ${referenceLanguage==='jp'?'is-active':''}">JP</span></button>`;}
 function localizeRoom(root=document.body){i18n.apply(root,referenceLanguage);document.documentElement.lang=referenceLanguage==='jp'?'ja':'en';}
 function changeLanguage(lang){referenceLanguage=lang==='jp'?'jp':'en';i18n.setLanguage(referenceLanguage);render();window.UramakuAudio?.renderToggle();const stack=document.getElementById('actionAnnouncements');if(stack)for(const toast of stack.children){if(toast.dataset.originalMessage)renderAnnouncement(toast);}}
@@ -22,7 +23,7 @@ function matchToolbar(){
  const solo=window.URAMAKU_GAME.isSolo(state);
  const botCount=state.players.filter(p=>p.bot).length;
  return `${solo?`<span class="solo-label">Solo · ${botCount} ${botCount===1?'bot':'bots'}</span>`:`<button type="button" id="matchCode" aria-label="Copy room code">${esc(state.code)}</button>`}
-   <div class="live-tools-end">${kicks}${rematchButtonMarkup()}<button type="button" id="matchRules">${esc(t('howTo'))}</button>
+   <div class="live-tools-end">${kicks}${rematchButtonMarkup()}${cardArtMarkup()}<button type="button" id="matchRules">${esc(t('howTo'))}</button>
    </div><button type="button" id="matchExit">${esc(t('leaveMatch'))}</button>`;
 }
 function bindMatchToolbar(){
@@ -206,7 +207,7 @@ function leaveCurrentSeat(){
    notice='';render();
  });
 }
-function shell(content){const lobby=!state||state.status==='lobby';return `<div class="shell ${lobby?'lobby-shell jade':'game-shell'} ${state?.revealFactions?'factions-on':'factions-off'}">${lobby?window.URAMAKU_PROJECT.header({lang:referenceLanguage}):'<header class="mast"><div class="jp">裏 幕</div><div class="sub">URAMAKU · A GAME OF INFLUENCE</div></header>'}${notice?`<div class="notice" role="status">${esc(notice)}</div>`:''}${content}${lobby?window.URAMAKU_PROJECT.footer({lang:referenceLanguage}):''}</div>`;}
+function shell(content){const lobby=!state||state.status==='lobby';return `<div class="shell ${lobby?'lobby-shell jade':'game-shell'} ${state?.revealFactions?'factions-on':'factions-off'}">${lobby?window.URAMAKU_PROJECT.header({lang:referenceLanguage,controls:cardArtMarkup()}):'<header class="mast"><div class="jp">裏 幕</div><div class="sub">URAMAKU · A GAME OF INFLUENCE</div></header>'}${notice?`<div class="notice" role="status">${esc(notice)}</div>`:''}${content}${lobby?window.URAMAKU_PROJECT.footer({lang:referenceLanguage}):''}</div>`;}
 
 function updateChallengeCountdown(){
  clearTimeout(challengeCountdownTimer);
@@ -637,7 +638,7 @@ function render(){
  // Keep the event stream in the snapshots for announcements and animations.
  const roomControls=`<div class="game-room-code panel"><div class="room-code-heading"><span class="section-title">ROOM CODE</span><strong class="room-code-value" aria-label="Room code">${esc(state.code)}</strong></div><div class="room-code-controls"><button id="copy" class="small" type="button">Copy code</button><button id="exitRoom" class="small" type="button">Leave room</button></div></div>`;
  const actions=`<section class="panel game-actions-panel"><div class="row" style="justify-content:space-between"><div class="section-title">Actions</div></div><div class="actions">${window.URAMAKU_PANELS.actions({room:state,you:me,lang:referenceLanguage})}</div><button id="rulesButton" class="small actions-rules-bottom">${esc(t('howTo'))}</button></section>`;
- const board=`<section class="panel game-players-panel"><div class="game-board-header${state.treasuryMode?' has-treasury':''}"><div class="section-title">Players & Influences</div>${window.URAMAKU_PANELS.boardTreasury({room:state,lang:referenceLanguage})}<div class="row game-board-controls">${rematchButtonMarkup()}${languageToggleMarkup()}${window.URAMAKU_PLAYER_REACTIONS.controls({room:state,you:me,lang:referenceLanguage})}</div></div>${mandatoryPurgeExplainer()}${window.URAMAKU_PANELS.board({room:state,you:me,lang:referenceLanguage,players})}${state.spectators?.length?`<div class="spectator-list"><b>Spectators:</b> ${state.spectators.map(s=>`${esc(s.name)}${s.connected?'':' (disconnected)'}`).join(' · ')}</div>`:''}</section>`;
+ const board=`<section class="panel game-players-panel"><div class="game-board-header${state.treasuryMode?' has-treasury':''}"><div class="section-title">Players & Influences</div>${window.URAMAKU_PANELS.boardTreasury({room:state,lang:referenceLanguage})}<div class="row game-board-controls">${rematchButtonMarkup()}${cardArtMarkup()}${languageToggleMarkup()}${window.URAMAKU_PLAYER_REACTIONS.controls({room:state,you:me,lang:referenceLanguage})}</div></div>${mandatoryPurgeExplainer()}${window.URAMAKU_PANELS.board({room:state,you:me,lang:referenceLanguage,players})}${state.spectators?.length?`<div class="spectator-list"><b>Spectators:</b> ${state.spectators.map(s=>`${esc(s.name)}${s.connected?'':' (disconnected)'}`).join(' · ')}</div>`:''}</section>`;
  app.innerHTML=shell(`<div class="game-layout live-layout">
    <aside class="game-actions-sidebar">${roomControls}${actions}</aside>
    <div class="game-main">${renderActionFlow()}${board}</div>

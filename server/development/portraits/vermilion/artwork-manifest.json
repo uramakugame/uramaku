@@ -1,0 +1,230 @@
+{
+  "edition": "Vermilion III",
+  "sourceArchive": "URAMAKU-Vermilion-III-Kingpin-Robes.zip",
+  "sourceDimensionsPx": [
+    750,
+    690
+  ],
+  "dimensionsPx": [
+    600,
+    552
+  ],
+  "roles": [
+    {
+      "roleId": "lord",
+      "set": "A",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-A/01-Lord-A.png",
+      "sourceSHA256": "8aa1495342981498230dfe9c041e7c941e8ded02994b46cac216a76f353a6fbf",
+      "asset": "/layouts/portraits/vermilion/a/lord.webp",
+      "assetSHA256": "e15eb03f0623885ba220f03cae5d1c0906b1c4bca2e5ad1f86caf2b22957c3f4",
+      "bytes": 112988
+    },
+    {
+      "roleId": "courtesan",
+      "set": "A",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-A/02-Courtesan-A.png",
+      "sourceSHA256": "1d6366fd954c15eb122054e1e7a6c2600edc11b1e54b4764c76e840be3d006b4",
+      "asset": "/layouts/portraits/vermilion/a/courtesan.webp",
+      "assetSHA256": "72ffdf650e24b305d7ea93c51eba62aa8438f9aac176d8033bb48aefc41c023c",
+      "bytes": 98160
+    },
+    {
+      "roleId": "shrineMaiden",
+      "set": "A",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-A/03-Shrine-Maiden-A.png",
+      "sourceSHA256": "2d8e13422fc6e6e4d8da0fcd3bcfc45722e0154f28946b6d4c2c890ee8c79f4a",
+      "asset": "/layouts/portraits/vermilion/a/shrineMaiden.webp",
+      "assetSHA256": "2558eefeca6a0f6096bffc6d3adef74d681ddfe2a248d1cdf57aa901af26fe79",
+      "bytes": 119816
+    },
+    {
+      "roleId": "abbot",
+      "set": "A",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-A/04-Abbot-A.png",
+      "sourceSHA256": "aee7dbdb76706f024ae9ed130312f7f23d2f78bd2a9f67866e3713824bd73d48",
+      "asset": "/layouts/portraits/vermilion/a/abbot.webp",
+      "assetSHA256": "65326d7d4fcc76c6ec096cdaa0906993415136e00bdd73d3a71c23c0d7313185",
+      "bytes": 101546
+    },
+    {
+      "roleId": "swordsman",
+      "set": "A",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-A/05-Swordsman-A.png",
+      "sourceSHA256": "7e9e642f7f8e7ee72617af7e930038927154ecad1eadeb0d3114e2d623d18a2e",
+      "asset": "/layouts/portraits/vermilion/a/swordsman.webp",
+      "assetSHA256": "1ce51d6262b69b0c7dbe65a96ab99ce657270aa3a1ae486a93979be8203261b9",
+      "bytes": 126574
+    },
+    {
+      "roleId": "assassin",
+      "set": "A",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-A/06-Assassin-A.png",
+      "sourceSHA256": "8f931f43f21fe8b3b1e0527e8f4746b4cb52018b93350dc985f18a1845549005",
+      "asset": "/layouts/portraits/vermilion/a/assassin.webp",
+      "assetSHA256": "ae61a86099cb3497cecc4d386ba3e63bff7a676f257000a7a1fb0ddd33d50c1d",
+      "bytes": 113498
+    },
+    {
+      "roleId": "magistrate",
+      "set": "A",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-A/07-Magistrate-A.png",
+      "sourceSHA256": "956e87e05d7cdead4a844af884495b6c77917f149581bab271ec526e96b97c4b",
+      "asset": "/layouts/portraits/vermilion/a/magistrate.webp",
+      "assetSHA256": "ff69a423cd4fdad759ff1b35a18d3baeb1b9cedbe1e48e8a7be49441bfdca240",
+      "bytes": 104334
+    },
+    {
+      "roleId": "kingpin",
+      "set": "A",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-A/08-Kingpin-A.png",
+      "sourceSHA256": "4e4ec66b52400902ad7b113b55b70ddda510bec624dd6c1f518fce4dee7ca5cd",
+      "asset": "/layouts/portraits/vermilion/a/kingpin.webp",
+      "assetSHA256": "be72e4c0c065d1303e3bc034d5e6648ad4809289a622a2d22e82d91b6938a72a",
+      "bytes": 93572
+    },
+    {
+      "roleId": "lord",
+      "set": "B",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-B/01-Lord-B.png",
+      "sourceSHA256": "924632cca19aeb0df68a40048904478fc80ebd54662e2aba3cfa5aeb0b0dbce3",
+      "asset": "/layouts/portraits/vermilion/b/lord.webp",
+      "assetSHA256": "cc3ee229aa2385ea36031484797f3b9f9ba4b7dc886c29d4bd6d352e651c773b",
+      "bytes": 117228
+    },
+    {
+      "roleId": "courtesan",
+      "set": "B",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-B/02-Courtesan-B.png",
+      "sourceSHA256": "8015e3a2986bac326dc4cf1192963dfb7dfd93e113106c94d28227ac8a34d247",
+      "asset": "/layouts/portraits/vermilion/b/courtesan.webp",
+      "assetSHA256": "7c8d0688959233ecff02994ad16f23888f2a152ba9803d7c351d06d1cdc559e7",
+      "bytes": 100316
+    },
+    {
+      "roleId": "shrineMaiden",
+      "set": "B",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-B/03-Shrine-Maiden-B.png",
+      "sourceSHA256": "714bb712b43afe9d7b29c12ffe8d149014e77063a99dd3f02223b1bf6499a7f6",
+      "asset": "/layouts/portraits/vermilion/b/shrineMaiden.webp",
+      "assetSHA256": "350d29ed37a64d56ef50979116c309ef9a26d36073fcc80c631535ce5e09e6d4",
+      "bytes": 112716
+    },
+    {
+      "roleId": "abbot",
+      "set": "B",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-B/04-Abbot-B.png",
+      "sourceSHA256": "ece098ff90eda36588a5bd4a9f6e4e54ad55fbb723d3d25b2c46627ff580feaa",
+      "asset": "/layouts/portraits/vermilion/b/abbot.webp",
+      "assetSHA256": "a139b6eee81419ba227c67fa4ec6c9eab7b7398de738f756681aab2e4038545e",
+      "bytes": 103558
+    },
+    {
+      "roleId": "swordsman",
+      "set": "B",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-B/05-Swordsman-B.png",
+      "sourceSHA256": "f6d0150cfe8b24162f1eb58c43de70221d1b1bd6b0a5d335f9b3fcc7edb58aaf",
+      "asset": "/layouts/portraits/vermilion/b/swordsman.webp",
+      "assetSHA256": "27afc2658333fc69f8200afc5eb977f7ea89b966374faf4472c646022c0115aa",
+      "bytes": 133180
+    },
+    {
+      "roleId": "assassin",
+      "set": "B",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-B/06-Assassin-B.png",
+      "sourceSHA256": "867d3ea3bbd8096da15b4960ad2c5b66d4397e97134409976089ee29e140885f",
+      "asset": "/layouts/portraits/vermilion/b/assassin.webp",
+      "assetSHA256": "074969ed438f0dfd92f36093833c9916d3f7cf5899e72653cd4a7654853fb198",
+      "bytes": 104218
+    },
+    {
+      "roleId": "magistrate",
+      "set": "B",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-B/07-Magistrate-B.png",
+      "sourceSHA256": "eaabc95e63255d4200692e11675c14d0e012083f24704386fda8e623a9695233",
+      "asset": "/layouts/portraits/vermilion/b/magistrate.webp",
+      "assetSHA256": "a82ddf879f08081248226bbf12d5ce082451c500cdc834d39bd11bba4a170b74",
+      "bytes": 109188
+    },
+    {
+      "roleId": "kingpin",
+      "set": "B",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-B/08-Kingpin-B.png",
+      "sourceSHA256": "b1e4e4c1a1497bb0080873a285466d80b5565dd452b047aa8091ea88834c14df",
+      "asset": "/layouts/portraits/vermilion/b/kingpin.webp",
+      "assetSHA256": "518c72af3048c6531d58587c7ac734bf4b110c33c9d0bd3fb7226fa853cea9b4",
+      "bytes": 92156
+    },
+    {
+      "roleId": "lord",
+      "set": "C",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-C/01-Lord-C.png",
+      "sourceSHA256": "f472b9d81b7f4c550fd3a4535aa1427f0584ce156d6636afb6ac04f404bb275b",
+      "asset": "/layouts/portraits/vermilion/c/lord.webp",
+      "assetSHA256": "d09b298ac6381ed2e6581e4bc544f4e75a6cdefa108b503543791c90f6b9df2b",
+      "bytes": 115710
+    },
+    {
+      "roleId": "courtesan",
+      "set": "C",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-C/02-Courtesan-C.png",
+      "sourceSHA256": "c58de30324810efec90cc51530eef3597caa34fee430eb4a3c1dbc8f1ae137f4",
+      "asset": "/layouts/portraits/vermilion/c/courtesan.webp",
+      "assetSHA256": "918c98c0662f1b6444581c115728cf6124ee528df924e4162e863810bcc67da6",
+      "bytes": 108412
+    },
+    {
+      "roleId": "shrineMaiden",
+      "set": "C",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-C/03-Shrine-Maiden-C.png",
+      "sourceSHA256": "4b988942da59495b83f0cf4b306d3628b67159e5b093648704989800fd4d4d42",
+      "asset": "/layouts/portraits/vermilion/c/shrineMaiden.webp",
+      "assetSHA256": "79290c6ded5e7e85be61dc8cd95e39e5b6673cedf7865c05a7c25397fdb5fe92",
+      "bytes": 112880
+    },
+    {
+      "roleId": "abbot",
+      "set": "C",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-C/04-Abbot-C.png",
+      "sourceSHA256": "47530778012d876e6e7c43f7afe256bde30f97c10eedde0066d68b0548efc88d",
+      "asset": "/layouts/portraits/vermilion/c/abbot.webp",
+      "assetSHA256": "66f30ad2c4daf17dffe35316f35d9ce17f9e6a7523028dec3048488081c13a9b",
+      "bytes": 98520
+    },
+    {
+      "roleId": "swordsman",
+      "set": "C",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-C/05-Swordsman-C.png",
+      "sourceSHA256": "2074eae7836b13c5a7993879d58b659397d6df48f12b5cadfc8189a01e0091e8",
+      "asset": "/layouts/portraits/vermilion/c/swordsman.webp",
+      "assetSHA256": "6b725e14d7259dd7bd9c08327d3962224e5772a1f21867eeaf5fd53b384168ec",
+      "bytes": 129818
+    },
+    {
+      "roleId": "assassin",
+      "set": "C",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-C/06-Assassin-C.png",
+      "sourceSHA256": "43868ef81a182672722e1ef3b796210c6e43d89b45d111818a7815ed7f2de94b",
+      "asset": "/layouts/portraits/vermilion/c/assassin.webp",
+      "assetSHA256": "8b8a0e0bc4310cc70e5ea44fd54ebc307179b973e1b3d2668c9aafa9a72275b4",
+      "bytes": 96922
+    },
+    {
+      "roleId": "magistrate",
+      "set": "C",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-C/07-Magistrate-C.png",
+      "sourceSHA256": "f371ce951ee69b34ca8cf78dad674016203e1d78c4d4efdf9356aa3c4522c364",
+      "asset": "/layouts/portraits/vermilion/c/magistrate.webp",
+      "assetSHA256": "f9301cba02037675e3227fcb6849c4b426a46511534a647c1e6f45fe689a951a",
+      "bytes": 104226
+    },
+    {
+      "roleId": "kingpin",
+      "set": "C",
+      "sourceFile": "URAMAKU-Vermilion-III/01-Art/Set-C/08-Kingpin-C.png",
+      "sourceSHA256": "e1565d276c602b50de3b57382057a3669bf8ba53ef361c5468e0308cc39e0eb3",
+      "asset": "/layouts/portraits/vermilion/c/kingpin.webp",
+      "assetSHA256": "52a53b0edd158262df3feb99ead66f19a6b3b4ef3d809a46b388b06f8ada03f2",
+      "bytes": 75910
+    }
+  ]
+}

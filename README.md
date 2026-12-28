@@ -61,6 +61,8 @@ During a Seasons match the guide follows the table’s colors. At 860px and belo
 
 ## Test scenes and step through a bot game
 
+On development, use **Card art** in the lobby or during play (under **Match menu** on small screens) to compare **Ink & Ivory** with **Vermilion A**, **B** or **C**. Each set has all eight roles. Switching updates the current hand and action portraits in place. The preference stays in this browser and also applies to tutorials, the scene tester and the bot table. Ink & Ivory remains the default.
+
 The sample lobby and review table are available locally and on the Railway `development` branch. The server checks `RAILWAY_GIT_BRANCH` first, then the Railway environment name. Production without a development identifier keeps previews disabled. On `main`, a sample lobby link opens the regular home page and the review table is unavailable.
 
 Open the [scene tester](https://uramaku-development.up.railway.app/layouts/) to select a scene, player count, layout, modes and season. Turn on Riot for the Enforce examples. [Try an underfunded Extort](https://uramaku-development.up.railway.app/layouts/?modes=riot&scene=enforce) and pass or challenge Mei’s counter. The examples run locally with scripted opponents.

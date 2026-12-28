@@ -16,12 +16,16 @@ function installPublicFiles(app,{previews,shikiEnabled}){
       res.sendFile(path.join(__dirname,'development','bots.html'));
     });
     app.use('/layouts',express.static(path.join(__dirname,'development'),{cacheControl:false}));
-    const sample=fs.readFileSync(path.join(site,'index.html'),'utf8')
-      .replace('<!-- lobby-preview -->','<script src="/layouts/entrance.js"></script>');
-    app.get(['/', '/index.html'],(req,res,next)=>{
-      if(req.query.preview!=='lobby')return next();
-      res.set('Cache-Control','no-store').send(sample);
+    // The regular build never loads the comparison controls or reads their preference.
+    const previewPage=file=>fs.readFileSync(path.join(site,file),'utf8')
+      .replace('<!-- card-art-preview -->','<script src="/layouts/card-art.js"></script>')
+      .replace('</head>','<link rel="stylesheet" href="/layouts/card-art.css">\n</head>');
+    const home=previewPage('index.html'),tutorial=previewPage('tutorial.html');
+    const sample=home.replace('<!-- lobby-preview -->','<script src="/layouts/entrance.js"></script>');
+    app.get(['/', '/index.html'],(req,res)=>{
+      res.set('Cache-Control','no-store').send(req.query.preview==='lobby'?sample:home);
     });
+    app.get('/tutorial.html',(_req,res)=>res.set('Cache-Control','no-store').send(tutorial));
   }
   app.use(express.static(site));
   app.use('/shared',express.static(path.join(__dirname,'../shared')));
