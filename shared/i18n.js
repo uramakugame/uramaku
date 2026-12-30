@@ -72,6 +72,7 @@
    chooseTutorial:{en:'Choose a tutorial',jp:'チュートリアルを選ぶ'},
    readRules:{en:'Or read the rules',jp:'ルールブックを読む'},
    classicPdf:{en:'Classic PDF',jp:'クラシック PDF（英語）'},
+   shikiPdf:{en:'Shiki PDF',jp:'四季 拡張 PDF（英語）'},
    openCounterHint:{en:'End challenges for everyone, then choose a counter or allow the action.',jp:'全員のチャレンジ受付を終了し、カウンターを選ぶか行動を認めます。'},
    heldCounterHint:{en:'You hold a role that can counter.',jp:'カウンターに使える役職を持っています。'},
    heldRoleHint:{en:'You hold this role.',jp:'この役職を持っています。'},

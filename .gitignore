@@ -14,3 +14,4 @@ backups/
 load-results/
 *.sqlite-journal
 public/rulebook/uramaku-classic.pdf
+public/rulebook/uramaku-shiki.pdf

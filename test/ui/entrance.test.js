@@ -22,6 +22,7 @@ async function main(){
     const pdf=el(h,'.learn-links .classic-rules');
     assert.equal(pdf.getAttribute('href'),'/rulebook/uramaku-classic.pdf');
     assert.match(pdf.textContent,/Or read the rules/);
+    assert(!el(h,'.learn-links .shiki-rules'));
     assert(!el(h,'.project-disclosure a'));assert(!el(h,'.project-footer a'));
     assert.equal(h.app.querySelectorAll('.footer-topics span').length,3);
     assert.equal(h.app.querySelectorAll('.fan-influence img').length,3);
@@ -32,6 +33,19 @@ async function main(){
     h.document.getElementById('roomEntryDialog').querySelector('.room-entry-close').click();
     h.click('#join');assert(h.document.getElementById('entryCode'));
     assert.equal(h.sent.length,0);
+  }
+
+  for(const [lang,label] of [['en','Shiki PDF'],['jp','四季 拡張 PDF（英語）']]){
+    const h=harness(lang,true,true);
+    h.app.setAttribute('data-shiki-enabled','');
+    h.value('render()');
+    const links=h.app.querySelectorAll('.rulebook-links a');
+    assert.deepEqual(links.map(a=>a.getAttribute('href')),['/rulebook/uramaku-classic.pdf','/rulebook/uramaku-shiki.pdf']);
+    assert(links[1].textContent.includes(label));
+    for(const link of links){
+      assert.equal(link.getAttribute('target'),'_blank');
+      assert.equal(link.getAttribute('rel'),'noopener');
+    }
   }
 
   for(const query of ['?preview=lobby','?style=jade&preview=lobby']){

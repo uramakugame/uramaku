@@ -475,7 +475,10 @@ function render(){
      <p>${esc(t('homeBluff'))}</p>
    </div><div class="lobby-entry-actions"><div class="lobby-entry-buttons"><button id="create" class="primary">Create room</button><button id="join">Join room</button><button id="browseRooms">${esc(t('browseRooms'))}</button><button type="button" id="playBots">${esc(t('playBots'))}</button></div><div class="lobby-entry-language">${languageToggleMarkup()}</div></div><div class="learn-links">
      <a class="lobby-tutorial-link" href="/tutorial.html"><strong>${esc(t('tutorialCta'))}</strong> ${esc(t('chooseTutorial'))} <span aria-hidden="true">→</span></a>
-     <a class="classic-rules" href="/rulebook/uramaku-classic.pdf" target="_blank" rel="noopener">${esc(t('readRules'))} <small>${esc(t('classicPdf'))} ↗</small></a>
+     <div class="rulebook-links">
+       <a class="classic-rules" href="/rulebook/uramaku-classic.pdf" target="_blank" rel="noopener">${esc(t('readRules'))} <small>${esc(t('classicPdf'))} ↗</small></a>
+       ${app.hasAttribute('data-shiki-enabled')?`<a class="shiki-rules" href="/rulebook/uramaku-shiki.pdf" target="_blank" rel="noopener"><small>${esc(t('shikiPdf'))} ↗</small></a>`:''}
+     </div>
    </div>${window.URAMAKU_PROJECT.disclosure({lang:referenceLanguage})}
    ${window.URAMAKU_PROJECT.campaign({lang:referenceLanguage})}</div>`);
  $('#create').onclick=()=>openEntryDialog('create');
