@@ -22,7 +22,7 @@ async function main(){
     const pdf=el(h,'.learn-links .classic-rules');
     assert.equal(pdf.getAttribute('href'),'/rulebook/uramaku-classic.pdf');
     assert.match(pdf.textContent,/Or read the rules/);
-    assert(!el(h,'.learn-links .shiki-rules'));
+    assert(el(h,'.learn-links .shiki-rules').hidden);
     assert(!el(h,'.project-disclosure a'));assert(!el(h,'.project-footer a'));
     assert.equal(h.app.querySelectorAll('.footer-topics span').length,3);
     assert.equal(h.app.querySelectorAll('.fan-influence img').length,3);
@@ -37,8 +37,10 @@ async function main(){
 
   for(const [lang,label] of [['en','Shiki PDF'],['jp','四季 拡張 PDF（英語）']]){
     const h=harness(lang,true,true);
-    h.app.setAttribute('data-shiki-enabled','');
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(el(h,'.shiki-rules').hidden,false);
     h.value('render()');
+    assert.equal(el(h,'.shiki-rules').hidden,false);
     const links=h.app.querySelectorAll('.rulebook-links a');
     assert.deepEqual(links.map(a=>a.getAttribute('href')),['/rulebook/uramaku-classic.pdf','/rulebook/uramaku-shiki.pdf']);
     assert(links[1].textContent.includes(label));

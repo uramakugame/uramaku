@@ -9,20 +9,6 @@ function installPublicFiles(app,{previews,shikiEnabled}){
   app.get('/layouts/options.json',(_req,res)=>{
     res.set('Cache-Control','no-store').json({shiki:shikiEnabled});
   });
-  function page(file){
-    const html=fs.readFileSync(path.join(site,file),'utf8');
-    if(!previews)return html;
-    return html.replace('<!-- card-art-preview -->','<script src="/layouts/card-art.js"></script>')
-      .replace('</head>','<link rel="stylesheet" href="/layouts/card-art.css">\n</head>');
-  }
-  if(previews||shikiEnabled){
-    const index=page('index.html');
-    const home=shikiEnabled?index.replace('<div id="app">','<div id="app" data-shiki-enabled>'):index;
-    const sample=previews&&home.replace('<!-- lobby-preview -->','<script src="/layouts/entrance.js"></script>');
-    app.get(['/', '/index.html'],(req,res)=>{
-      res.set('Cache-Control','no-store').send(previews&&req.query.preview==='lobby'?sample:home);
-    });
-  }
   if(previews){
     // Only mount the review table and sample lobby in development. The real
     // single-player game uses the normal multiplayer client on both branches.
@@ -32,8 +18,17 @@ function installPublicFiles(app,{previews,shikiEnabled}){
       res.sendFile(path.join(__dirname,'development','bots.html'));
     });
     app.use('/layouts',express.static(path.join(__dirname,'development'),{cacheControl:false}));
+    // The regular build never loads the comparison controls or reads their preference.
+    const previewPage=file=>fs.readFileSync(path.join(site,file),'utf8')
+      .replace('<!-- card-art-preview -->','<script src="/layouts/card-art.js"></script>')
+      .replace('</head>','<link rel="stylesheet" href="/layouts/card-art.css">\n</head>');
+    const home=previewPage('index.html');
+    const sample=home.replace('<!-- lobby-preview -->','<script src="/layouts/entrance.js"></script>');
+    app.get(['/', '/index.html'],(req,res)=>{
+      res.set('Cache-Control','no-store').send(req.query.preview==='lobby'?sample:home);
+    });
     for(const file of ['tutorial.html','tutorial-guided.html']){
-      const tutorial=page(file);
+      const tutorial=previewPage(file);
       app.get('/'+file,(_req,res)=>res.set('Cache-Control','no-store').send(tutorial));
     }
   }

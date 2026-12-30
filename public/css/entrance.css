@@ -61,7 +61,7 @@ body:has(.lobby-shell.jade) {
 .jade .lobby-entry-buttons #create:hover,.jade .lobby-dashboard button.primary:enabled:hover {filter:brightness(1.12)}
 .jade .learn-links {grid-area:learn;align-self:start;display:grid;justify-items:start;margin-top:16px}
 .jade .rulebook-links {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 16px}
-.jade .rulebook-links a {display:inline-flex;gap:8px;align-items:baseline;padding:5px 0;
+.jade .rulebook-links a:not([hidden]) {display:inline-flex;gap:8px;align-items:baseline;padding:5px 0;
   color:var(--subtle);font-size:13px;text-decoration:none}
 .jade .rulebook-links small {color:var(--detail);font-size:12px}
 .jade .rulebook-links a:hover {color:var(--text);text-decoration:underline}

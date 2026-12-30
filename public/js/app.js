@@ -1,6 +1,7 @@
 const exampleLobby=window.URAMAKU_ENTRANCE?.sample;
 const socket = exampleLobby?io({autoConnect:false}):io();
 const app = document.getElementById('app');
+let shikiRulebookAvailable=false;
 let challengeCountdownTimer=null, serverClockOffset=0, warnedChallengeKey=null;
 let referenceLanguage=window.URAMAKU_I18N.getLanguage();
 const i18n=window.URAMAKU_I18N;
@@ -477,7 +478,7 @@ function render(){
      <a class="lobby-tutorial-link" href="/tutorial.html"><strong>${esc(t('tutorialCta'))}</strong> ${esc(t('chooseTutorial'))} <span aria-hidden="true">→</span></a>
      <div class="rulebook-links">
        <a class="classic-rules" href="/rulebook/uramaku-classic.pdf" target="_blank" rel="noopener">${esc(t('readRules'))} <small>${esc(t('classicPdf'))} ↗</small></a>
-       ${app.hasAttribute('data-shiki-enabled')?`<a class="shiki-rules" href="/rulebook/uramaku-shiki.pdf" target="_blank" rel="noopener"><small>${esc(t('shikiPdf'))} ↗</small></a>`:''}
+       <a class="shiki-rules" href="/rulebook/uramaku-shiki.pdf" target="_blank" rel="noopener" ${shikiRulebookAvailable?'':'hidden'}><small>${esc(t('shikiPdf'))} ↗</small></a>
      </div>
    </div>${window.URAMAKU_PROJECT.disclosure({lang:referenceLanguage})}
    ${window.URAMAKU_PROJECT.campaign({lang:referenceLanguage})}</div>`);
@@ -875,7 +876,16 @@ window.addEventListener('scroll',positionActionAnnouncements,{passive:true});
 if(exampleLobby){
  renderExample();
  exampleLobby.options(renderExample);
-}else render();
+}else{
+ render();
+ // Keep Classic available immediately and while the expansion setting is offline.
+ window.fetch?.('/layouts/options.json',{cache:'no-store'}).then(r=>r.json()).then(options=>{
+   if(options.shiki!==true)return;
+   shikiRulebookAvailable=true;
+   const link=app.querySelector('.shiki-rules');
+   if(link)link.hidden=false;
+ }).catch(()=>{});
+}
 
 // How to Play and the action reference share one accessible modal.
 // On returning from the full-page tutorial, do not restore transient fixed overlays
